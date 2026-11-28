@@ -24,7 +24,6 @@ type Props = {
   onNavigate: (screen: "POS" | "Stock" | "Staff" | "Reports" | "Debts" | "Expenses" | "Subscription") => void;
 };
 type HeroMediaType = "owner_photo" | "business_logo";
-type ChartSale = { id: string; createdAt: string; total: number; status: string };
 
 function profileFromUser(user: any) {
   const identity = user?.identities?.find((item: any) => item.provider === "google")?.identity_data ?? {};
@@ -72,7 +71,6 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
   const [periodMenu, setPeriodMenu] = useState(false);
   const [heroMediaType, setHeroMediaType] = useState<HeroMediaType | null>(null);
   const [heroMediaUrl, setHeroMediaUrl] = useState<string | null>(null);
-  const [chartLiveSales, setChartLiveSales] = useState<ChartSale[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
@@ -104,8 +102,9 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
           if (data.hero_media_type === "owner_photo" || data.hero_media_type === "business_logo") setHeroMediaType(data.hero_media_type);
           if (typeof data.hero_media_url === "string" && data.hero_media_url) setHeroMediaUrl(data.hero_media_url);
         });
-        supabase.from("shop_members").select("user_id,role").eq("shop_id", shopId).neq("role", "owner").then(({ data, error }) => {
-          if (active && !error) setStaffCount((data ?? []).length);
+        // The dashboard only needs a total, not every staff identifier.
+        supabase.from("shop_members").select("user_id", { count: "exact", head: true }).eq("shop_id", shopId).neq("role", "owner").then(({ count, error }) => {
+          if (active && !error) setStaffCount(count ?? 0);
         });
       }
       return () => { active = false; authListener.subscription.unsubscribe(); };
@@ -113,43 +112,13 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
     return () => { active = false; };
   }, [shopId, mediaKey]);
 
-  useEffect(() => {
-    if (!supabase || !shopId) return;
-    let active = true;
-    const loadChartSales = async () => {
-      const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
-      const pageSize = 500;
-      const rows: any[] = [];
-      let offset = 0;
-      while (active) {
-        const { data, error } = await supabase!.from("sales")
-          .select("id,created_at,total,status")
-          .eq("shop_id", shopId)
-          .gte("created_at", since)
-          .order("created_at", { ascending: false })
-          .range(offset, offset + pageSize - 1);
-        if (!active || error || !data) return;
-        rows.push(...data);
-        if (data.length < pageSize) break;
-        offset += pageSize;
-      }
-      if (active) setChartLiveSales(rows.map((row: any) => ({
-        id: row.id, createdAt: row.created_at, total: Number(row.total), status: row.status
-      })));
-    };
-    void loadChartSales();
-    const channel = supabase.channel("owner-sales-chart-" + shopId)
-      .on("postgres_changes", { event: "*", schema: "public", table: "sales", filter: "shop_id=eq." + shopId }, () => { void loadChartSales(); })
-      .subscribe();
-    return () => { active = false; void supabase!.removeChannel(channel); };
-  }, [shopId]);
-
+  // Reuse the sales collection loaded by the app shell. The dashboard must not
+  // issue a second paginated sales query or open a duplicate realtime channel.
   const chartSales = useMemo(() => {
-    const merged = new Map<string, ChartSale>();
-    sales.forEach(item => merged.set(item.id, { id: item.id, createdAt: item.createdAt, total: item.total, status: item.status }));
-    chartLiveSales.forEach(item => merged.set(item.id, item));
-    return refundsLoaded ? Array.from(merged.values()).filter(item => item.status !== "pending_sync" && item.status !== "voided") : [];
-  }, [sales, chartLiveSales, refundsLoaded]);
+    return refundsLoaded
+      ? sales.filter(item => item.status !== "pending_sync" && item.status !== "voided")
+      : [];
+  }, [sales, refundsLoaded]);
 
   const now = new Date();
   const todayStart = new Date(now);
