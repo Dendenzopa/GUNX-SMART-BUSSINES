@@ -72,8 +72,6 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
   const [periodMenu, setPeriodMenu] = useState(false);
   const [heroMediaType, setHeroMediaType] = useState<HeroMediaType | null>(null);
   const [heroMediaUrl, setHeroMediaUrl] = useState<string | null>(null);
-  const [chartLiveSales, setChartLiveSales] = useState<ChartSale[]>([]);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
@@ -114,43 +112,17 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
     return () => { active = false; };
   }, [shopId, mediaKey]);
 
-  useEffect(() => {
-    if (!supabase || !shopId) return;
-    let active = true;
-    const loadChartSales = async () => {
-      const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
-      const pageSize = 500;
-      const rows: any[] = [];
-      let offset = 0;
-      while (active) {
-        const { data, error } = await supabase!.from("sales")
-          .select("id,created_at,total,status")
-          .eq("shop_id", shopId)
-          .gte("created_at", since)
-          .order("created_at", { ascending: false })
-          .range(offset, offset + pageSize - 1);
-        if (!active || error || !data) return;
-        rows.push(...data);
-        if (data.length < pageSize) break;
-        offset += pageSize;
-      }
-      if (active) setChartLiveSales(rows.map((row: any) => ({
-        id: row.id, createdAt: row.created_at, total: Number(row.total), status: row.status
-      })));
-    };
-    void loadChartSales();
-    const channel = supabase.channel("owner-sales-chart-" + shopId)
-      .on("postgres_changes", { event: "*", schema: "public", table: "sales", filter: "shop_id=eq." + shopId }, () => { void loadChartSales(); })
-      .subscribe();
-    return () => { active = false; void supabase!.removeChannel(channel); };
-  }, [shopId, refreshKey]);
 
+  // Reuse the sales already loaded by the app shell. A second paginated
+  // 14-day query plus a realtime channel duplicated network work on dashboard
+  // entry and could repeatedly reload hundreds of rows on busy shops.
   const chartSales = useMemo(() => {
-    const merged = new Map<string, ChartSale>();
-    sales.forEach(item => merged.set(item.id, { id: item.id, createdAt: item.createdAt, total: item.total, status: item.status }));
-    chartLiveSales.forEach(item => merged.set(item.id, item));
-    return refundsLoaded ? Array.from(merged.values()).filter(item => item.status !== "pending_sync" && item.status !== "voided") : [];
-  }, [sales, chartLiveSales, refundsLoaded]);
+    return refundsLoaded
+      ? sales
+          .filter(item => item.status !== "pending_sync" && item.status !== "voided")
+          .map(item => ({ id: item.id, createdAt: item.createdAt, total: item.total, status: item.status }))
+      : [];
+  }, [sales, refundsLoaded]);
 
   const now = new Date();
   const todayStart = new Date(now);
@@ -279,7 +251,6 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
         </View>
         <View style={s.topBarRight}>
           <Pressable accessibilityRole="button" accessibilityLabel={darkMode?"Washa Light Mode":"Washa Dark Mode"} onPress={onToggleTheme} style={[s.headerIcon,darkMode&&{backgroundColor:"#173D36",borderColor:"#43C99A"}]}><Text style={[s.headerIconText,darkMode&&{color:"#75E0B8"}]}>{darkMode?"☀":"☾"}</Text></Pressable>
-          <Pressable accessibilityLabel="Sasisha taarifa za mauzo" onPress={() => setRefreshKey(value => value + 1)} style={s.headerIcon}><Text style={[s.headerIconText,{color:"#059669"}]}>↻</Text></Pressable>
           <Pressable accessibilityLabel="Arifa za biashara" onPress={() => setNotificationsOpen(true)} style={s.headerIcon}>
             <Text style={s.headerIconText}>♧</Text>{(lowStock.length > 0 || pendingSales.length > 0) && <View style={s.notificationDot} />}
           </Pressable>
