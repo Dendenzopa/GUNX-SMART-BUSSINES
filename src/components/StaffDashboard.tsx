@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { Product } from "../domain/types";
 import type { PendingSale } from "../services/offlineSales";
 import { formatTZS } from "../domain/money";
@@ -101,7 +101,7 @@ export default function StaffDashboard({ shopId, userId, role, products, pending
   return <ScrollView style={s.container} contentContainerStyle={s.content}>
     <View style={s.hero}>
       <View style={s.heroTop}>
-        <View style={s.brandMark}><Text style={s.brandMarkText}>G</Text></View>
+        <Image source={require("../../assets/GUNX20Smart20Business20Logo-1.jpg")} resizeMode="contain" style={s.brandLogo} accessibilityLabel="GUNX Smart Business" />
         <View style={s.heroIdentity}>
           <Text style={s.business}>{businessName}</Text>
           <Text style={s.brand}>GUNX SMART BUSINESS</Text>
@@ -167,8 +167,7 @@ const s = StyleSheet.create({
   content: { padding: 14, paddingBottom: 34, maxWidth: 900, width: "100%", alignSelf: "center" },
   hero: { backgroundColor: "#0B1F4A", borderRadius: 18, borderWidth: 1, borderColor: "#D7B56D", padding: 16, marginBottom: 16 },
   heroTop: { flexDirection: "row", alignItems: "center", gap: 9 },
-  brandMark: { width: 42, height: 42, borderRadius: 12, backgroundColor: "#123B35", borderWidth: 1, borderColor: "#D7B56D", alignItems: "center", justifyContent: "center" },
-  brandMarkText: { color: "#F2D99F", fontSize: 24, fontWeight: "900" },
+  brandLogo: { width: 64, height: 48, borderRadius: 9, backgroundColor: "#FFFFFF" },
   heroIdentity: { flex: 1 },
   business: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" },
   brand: { color: "#D7B56D", fontSize: 9, fontWeight: "900", letterSpacing: 1, marginTop: 3 },
