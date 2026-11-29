@@ -14,17 +14,18 @@ type Subscription = {
   is_pro_active: boolean;
 };
 
-const statusText: Record<Subscription["status"], string> = {
-  free: tr("Unatumia mpango wa BURE", "You are on the FREE plan"),
-  active: tr("GUNX PRO iko hai", "GUNX PRO is active"),
-  pending: tr("Malipo yanasubiri uhakiki", "Payment verification pending"),
-  expired: tr("Muda wa PRO umeisha — umerudi Free", "PRO has expired — you are back on Free"),
-  cancelled: tr("Usajili wa PRO umesitishwa", "PRO subscription has been cancelled"),
-};
+
 
 export default function SubscriptionManagement({ language = "sw", darkMode = true }: { language?: "sw" | "en"; darkMode?: boolean }) {
   const tr = (sw: string, en: string) => language === "sw" ? sw : en;
   const { shopId } = useShopContext();
+  const statusText: Record<Subscription["status"], string> = {
+    free: tr("Unatumia mpango wa BURE", "You are on the FREE plan"),
+    active: tr("GUNX PRO iko hai", "GUNX PRO is active"),
+    pending: tr("Malipo yanasubiri uhakiki", "Payment verification pending"),
+    expired: tr("Muda wa PRO umeisha — umerudi Free", "PRO has expired — you are back on Free"),
+    cancelled: tr("Usajili wa PRO umesitishwa", "PRO subscription has been cancelled"),
+  };
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState(tr("Inakagua mpango wa duka...", "Checking business plan..."));
@@ -70,16 +71,16 @@ export default function SubscriptionManagement({ language = "sw", darkMode = tru
   };
 
   const expiry = subscription?.expires_at
-    ? new Date(subscription.expires_at).toLocaleDateString("sw-TZ", { day: "numeric", month: "long", year: "numeric" })
+    ? new Date(subscription.expires_at).toLocaleDateString(language === "sw" ? "sw-TZ" : "en-TZ", { day: "numeric", month: "long", year: "numeric" })
     : null;
 
   return <View style={[s.wrap, !darkMode && { backgroundColor: "#F8FAFC" }]}>
-    <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Mipango ya GUNX</Text>
-    <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Chagua mpango unaolingana na ukubwa wa biashara yako. Bei zote ni TZS.</Text>
+    <Text style={[s.title, !darkMode && { color: "#142D42" }]}>{tr("Mipango ya GUNX", "GUNX Plans")}</Text>
+    <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Chagua mpango unaolingana na ukubwa wa biashara yako. Bei zote ni TZS.", "Choose a plan that fits your business size. All prices are in TZS.")}</Text>
     {loading && <ActivityIndicator color="#43C99A" />}
     {subscription && <>
       <View style={[s.current, !darkMode && { backgroundColor: "#E8F7F0", borderColor: "#A7DCC7" }]}>
-        <Text style={s.eyebrow}>MPANGO WA SASA</Text>
+        <Text style={s.eyebrow}>{tr("MPANGO WA SASA", "CURRENT PLAN")}</Text>
         <Text style={[s.plan, !darkMode && { color: "#142D42" }]}>{subscription.plan_code.toUpperCase()}</Text>
         <Text style={[s.status, !darkMode && { color: "#087A5A" }]}>{statusText[subscription.status]}</Text>
         {expiry && <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Tarehe ya mwisho ya usajili: {expiry}</Text>}
@@ -88,36 +89,36 @@ export default function SubscriptionManagement({ language = "sw", darkMode = tru
         <Text style={[s.plan, !darkMode && { color: "#142D42" }]}>FREE</Text>
         <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>TZS 0</Text>
         <Text style={[s.item, !darkMode && { color: "#334155" }]}>• Bidhaa hadi {subscription.plan_code === "free" ? subscription.product_limit ?? 50 : 50}</Text>
-        <Text style={[s.item, !darkMode && { color: "#334155" }]}>• Mauzo 100 kwa mwezi</Text>
-        <Text style={[s.item, !darkMode && { color: "#334155" }]}>• Wateja wa deni hadi 10</Text>
-        <Text style={[s.item, !darkMode && { color: "#334155" }]}>• Ripoti za msingi</Text>
+        <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Mauzo 100 kwa mwezi", "• 100 sales per month")}</Text>
+        <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Wateja wa deni hadi 10", "• Up to 10 debt customers")}</Text>
+        <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Ripoti za msingi", "• Basic reports")}</Text>
       </View>
       <View style={[s.cardPro, !darkMode && { backgroundColor: "#F0FDF7", borderColor: "#159A70" }]}>
-        <Text style={s.eyebrow}>BIASHARA INAYOKUA</Text>
+        <Text style={s.eyebrow}>{tr("BIASHARA INAYOKUA", "GROWING BUSINESS")}</Text>
         <Text style={[s.plan, !darkMode && { color: "#142D42" }]}>GUNX PRO</Text>
         <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>TZS 5,000<Text style={[s.per, !darkMode && { color: "#526477" }]}> / mwezi</Text></Text>
-        <Text style={[s.item, !darkMode && { color: "#334155" }]}>• Bidhaa na mauzo bila kikomo</Text>
-        <Text style={[s.item, !darkMode && { color: "#334155" }]}>• Madeni na historia ya stock bila kikomo</Text>
-        <Text style={[s.item, !darkMode && { color: "#334155" }]}>• Ripoti na uchambuzi wa kina</Text>
-        <Text style={[s.item, !darkMode && { color: "#334155" }]}>• Backup ya cloud na majukumu ya wafanyakazi</Text>
-        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Muda wa Pro huisha kiotomatiki; akaunti hurudi Free na data za biashara hazifutwi.</Text>
+        <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Bidhaa na mauzo bila kikomo", "• Unlimited products and sales")}</Text>
+        <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Madeni na historia ya stock bila kikomo", "• Unlimited debts and stock history")}</Text>
+        <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Ripoti na uchambuzi wa kina", "• Advanced reports and analytics")}</Text>
+        <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Backup ya cloud na majukumu ya wafanyakazi", "• Cloud backup and staff roles")}</Text>
+        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Muda wa Pro huisha kiotomatiki; akaunti hurudi Free na data za biashara hazifutwi.", "PRO expires automatically; the account returns to Free and business data is not deleted.")}</Text>
       </View>
     </>}
     <View style={[s.payment, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
-      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Jinsi ya kuomba GUNX PRO</Text>
-      <Text style={[s.item, !darkMode && { color: "#334155" }]}>HaloPesa: 0621665181</Text>
-      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>REORNADA BINARY RHESPICIOUS</Text>
+      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{tr("Jinsi ya kuomba GUNX PRO", "How to request GUNX PRO")}</Text>
+      <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("HaloPesa: 0621665181", "HaloPesa: 0621665181")}</Text>
+      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("REORNADA BINARY RHESPICIOUS", "REORNADA BINARY RHESPICIOUS")}</Text>
       <Text style={[s.item, !darkMode && { color: "#334155" }]}>M-Pesa: 0797665181</Text>
-      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>ELIAS PAUL MARWA</Text>
-      <Text style={[s.warning, !darkMode && { color: "#8A6512" }]}>Hizi ni namba za malipo ya mkono tu. Mfumo bado hauthibitishi miamala ya simu moja kwa moja. Usajili wa Pro utaanzishwa na msimamizi baada ya kuthibitisha malipo; kutuma pesa hakubadilishi mpango moja kwa moja.</Text>
-      <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>Mtandao uliotumia</Text>
+      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("ELIAS PAUL MARWA", "ELIAS PAUL MARWA")}</Text>
+      <Text style={[s.warning, !darkMode && { color: "#8A6512" }]}>{tr("Hizi ni namba za malipo ya mkono tu. Mfumo bado hauthibitishi miamala ya simu moja kwa moja. Usajili wa Pro utaanzishwa na msimamizi baada ya kuthibitisha malipo; kutuma pesa hakubadilishi mpango moja kwa moja.", "These are manual payment numbers only. The system does not yet verify mobile transactions automatically. An administrator activates PRO after verifying payment; sending money does not automatically change the plan.")}</Text>
+      <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>{tr("Mtandao uliotumia", "Payment network")}</Text>
       <View style={s.providerRow}>
         <Pressable onPress={() => setProvider("halopesa")} style={[s.providerButton, !darkMode && { borderColor: "#CBD5E1" }, provider === "halopesa" && s.providerSelected]}><Text style={[s.providerText, !darkMode && { color: "#142D42" }]}>HaloPesa</Text></Pressable>
         <Pressable onPress={() => setProvider("mpesa")} style={[s.providerButton, !darkMode && { borderColor: "#CBD5E1" }, provider === "mpesa" && s.providerSelected]}><Text style={[s.providerText, !darkMode && { color: "#142D42" }]}>M-Pesa</Text></Pressable>
       </View>
-      <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>Transaction ID / kumbukumbu ya muamala *</Text>
+      <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>{tr("Transaction ID / kumbukumbu ya muamala *", "Transaction ID / payment reference *")}</Text>
       <TextInput value={reference} onChangeText={setReference} autoCapitalize="characters" placeholder=tr("Mfano: ABC123XYZ", "Example: ABC123XYZ") placeholderTextColor="#71869A" style={[s.field, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]} />
-      <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>Namba ya simu iliyotuma (hiari)</Text>
+      <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>{tr("Namba ya simu iliyotuma (hiari)", "Payer phone number (optional)")}</Text>
       <TextInput value={payerPhone} onChangeText={setPayerPhone} keyboardType="phone-pad" placeholder="07XXXXXXXX" placeholderTextColor="#71869A" style={[s.field, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]} />
       <Pressable disabled={submitting} onPress={() => void submitPayment()} style={[s.submitButton, submitting && { opacity: 0.6 }]}><Text style={[s.refreshText, !darkMode && { color: "#142D42" }]}>{submitting ? tr("Inatuma ombi...", "Submitting request...") : tr("Wasilisha kumbukumbu ya malipo", "Submit Payment Reference")}</Text></Pressable>
       {!!paymentNotice && <Text style={[s.paymentNotice, !darkMode && { color: "#8A6512" }]}>{paymentNotice}</Text>}
