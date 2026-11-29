@@ -382,7 +382,12 @@ const SW_EN: Array<[string, string]> = [
   ["Mauzo haya yanahitaji ukaguzi wa mmiliki;", "These sales require owner review;"],
   ["Stock ya server haitoshi.", "Server inventory is insufficient."],
   ["Hakuna duka lililochaguliwa.", "No store is selected."],
-  ["Unganisha intaneti kabla ya kujaribu tena.", "Connect to the internet before trying again."]
+  ["Unganisha intaneti kabla ya kujaribu tena.", "Connect to the internet before trying again."],
+
+  ["Kitambulisho", "Identity document"], ["Picha ya mfanyakazi", "Employee photo"],
+  ["Barua ya serikali ya mtaa", "Local government letter"],
+  ["Nyaraka za mdhamini", "Guarantor documents"], ["Mkataba wa ajira", "Employment contract"],
+  ["AU", "OR"], ["PREVIEW", "Preview"]
 ];
 
 const EN_SW: Array<[string, string]> = [
@@ -713,7 +718,12 @@ const EN_SW: Array<[string, string]> = [
   ["Refresh business directory", "Sasisha orodha ya biashara"],
   ["Your Business, Your Data, Your Privacy.", "Biashara Yako, Data Zako, Faragha Yako."],
   ["IMPORTANT: These are manual payment instructions only. App payment verification, automatic Pro activation and provider API callbacks are not connected yet. Never mark a payment as successful based only on a screenshot or customer message.", "MUHIMU: Haya ni maelekezo ya malipo ya mkono tu. Uthibitishaji wa malipo ndani ya app, uanzishaji wa Pro kiotomatiki na callbacks za mtoa huduma bado hazijaunganishwa. Usitie alama ya malipo kuwa yamefanikiwa kwa kutegemea picha ya skrini au ujumbe wa mteja pekee."],
-  ["Manual payment details supplied by the business owner. Confirm the recipient and amount before sending.", "Maelezo ya malipo ya mkono yaliyotolewa na mmiliki wa biashara. Thibitisha mpokeaji na kiasi kabla ya kutuma."]
+  ["Manual payment details supplied by the business owner. Confirm the recipient and amount before sending.", "Maelezo ya malipo ya mkono yaliyotolewa na mmiliki wa biashara. Thibitisha mpokeaji na kiasi kabla ya kutuma."],
+
+  ["Identity document", "Kitambulisho"], ["Employee photo", "Picha ya mfanyakazi"],
+  ["Local government letter", "Barua ya serikali ya mtaa"],
+  ["Guarantor documents", "Nyaraka za mdhamini"], ["Employment contract", "Mkataba wa ajira"],
+  ["OR", "AU"], ["Preview", "PREVIEW"]
 ];
 
 function translate(value: string, language: "sw" | "en") {
