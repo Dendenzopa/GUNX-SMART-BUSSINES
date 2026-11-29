@@ -27,7 +27,7 @@ const roles: { id: Role; label: string; detail: string }[] = [
   { id: "stockkeeper", label: "Stock", detail: "Kupokea na kufuatilia stock ya bidhaa zilizopo" },
 ];
 
-export default function StaffManagement({ darkMode = true }: { darkMode?: boolean }) {
+export default function StaffManagement({ language = "sw", darkMode = true }: { language?: "sw" | "en"; darkMode?: boolean }) {
   const { shopId } = useShopContext();
   const [members, setMembers] = useState<Member[]>([]);
   const [phone, setPhone] = useState("");
