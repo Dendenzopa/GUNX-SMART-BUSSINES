@@ -277,7 +277,7 @@ function Dashboard() {
   try {
    const labels:Record<ReportPeriod,string>={today:"Leo","7d":"Siku 7","30d":"Siku 30",year:"Mwaka huu",all:"Tangu mwanzo",custom:reportFromDate+" hadi "+reportToDate};
    if(!refundsLoaded||reportRefundTotal===null){setNotice("Historia kamili ya refunds haijapakiwa. Unganisha mtandao kisha ujaribu tena; sitatoa ripoti ya fedha isiyokamilika.");return;}
-   const input={businessName:businessBrand.name?.trim()||"GUNX SMART BUSINESS",periodLabel:labels[reportRange],sales:reportSales,expenses:reportExpenses,refundTotal:reportRefundTotal,refunds:reportRefundRecords};
+   const input={businessName:businessBrand.name?.trim()||"GUNX SMART BUSINESS",periodLabel:labels[reportRange],sales:reportSales,expenses:reportExpenses,refundTotal:reportRefundTotal,refunds:reportRefundRecords,language};
    if(kind==="pdf")await exportBusinessReportPdf(input);else await exportBusinessReportCsv(input);
    setNotice(kind==="pdf"?"Ripoti ya PDF imeandaliwa kwa kushirikishwa.":"Ripoti ya CSV inayofunguka kwenye Excel imeandaliwa.");
   }catch(error){setNotice("Imeshindikana kutoa ripoti: "+(error instanceof Error?error.message:"Hitilafu isiyojulikana"));}
