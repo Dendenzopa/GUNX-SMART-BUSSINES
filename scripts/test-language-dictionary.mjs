@@ -5,7 +5,8 @@ const source = readFileSync(new URL("../src/components/LocalizedText.tsx", impor
 
 function readDictionary(name, nextName) {
   const start = source.indexOf(`const ${name}:`);
-  const end = source.indexOf(`const ${nextName}:`, start);
+  const endMarker = nextName === "function translate" ? "function translate(" : `const ${nextName}:`;
+  const end = source.indexOf(endMarker, start);
   assert.ok(start >= 0 && end > start, `Missing dictionary ${name}`);
   const block = source.slice(start, end);
   return [...block.matchAll(/\["((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)"\]/g)]
