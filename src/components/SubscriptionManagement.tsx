@@ -96,7 +96,7 @@ export default function SubscriptionManagement({ language = "sw", darkMode = tru
       <View style={[s.cardPro, !darkMode && { backgroundColor: "#F0FDF7", borderColor: "#159A70" }]}>
         <Text style={s.eyebrow}>{tr("BIASHARA INAYOKUA", "GROWING BUSINESS")}</Text>
         <Text style={[s.plan, !darkMode && { color: "#142D42" }]}>GUNX PRO</Text>
-        <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>TZS 5,000<Text style={[s.per, !darkMode && { color: "#526477" }]}> / mwezi</Text></Text>
+        <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>TZS 5,000<Text style={[s.per, !darkMode && { color: "#526477" }]}>{tr(" / mwezi", " / month")}</Text></Text>
         <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Bidhaa na mauzo bila kikomo", "• Unlimited products and sales")}</Text>
         <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Madeni na historia ya stock bila kikomo", "• Unlimited debts and stock history")}</Text>
         <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Ripoti na uchambuzi wa kina", "• Advanced reports and analytics")}</Text>
@@ -106,10 +106,10 @@ export default function SubscriptionManagement({ language = "sw", darkMode = tru
     </>}
     <View style={[s.payment, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{tr("Jinsi ya kuomba GUNX PRO", "How to request GUNX PRO")}</Text>
-      <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("HaloPesa: 0621665181", "HaloPesa: 0621665181")}</Text>
-      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("REORNADA BINARY RHESPICIOUS", "REORNADA BINARY RHESPICIOUS")}</Text>
+      <Text style={[s.item, !darkMode && { color: "#334155" }]}>HaloPesa: 0621665181</Text>
+      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>REORNADA BINARY RHESPICIOUS</Text>
       <Text style={[s.item, !darkMode && { color: "#334155" }]}>M-Pesa: 0797665181</Text>
-      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("ELIAS PAUL MARWA", "ELIAS PAUL MARWA")}</Text>
+      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>ELIAS PAUL MARWA</Text>
       <Text style={[s.warning, !darkMode && { color: "#8A6512" }]}>{tr("Hizi ni namba za malipo ya mkono tu. Mfumo bado hauthibitishi miamala ya simu moja kwa moja. Usajili wa Pro utaanzishwa na msimamizi baada ya kuthibitisha malipo; kutuma pesa hakubadilishi mpango moja kwa moja.", "These are manual payment numbers only. The system does not yet verify mobile transactions automatically. An administrator activates PRO after verifying payment; sending money does not automatically change the plan.")}</Text>
       <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>{tr("Mtandao uliotumia", "Payment network")}</Text>
       <View style={s.providerRow}>
@@ -117,7 +117,7 @@ export default function SubscriptionManagement({ language = "sw", darkMode = tru
         <Pressable onPress={() => setProvider("mpesa")} style={[s.providerButton, !darkMode && { borderColor: "#CBD5E1" }, provider === "mpesa" && s.providerSelected]}><Text style={[s.providerText, !darkMode && { color: "#142D42" }]}>M-Pesa</Text></Pressable>
       </View>
       <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>{tr("Transaction ID / kumbukumbu ya muamala *", "Transaction ID / payment reference *")}</Text>
-      <TextInput value={reference} onChangeText={setReference} autoCapitalize="characters" placeholder=tr("Mfano: ABC123XYZ", "Example: ABC123XYZ") placeholderTextColor="#71869A" style={[s.field, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]} />
+      <TextInput value={reference} onChangeText={setReference} autoCapitalize="characters" placeholder={tr("Mfano: ABC123XYZ", "Example: ABC123XYZ")} placeholderTextColor="#71869A" style={[s.field, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]} />
       <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>{tr("Namba ya simu iliyotuma (hiari)", "Payer phone number (optional)")}</Text>
       <TextInput value={payerPhone} onChangeText={setPayerPhone} keyboardType="phone-pad" placeholder="07XXXXXXXX" placeholderTextColor="#71869A" style={[s.field, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]} />
       <Pressable disabled={submitting} onPress={() => void submitPayment()} style={[s.submitButton, submitting && { opacity: 0.6 }]}><Text style={[s.refreshText, !darkMode && { color: "#142D42" }]}>{submitting ? tr("Inatuma ombi...", "Submitting request...") : tr("Wasilisha kumbukumbu ya malipo", "Submit Payment Reference")}</Text></Pressable>
