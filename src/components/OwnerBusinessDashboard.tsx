@@ -320,7 +320,7 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
       </View>}
       <View style={wideScreen ? s.desktopMain : undefined}>
     <View style={[s.hero,wideScreen&&s.desktopHero,darkMode&&{backgroundColor:"#081522"}]} >
-      <View style={s.topBar}>
+      <View style={[s.topBar,wideScreen&&s.desktopTopBar]}>
         <Pressable accessibilityLabel={tr("Fungua menyu ya mmiliki", "Open owner menu")} onPress={() => setMenuOpen(true)} style={s.headerIcon}>
           <Text style={s.headerIconText}>☰</Text>
         </Pressable>
@@ -331,15 +331,15 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
           </Pressable>
         </View>
       </View>
-      <View style={s.heroIdentity}>
-        <Pressable accessibilityLabel={tr("Badili nembo ya biashara", "Change business logo")} onPress={() => void pickHeroMedia("business_logo")} style={s.singleLogoWrap}>
-          {heroMediaUrl && (heroMediaType === "business_logo" || heroMediaType === "owner_photo") ? <Image source={{ uri: heroMediaUrl }} resizeMode="contain" style={s.singleLogo} /> : <View style={s.logoEmpty}><Text style={s.logoCamera}>▣</Text><Text style={s.logoAdd}>{tr("WEKA NEMBO","ADD YOUR LOGO")}</Text><Text style={s.logoHint}>{tr("Bonyeza hapa kuweka nembo au picha ya biashara","Tap here to add your business logo or photo")}</Text></View> }
+      <View style={[s.heroIdentity,wideScreen&&s.desktopHeroIdentity]}>
+        <Pressable accessibilityLabel={tr("Badili nembo ya biashara", "Change business logo")} onPress={() => void pickHeroMedia("business_logo")} style={[s.singleLogoWrap,wideScreen&&s.desktopLogoWrap]}>
+          {heroMediaUrl && (heroMediaType === "business_logo" || heroMediaType === "owner_photo") ? <Image source={{ uri: heroMediaUrl }} resizeMode="contain" style={[s.singleLogo,wideScreen&&s.desktopLogo]} /> : <View style={[s.logoEmpty,wideScreen&&s.desktopLogoEmpty]}><Text style={s.logoCamera}>▣</Text><Text style={s.logoAdd}>{tr("WEKA NEMBO","ADD YOUR LOGO")}</Text><Text style={s.logoHint}>{tr("Bonyeza hapa kuweka nembo au picha ya biashara","Tap here to add your business logo or photo")}</Text></View> }
         </Pressable>
         <Text numberOfLines={1} style={[s.businessName,darkMode&&{color:"#F4F7FA"}]}>{businessName}</Text>
         <View style={s.verifiedPill}><Text style={s.verifiedCheck}>✓</Text><Text style={s.verifiedText}>{tr("Biashara Yako","Your Business")}</Text></View>
         <Text style={s.onlineText}>{online === false ? tr("● HAINA MTANDAO","● OFFLINE") : online === true ? tr("● MTANDAONI","● ONLINE") : tr("● INAANGALIA MUUNGANISHO","● CHECKING CONNECTION")}</Text>
       </View>
-      <View style={s.ownerWelcomeBanner}>
+      <View style={[s.ownerWelcomeBanner,wideScreen&&s.desktopOwnerBanner]}>
         <View accessibilityLabel={tr("Picha ya akaunti ya Google: ", "Google account photo: ") + ownerName} style={s.ownerAvatarPicker}>
           <View style={s.ownerWelcomeAvatar}>
             {googlePhoto ? <Image source={{ uri: googlePhoto }} style={s.ownerAvatarPhoto} /> : <Text style={s.ownerWelcomeAvatarIcon}>{(ownerName.trim()[0] || "M").toUpperCase()}</Text>}
@@ -515,7 +515,14 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
 const s = StyleSheet.create({
   desktopShell: { flex: 1, flexDirection: "row", alignItems: "stretch", backgroundColor: "#F3F6FC", minHeight: "100%" },
   desktopMain: { flex: 1, minWidth: 0, backgroundColor: "#F3F6FC" },
-  desktopHero: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: "#E5EAF2", flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 96 },
+  desktopHero: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: "#E5EAF2", flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 96, gap: 14 },
+  desktopTopBar: { width: 90, minHeight: 42, flex: 0, justifyContent: "center" },
+  desktopLogoWrap: { width: 72, height: 62, flex: 0 },
+  desktopLogo: { width: 72, height: 62 },
+  desktopLogoEmpty: { width: 72, height: 62, borderRadius: 10, borderWidth: 1 },
+  desktopHeroIdentity: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-start", marginTop: 0, gap: 12, minWidth: 0 },
+  desktopOwnerBanner: { flex: 0, minHeight: 70, padding: 8, marginTop: 0, marginBottom: 0, borderRadius: 14, gap: 8 },
+
   desktopLowerContent: { paddingHorizontal: 18, paddingTop: 16, gap: 14 },
   desktopSummaryGrid: { flexWrap: "nowrap", gap: 12 },
   desktopSummaryTile: { flex: 1, width: undefined, minHeight: 150 },
