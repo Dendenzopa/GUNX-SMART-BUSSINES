@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { LocalizedText as Text, LocalizedTextInput as TextInput } from "./LocalizedText";
 import { useShopContext } from "./AuthGate";
 import { supabase } from "../lib/supabase";
 
