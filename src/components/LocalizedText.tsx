@@ -644,7 +644,30 @@ const SW_EN: Array<[string, string]> = [
   ["Hakikisha migration 0011 imetumika.","Make sure migration 0011 has been applied."],
   ["Demo checkout completed: ","Checkout ya demo imekamilika: "],
   ["Deni limehifadhiwa kwenye database.","Debt has been saved to the database."],
-  ["Deni limehifadhiwa kwenye demo.","Debt has been saved in demo mode."]
+  ["Deni limehifadhiwa kwenye demo.","Debt has been saved in demo mode."],
+  ["Dashboard ya mmiliki wa biashara","Business owner dashboard"],
+  ["Sehemu alizopewa ruhusa na Boss","Sections permitted by the Boss"],
+  ["Usimamizi wa kazi za kila siku","Daily task management"],
+  ["Nyaraka za wafanyakazi ikiwa ruhusa imetolewa","Employee documents when permission is granted"],
+  ["Kazi za leo","Today's tasks"],
+  ["Mipaka ya POS inadhibitiwa na Boss","POS limits are controlled by the Boss"],
+  ["Dashboard ya meneja kulingana na ruhusa za Boss","Manager dashboard based on Boss permissions"],
+  ["Dashboard ya msimamizi wa stock","Stockkeeper dashboard"],
+  ["Kupokea stock na kuona viwango","Receive stock and view levels"],
+  ["Usimamizi wa jukwaa zima la GUNX","Management of the entire GUNX platform"],
+  ["Kuona muundo na hali ya dashboards zote","View the structure and status of all dashboards"],
+  ["Takwimu za jumla na mapato ya GUNX","Aggregate metrics and GUNX revenue"],
+  ["Vifurushi na usajili wa GUNX","GUNX plans and subscriptions"],
+  ["Ufikiaji wa uchunguzi unahitaji idhini na audit","Investigation access requires authorization and audit logging"],
+  ["Watumiaji","Users"],
+  ["Afya ya mfumo","System health"],
+  ["Dashboard","Dashibodi"],
+  ["Staff","Wafanyakazi"],
+  ["Low stock","Stock inakaribia kuisha"],
+  ["Movements","Mienendo"],
+  ["Users","Watumiaji"],
+  ["settings","mipangilio"],
+  ["Dashboard access","Ufikiaji wa dashboard"]
 ];
 
 const EN_SW: Array<[string, string]> = [
@@ -1336,7 +1359,30 @@ const EN_SW: Array<[string, string]> = [
   ["Make sure migration 0011 has been applied.","Hakikisha migration 0011 imetumika."],
   ["Checkout ya demo imekamilika: ","Demo checkout completed: "],
   ["Debt has been saved to the database.","Deni limehifadhiwa kwenye database."],
-  ["Debt has been saved in demo mode.","Deni limehifadhiwa kwenye demo."]
+  ["Debt has been saved in demo mode.","Deni limehifadhiwa kwenye demo."],
+  ["Business owner dashboard","Dashboard ya mmiliki wa biashara"],
+  ["Sections permitted by the Boss","Sehemu alizopewa ruhusa na Boss"],
+  ["Daily task management","Usimamizi wa kazi za kila siku"],
+  ["Employee documents when permission is granted","Nyaraka za wafanyakazi ikiwa ruhusa imetolewa"],
+  ["Today's tasks","Kazi za leo"],
+  ["POS limits are controlled by the Boss","Mipaka ya POS inadhibitiwa na Boss"],
+  ["Manager dashboard based on Boss permissions","Dashboard ya meneja kulingana na ruhusa za Boss"],
+  ["Stockkeeper dashboard","Dashboard ya msimamizi wa stock"],
+  ["Receive stock and view levels","Kupokea stock na kuona viwango"],
+  ["Management of the entire GUNX platform","Usimamizi wa jukwaa zima la GUNX"],
+  ["View the structure and status of all dashboards","Kuona muundo na hali ya dashboards zote"],
+  ["Aggregate metrics and GUNX revenue","Takwimu za jumla na mapato ya GUNX"],
+  ["GUNX plans and subscriptions","Vifurushi na usajili wa GUNX"],
+  ["Investigation access requires authorization and audit logging","Ufikiaji wa uchunguzi unahitaji idhini na audit"],
+  ["Users","Watumiaji"],
+  ["System health","Afya ya mfumo"],
+  ["Dashibodi","Dashboard"],
+  ["Wafanyakazi","Staff"],
+  ["Stock inakaribia kuisha","Low stock"],
+  ["Mienendo","Movements"],
+  ["Watumiaji","Users"],
+  ["mipangilio","settings"],
+  ["Ufikiaji wa dashboard","Dashboard access"]
 ];
 
 function translate(value: string, language: "sw" | "en") {
