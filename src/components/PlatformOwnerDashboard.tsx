@@ -247,7 +247,7 @@ type PlatformAuditRow = { id:string; actor_id:string|null; action:string; target
 type PlatformNotificationRow = { id:string; title:string; message:string; severity:string; source:string; read_at:string|null; created_at:string };
 type PlatformHealthRow = { id:string; service:string; status:string; response_time_ms:number|null; details:any; checked_at:string };
 
-function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: string; metrics: Metrics | null; onBack: () => void; darkMode: boolean }) {
+function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguageChange }: { moduleKey: string; metrics: Metrics | null; onBack: () => void; darkMode: boolean; language: "sw" | "en"; onLanguageChange: (language: "sw" | "en") => void }) {
   const page = MODULE_PAGES[moduleKey];
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -260,9 +260,8 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
   const [health,setHealth]=useState<PlatformHealthRow[]>([]);
   const [userSearch,setUserSearch]=useState("");
   const [settingDrafts,setSettingDrafts]=useState<Record<string,string>>({});
-  const [selectedLanguage,setSelectedLanguage]=useState<"sw"|"en">("sw");
-  useEffect(()=>{ void AsyncStorage.getItem("@gunx/interface-language").then(value=>{if(value==="sw"||value==="en")setSelectedLanguage(value);}).catch(()=>{}); },[]);
-  const chooseLanguage=async (language:"sw"|"en")=>{setSelectedLanguage(language);try{await AsyncStorage.setItem("@gunx/interface-language",language);}catch{setError("Chaguo la lugha halikuweza kuhifadhiwa kwenye kifaa.");}};
+  const selectedLanguage = language;
+  const chooseLanguage = (nextLanguage: "sw" | "en") => onLanguageChange(nextLanguage);
   const loadPage = async () => {
     if (!supabase) { setError("Supabase haijaunganishwa."); return; }
     setBusy(true); setError("");
@@ -446,7 +445,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
   );
 }
 
-export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { darkMode: boolean; onToggleTheme: () => void }) {
+export default function PlatformOwnerDashboard({ darkMode, onToggleTheme, language, onLanguageChange }: { darkMode: boolean; onToggleTheme: () => void; language: "sw" | "en"; onLanguageChange: (language: "sw" | "en") => void }) {
   const { signOut } = useShopContext();
   const [accountName, setAccountName] = useState("Super Admin");
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
@@ -572,7 +571,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
       ) : selectedModule === "All Businesses" ? (
         <BusinessDirectory darkMode={darkMode} onBack={() => setSelectedModule(null)} />
       ) : selectedModule ? (
-        <ModulePage moduleKey={selectedModule} metrics={metrics} darkMode={darkMode} onBack={() => setSelectedModule(null)} />
+        <ModulePage moduleKey={selectedModule} metrics={metrics} darkMode={darkMode} language={language} onLanguageChange={onLanguageChange} onBack={() => setSelectedModule(null)} />
       ) : (
         <ScrollView style={s.contentScroll} contentContainerStyle={s.contentScrollInner}>
           <View style={[s.welcomeBanner,darkMode&&{backgroundColor:"#102438",borderColor:"#D7B56D"}]}>
