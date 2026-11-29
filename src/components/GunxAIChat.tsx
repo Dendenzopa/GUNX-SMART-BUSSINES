@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -59,11 +60,17 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
   const ink = darkMode ? "#F4F7FA" : "#142D42";
   const muted = darkMode ? "#B8C8D5" : "#64748B";
 
-  return <>
+  const launcher = (
     <Pressable accessibilityRole="button" accessibilityLabel="Fungua GUNX AI" onPress={() => setVisible(true)} style={s.launcher}>
       <Text style={s.launcherIcon}>✦</Text>
       <Text style={s.launcherText}>GUNX AI</Text>
     </Pressable>
+  );
+
+  return <>
+    {Platform.OS === "web" && typeof document !== "undefined"
+      ? createPortal(launcher, document.body)
+      : launcher}
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setVisible(false)}>
       <KeyboardAvoidingView style={[s.screen, { backgroundColor: darkMode ? "#081522" : "#F3F7FA" }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[s.header, { backgroundColor: panel, borderColor: darkMode ? "#2B4B61" : "#E2E8F0" }]}>
