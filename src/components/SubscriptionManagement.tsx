@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
-import { LocalizedText as Text, LocalizedTextInput as TextInput } from "./LocalizedText";
+import { LocalizedText as Text, LocalizedTextInput as TextInput, useAppLanguage } from "./LocalizedText";
 import { useShopContext } from "./AuthGate";
 import { supabase } from "../lib/supabase";
 
@@ -24,6 +24,7 @@ const statusText: Record<Subscription["status"], string> = {
 };
 
 export default function SubscriptionManagement({ darkMode = true }: { darkMode?: boolean }) {
+  const language = useAppLanguage();
   const { shopId } = useShopContext();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,7 +71,7 @@ export default function SubscriptionManagement({ darkMode = true }: { darkMode?:
   };
 
   const expiry = subscription?.expires_at
-    ? new Date(subscription.expires_at).toLocaleDateString("sw-TZ", { day: "numeric", month: "long", year: "numeric" })
+    ? new Date(subscription.expires_at).toLocaleDateString(language === "sw" ? "sw-TZ" : "en-US", { day: "numeric", month: "long", year: "numeric" })
     : null;
 
   return <View style={[s.wrap, !darkMode && { backgroundColor: "#F8FAFC" }]}>
