@@ -1197,7 +1197,6 @@ const EN_SW: Array<[string, string]> = [
   ["Use this number for M-Pesa payments.","Tumia namba hii kwa malipo ya M-Pesa."],
   ["IMPORTANT:","MUHIMU:"],
   ["WELCOME BACK","KARIBU TENA"],
-  ["Change Language","Change Language / Badilisha Lugha"],
   ["Returns & Refunds","Marejesho na Marejesho ya Fedha"],
   ["NO PHOTO","HAKUNA PICHA"],
   ["MPANGO","PLAN"],
