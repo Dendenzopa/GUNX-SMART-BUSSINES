@@ -24,7 +24,7 @@ const permissionOptions = [
 const roles: { id: Role; label: string; detail: string }[] = [
   { id: "manager", label: "Meneja", labelEn: "Manager", detail: "Usimamizi wa shughuli za duka", detailEn: "Manage business operations" },
   { id: "cashier", label: "Cashier", labelEn: "Cashier", detail: "Mauzo na malipo", detailEn: "Sales and payments" },
-  { id: "stockkeeper", label: "Stock", detail: "Kupokea na kufuatilia stock ya bidhaa zilizopo" },
+  { id: "stockkeeper", label: "Stock", labelEn: "Stockkeeper", detail: "Kupokea na kufuatilia stock ya bidhaa zilizopo", detailEn: "Receive and track current product stock" },
 ];
 
 export default function StaffManagement({ language = "sw", darkMode = true }: { language?: "sw" | "en"; darkMode?: boolean }) {
