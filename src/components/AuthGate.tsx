@@ -479,7 +479,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         <TextInput value={phone} onChangeText={setPhone} autoCapitalize="none" keyboardType="phone-pad" autoComplete="tel" placeholder="07XXXXXXXX au +2557XXXXXXXX" placeholderTextColor="#65758B" style={a.input}/>
       </View> : <View style={a.inputWrap}>
         <EmailIcon/>
-        <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="Email Address" placeholderTextColor="#65758B" style={a.input}/>
+        <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="Anwani ya barua pepe" placeholderTextColor="#65758B" style={a.input}/>
       </View>)}
       {mode === "login" || mode === "signup" ? <View style={a.inputWrap}>
         <LockIcon/>
