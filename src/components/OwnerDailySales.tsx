@@ -26,7 +26,7 @@ export default function OwnerDailySales({ darkMode, sales, expenses, refunds, re
   const change = yesterday > 0 ? ((total-yesterday)/yesterday)*100 : total>0?100:0;
   const payments = [
     { label:"Cash (Taslimu)", key:"cash", color:navy, amount:today.filter(s=>s.paymentMethod==="cash").reduce((a,s)=>a+s.amountPaid,0) },
-    { label:"M-Pesa / Simu", key:"mobile", color:green, amount:today.filter(s=>s.paymentMethod!=="cash"&&s.paymentMethod!=="credit"&&s.paymentMethod!=="mixed").reduce((a,s)=>a+s.amountPaid,0) },
+    { label:"M-Pesa / Simu", key:"mobile", color:green, amount:today.filter(s=>s.paymentMethod!=="cash"&&s.paymentMethod!=="credit").reduce((a,s)=>a+s.amountPaid,0) },
     { label:"Mkopo (Deni)", key:"credit", color:"#F59E0B", amount:credit },
   ];
   const paymentTotal = payments.reduce((a,p)=>a+p.amount,0);
