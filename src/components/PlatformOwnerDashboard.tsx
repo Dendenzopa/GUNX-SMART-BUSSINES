@@ -69,7 +69,7 @@ function BusinessDirectory({ onBack, darkMode, language }: { onBack: () => void;
 
   const loadBusinesses = useCallback(async (term = "") => {
     if (!supabase) {
-      setError("Supabase haijaunganishwa.");
+      setError(tr("Supabase haijaunganishwa.", "Supabase is not connected."));
       setRows([]);
       setLoading(false);
       return;
@@ -84,7 +84,7 @@ function BusinessDirectory({ onBack, darkMode, language }: { onBack: () => void;
     if (rpcError) {
       setRows([]);
       setTotal(0);
-      setError("Imeshindikana kupata biashara: " + rpcError.message);
+      setError(tr("Imeshindikana kupata biashara: ", "Could not load businesses: ") + rpcError.message);
     } else {
       const result = (data ?? []) as BusinessRow[];
       setRows(result);
@@ -382,7 +382,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
   const selectedLanguage = language;
   const chooseLanguage=(nextLanguage:"sw"|"en")=>{ onLanguageChange?.(nextLanguage); };
   const loadPage = async () => {
-    if (!supabase) { setError("Supabase haijaunganishwa."); return; }
+    if (!supabase) { setError(tr("Supabase haijaunganishwa.", "Supabase is not connected.")); return; }
     setBusy(true); setError("");
     try {
       if (moduleKey === "Users") {
@@ -414,7 +414,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
         const {data,error:err}=await supabase.rpc("get_platform_health_checks",{p_limit:50});
         if(err) throw err; setHealth((data??[]) as PlatformHealthRow[]);
       }
-    } catch(e:any) { setError(e?.message || "Imeshindikana kupakia taarifa."); }
+    } catch(e:any) { setError(e?.message || tr("Imeshindikana kupakia taarifa.", "Could not load information.")); }
     finally { setBusy(false); }
   };
 
@@ -430,7 +430,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
       const {error:err}=await supabase.rpc("save_platform_setting",{p_key:key,p_value:parsed,p_description:null});
       if(err) throw err;
       await loadPage();
-    } catch(e:any) { setError(e?.message || "Mipangilio haijahifadhiwa."); }
+    } catch(e:any) { setError(e?.message || tr("Mipangilio haijahifadhiwa.", "Settings were not saved.")); }
     finally { setBusy(false); }
   };
 
@@ -516,7 +516,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
         {audit.map(item=><View key={item.id} style={s.dataCard}>
           <Text style={s.dataTitle}>{item.action}</Text>
           <Text style={s.dataSub}>{tr("Aina:", "Type:")} {item.target_type} · ID: {item.target_id||"—"}</Text>
-          <Text style={s.dataSub}>{tr("Mtendaji:", "Actor:")} {item.actor_id||"System"} · {new Date(item.created_at).toLocaleString("sw-TZ")}</Text>
+          <Text style={s.dataSub}>{tr("Mtendaji:", "Actor:")} {item.actor_id||"System"} · {new Date(item.created_at).toLocaleString(language === "sw" ? "sw-TZ" : "en-GB")}</Text>
           <Text style={s.dataSub}>{JSON.stringify(item.metadata)}</Text>
         </View>)}
         {!busy&&audit.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna matukio yaliyorekodiwa bado", "No events recorded yet")}</Text></View>}
@@ -536,7 +536,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
         <Text style={s.dataSectionTitle}>{tr("Vipimo vya afya vilivyorekodiwa", "Recorded Health Checks")}</Text>
         {health.map(item=><View key={item.id} style={s.dataCard}>
           <View style={s.dataMetaRow}><Text style={s.dataTitle}>{item.service}</Text><Text style={[s.statusPill,item.status==="operational"?s.statusGood:item.status==="outage"?s.statusBad:s.statusPending]}>{item.status.toUpperCase()}</Text></View>
-          <Text style={s.dataSub}>{tr("Muda wa majibu:", "Response time:")} {item.response_time_ms==null?"—":item.response_time_ms+" ms"} · {new Date(item.checked_at).toLocaleString("sw-TZ")}</Text>
+          <Text style={s.dataSub}>{tr("Muda wa majibu:", "Response time:")} {item.response_time_ms==null?"—":item.response_time_ms+" ms"} · {new Date(item.checked_at).toLocaleString(language === "sw" ? "sw-TZ" : "en-GB")}</Text>
           <Text style={s.dataSub}>{JSON.stringify(item.details)}</Text>
         </View>)}
         {!busy&&health.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna health checks zilizorekodiwa", "No health checks recorded")}</Text><Text style={s.managementDescription}>{tr("Uptime haitabuniwa. Inahitaji monitor inayotuma vipimo kwenye jedwali hili.", "Uptime will not be fabricated. A monitor must send measurements to this table.")}</Text></View>}
@@ -550,7 +550,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
 
       {page.sections.map(section => (
         <View key={platformText(section.heading, language)} style={s.moduleSection}>
-          <Text style={[s.moduleSectionTitle,darkMode&&{color:"#F4F7FA"}]}>{section.heading}</Text>
+          <Text style={[s.moduleSectionTitle,darkMode&&{color:"#F4F7FA"}]}>{platformText(section.heading, language)}</Text>
           <Text style={[s.moduleBody,darkMode&&{color:"#C1CED8"}]}>{platformText(section.body, language)}</Text>
           {section.items.map(item => <View key={item} style={s.moduleItem}><Text style={s.moduleBullet}>✓</Text><Text style={[s.moduleItemText,darkMode&&{color:"#DCE6EF"}]}>{item}</Text></View>)}
         </View>
@@ -590,7 +590,7 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
   const load = useCallback(async () => {
     if (!supabase) {
       setMetrics(null);
-      setNotice("Supabase haijaunganishwa. Takwimu za moja kwa moja hazipatikani.");
+      setNotice(tr("Supabase haijaunganishwa. Takwimu za moja kwa moja hazipatikani.", "Supabase is not connected. Live metrics are unavailable."));
       setLoading(false);
       return;
     }
@@ -601,10 +601,10 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
     ]);
     if (platformResult.error) {
       setMetrics(null);
-      setNotice("Takwimu hazijapatikana: " + platformResult.error.message + ". Hakikisha akaunti imepewa Platform Admin.");
+      setNotice(tr("Takwimu hazijapatikana: ", "Metrics unavailable: ") + platformResult.error.message + tr(". Hakikisha akaunti imepewa Platform Admin.", ". Ensure this account has Platform Admin access."));
     } else {
       setMetrics(platformResult.data as Metrics);
-      setNotice("Takwimu zimechukuliwa moja kwa moja kutoka Supabase.");
+      setNotice(tr("Takwimu zimechukuliwa moja kwa moja kutoka Supabase.", "Metrics loaded directly from Supabase."));
     }
     if (subscriptionResult.error) setSubscriptionMetrics(null);
     else setSubscriptionMetrics(subscriptionResult.data as SubscriptionMetrics);
@@ -633,7 +633,7 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        setNotice("Ruhusu GUNX kufikia picha zako ili ubadilishe picha ya wasifu.");
+        setNotice(tr("Ruhusu GUNX kufikia picha zako ili ubadilishe picha ya wasifu.", "Allow GUNX to access your photos to change your profile picture."));
         setShowNotice(true);
         return;
       }
@@ -642,7 +642,7 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
       });
       if (!result.canceled && result.assets[0]?.uri) setAvatarUri(result.assets[0].uri);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Imeshindikana kufungua Gallery.");
+      setNotice(error instanceof Error ? error.message : tr("Imeshindikana kufungua Gallery.", "Could not open Gallery."));
       setShowNotice(true);
     } finally { setAvatarBusy(false); }
   };
@@ -671,7 +671,7 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
             resizeMode="contain"
           />
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={darkMode?"Washa Light Mode":"Washa Dark Mode"} onPress={onToggleTheme} style={[s.accountButton,{marginLeft:8,backgroundColor:darkMode?"#173D36":"#E8EEF5"}]}><Text style={[s.accountIcon,{color:darkMode?"#75E0B8":"#173247"}]}>{darkMode?"☀":"☾"}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={darkMode?tr("Washa Hali ya Mwanga", "Enable Light Mode"):tr("Washa Hali ya Giza", "Enable Dark Mode")} onPress={onToggleTheme} style={[s.accountButton,{marginLeft:8,backgroundColor:darkMode?"#173D36":"#E8EEF5"}]}><Text style={[s.accountIcon,{color:darkMode?"#75E0B8":"#173247"}]}>{darkMode?"☀":"☾"}</Text></Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={tr("Taarifa za Mfumo", "System Notifications")}
