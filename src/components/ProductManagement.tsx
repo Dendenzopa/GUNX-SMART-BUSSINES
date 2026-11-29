@@ -112,19 +112,19 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
       {!!message && <Text style={s.message}>{message}</Text>}
     </View> : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Kubadilisha katalogi, kuficha au kurejesha bidhaa kunaruhusiwa kwa Owner na Manager pekee. Stockkeeper anaweza kupokea stock kupitia sehemu ya Pokea stock.", "Only the Owner and Manager can edit the catalogue, hide, or restore products. Stockkeepers can receive stock through Receive Stock.")}</Text>}
     {!!message && !canManage && <Text style={s.message}>{message}</Text>}
-    <View style={s.row}><Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Bidhaa zilizopo ({items.filter(p => p.active).length})</Text><Pressable onPress={load}><Text style={[s.refresh, !darkMode && { color: "#087A5A" }]}>{tr("Refresh", "Refresh")}</Text></Pressable></View>
+    <View style={s.row}><Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{tr("Bidhaa zilizopo", "Existing Products")} ({items.filter(p => p.active).length})</Text><Pressable onPress={load}><Text style={[s.refresh, !darkMode && { color: "#087A5A" }]}>{tr("Refresh", "Refresh")}</Text></Pressable></View>
     {busy && <ActivityIndicator color="#43C99A"/>}
     {items.map(p => <View key={p.id} style={[s.item, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <View style={{flex:1}}>
         <Text style={[s.name, !darkMode && { color: "#142D42" }]}>{p.name} {!p.active ? tr("(Imefichwa)", "(Hidden)") : ""}</Text>
         <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{p.sku || tr("Hakuna SKU", "No SKU")} · {p.unit} · Stock {p.stockQuantity}</Text>
-        <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>{canViewCost ? `Gharama ${formatTZS(p.costPrice)} · ` : ""}Bei {formatTZS(p.sellingPrice)}</Text>
+        <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>{canViewCost ? `${tr("Gharama", "Cost")} ${formatTZS(p.costPrice)} · ` : ""}{tr("Bei", "Price")} {formatTZS(p.sellingPrice)}</Text>
       </View>
       {canManage && <View style={s.actions}>
         {p.active ? <>
-          <Pressable onPress={() => startEdit(p)} style={s.small}><Text style={s.buttonText}>Hariri</Text></Pressable>
-          <Pressable onPress={() => archive(p)} style={s.small}><Text style={s.buttonText}>Ficha</Text></Pressable>
-        </> : <Pressable onPress={() => restore(p)} style={s.small}><Text style={s.buttonText}>Rejesha</Text></Pressable>}
+          <Pressable onPress={() => startEdit(p)} style={s.small}><Text style={s.buttonText}>{tr("Hariri", "Edit")}</Text></Pressable>
+          <Pressable onPress={() => archive(p)} style={s.small}><Text style={s.buttonText}>{tr("Ficha", "Hide")}</Text></Pressable>
+        </> : <Pressable onPress={() => restore(p)} style={s.small}><Text style={s.buttonText}>{tr("Rejesha", "Restore")}</Text></Pressable>}
       </View>}
     </View>)}
     {!busy && items.length === 0 && <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Bado hakuna bidhaa. Ongeza bidhaa ya kwanza hapo juu.", "No products yet. Add your first product above.")}</Text>}
