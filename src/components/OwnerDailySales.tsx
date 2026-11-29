@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { LocalizedText as Text, LocalizedTextInput as TextInput } from "./LocalizedText";
+import { LocalizedText as Text, LocalizedTextInput as TextInput, useAppLanguage } from "./LocalizedText";
 import type { Sale, Expense } from "../domain/types";
 import type { RefundRecord } from "../domain/money";
 import { formatTZS } from "../domain/money";
@@ -9,6 +9,7 @@ type Props = { darkMode: boolean; sales: Sale[]; expenses: Expense[]; refunds: R
 const navy = "#071120", mid = "#0B192C", green = "#10B981", gold = "#D4AF37";
 const money = (value: number, hidden: boolean) => hidden ? "TSh •••••••" : formatTZS(Math.max(0, value));
 export default function OwnerDailySales({ darkMode, sales, expenses, refunds, refundsLoaded, onBack, onRefresh }: Props) {
+  const language = useAppLanguage();
   const [hidden, setHidden] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const now = new Date(); const start = new Date(now); start.setHours(0,0,0,0);
@@ -36,7 +37,7 @@ export default function OwnerDailySales({ darkMode, sales, expenses, refunds, re
   return <ScrollView style={{flex:1,backgroundColor:darkMode?"#081522":"#F1F5F9"}} contentContainerStyle={s.page}>
     <View style={s.header}>
       <Pressable onPress={onBack} style={s.iconBtn}><Text style={s.iconText}>‹</Text></Pressable>
-      <View style={{flex:1,minWidth:0}}><Text style={s.brand}>GUNX SMART BUSINESS</Text><Text style={s.title}>Mauzo ya Leo</Text><Text style={s.date}>{now.toLocaleDateString("sw-TZ",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</Text></View>
+      <View style={{flex:1,minWidth:0}}><Text style={s.brand}>GUNX SMART BUSINESS</Text><Text style={s.title}>Mauzo ya Leo</Text><Text style={s.date}>{now.toLocaleDateString(language === "sw" ? "sw-TZ" : "en-US",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</Text></View>
       <Pressable onPress={()=>setHidden(v=>!v)} style={s.iconBtn}><Text style={s.gold}>{hidden?"◉":"◎"}</Text></Pressable>
       <Pressable onPress={()=>void refresh()} style={s.refresh}><Text style={{color:"#FFFFFF",fontWeight:"800"}}>{refreshing?"…":"↻"}</Text></Pressable>
     </View>
