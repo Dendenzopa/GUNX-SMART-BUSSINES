@@ -484,7 +484,7 @@ function translateChildren(children: React.ReactNode, language: "sw" | "en"): Re
     if (React.isValidElement(child)) {
       const props = child.props as { children?: React.ReactNode };
       if (props.children === undefined) return child;
-      return React.cloneElement(child, undefined, translateChildren(props.children, language));
+      return React.cloneElement(child, {}, translateChildren(props.children, language));
     }
     return child;
   });
