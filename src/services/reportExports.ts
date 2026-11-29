@@ -73,6 +73,6 @@ export async function exportBusinessReportCsv(input: BusinessReportInput): Promi
   if (!directory) throw new Error(input.language === "en" ? "Document storage is not available on this device." : "Hifadhi ya nyaraka haipatikani kwenye kifaa hiki.");
   const uri = directory + safeFileName(input.businessName) + (input.language === "en" ? "-report-" : "-ripoti-") + Date.now() + ".csv";
   await FileSystem.writeAsStringAsync(uri,csv,{encoding:FileSystem.EncodingType.UTF8});
-  if (!(await Sharing.isAvailableAsync())) throw new Error("Kushiriki faili hakupatikani kwenye kifaa hiki.");
+  if (!(await Sharing.isAvailableAsync())) throw new Error(input.language === "en" ? "File sharing is not available on this device." : "Kushiriki faili hakupatikani kwenye kifaa hiki.");
   await Sharing.shareAsync(uri,{mimeType:"text/csv",dialogTitle: input.language === "en" ? "Share GUNX report" : "Shiriki ripoti ya GUNX",UTI:"public.comma-separated-values-text"});
 }
