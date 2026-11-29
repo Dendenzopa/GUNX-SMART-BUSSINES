@@ -6,28 +6,29 @@ import { supabase } from "../lib/supabase";
 type Role = "manager" | "cashier" | "stockkeeper";
 type Member = { user_id: string; role: string };
 const permissionOptions = [
-  { id: "products.read", label: "Kuona bidhaa", detail: "Kuona katalogi na bei za kuuza" },
-  { id: "products.manage", label: "Kusimamia bidhaa", detail: "Kuongeza, kuhariri na kuficha bidhaa" },
-  { id: "pos.use", label: "POS / Mauzo", detail: "Kufanya mauzo na checkout" },
-  { id: "sales.view", label: "Historia ya mauzo", detail: "Kuona risiti na rekodi za mauzo" },
-  { id: "payments.view", label: "Malipo", detail: "Kuona rekodi za malipo" },
-  { id: "customers.read", label: "Wateja", detail: "Kuona na kusimamia taarifa za wateja" },
-  { id: "debts.manage", label: "Madeni", detail: "Kuona madeni na kurekodi marejesho" },
-  { id: "stock.manage", label: "Stock", detail: "Kupokea stock na kuona movement" },
-  { id: "expenses.manage", label: "Gharama", detail: "Kuona na kurekodi gharama" },
-  { id: "refunds.manage", label: "Refunds", detail: "Kurejesha bidhaa na fedha" },
-  { id: "reports.view", label: "Ripoti", detail: "Kuona ripoti za biashara" },
-  { id: "reports.profit", label: "Faida na gharama za bidhaa", detail: "Kuona gharama ya bidhaa na makadirio ya faida" },
-  { id: "costs.view", label: "Bei za kununua", detail: "Kuona cost price ya bidhaa" },
-  { id: "sync.manage", label: "Offline sync", detail: "Kusimamia mauzo yanayosubiri kusawazishwa" },
+  { id: "products.read", label: "Kuona bidhaa", labelEn: "View products", detail: "Kuona katalogi na bei za kuuza", detailEn: "View catalogue and selling prices" },
+  { id: "products.manage", label: "Kusimamia bidhaa", labelEn: "Manage products", detail: "Kuongeza, kuhariri na kuficha bidhaa", detailEn: "Add, edit, and hide products" },
+  { id: "pos.use", label: "POS / Mauzo", labelEn: "POS / Sales", detail: "Kufanya mauzo na checkout", detailEn: "Process sales and checkout" },
+  { id: "sales.view", label: "Historia ya mauzo", labelEn: "Sales history", detail: "Kuona risiti na rekodi za mauzo", detailEn: "View receipts and sales records" },
+  { id: "payments.view", label: "Malipo", labelEn: "Payments", detail: "Kuona rekodi za malipo", detailEn: "View payment records" },
+  { id: "customers.read", label: "Wateja", labelEn: "Customers", detail: "Kuona na kusimamia taarifa za wateja", detailEn: "View and manage customer information" },
+  { id: "debts.manage", label: "Madeni", labelEn: "Debts", detail: "Kuona madeni na kurekodi marejesho", detailEn: "View debts and record repayments" },
+  { id: "stock.manage", label: "Stock", labelEn: "Stock", detail: "Kupokea stock na kuona movement", detailEn: "Receive stock and view stock movements" },
+  { id: "expenses.manage", label: "Gharama", labelEn: "Expenses", detail: "Kuona na kurekodi gharama", detailEn: "View and record expenses" },
+  { id: "refunds.manage", label: "Refunds", labelEn: "Refunds", detail: "Kurejesha bidhaa na fedha", detailEn: "Return products and money" },
+  { id: "reports.view", label: "Ripoti", labelEn: "Reports", detail: "Kuona ripoti za biashara", detailEn: "View business reports" },
+  { id: "reports.profit", label: "Faida na gharama za bidhaa", labelEn: "Profit and product costs", detail: "Kuona gharama ya bidhaa na makadirio ya faida", detailEn: "View product costs and estimated profit" },
+  { id: "costs.view", label: "Bei za kununua", labelEn: "Purchase prices", detail: "Kuona cost price ya bidhaa", detailEn: "View product cost prices" },
+  { id: "sync.manage", label: "Offline sync", labelEn: "Offline sync", detail: "Kusimamia mauzo yanayosubiri kusawazishwa", detailEn: "Manage sales waiting to sync" },
 ];
 const roles: { id: Role; label: string; detail: string }[] = [
-  { id: "manager", label: "Meneja", detail: "Usimamizi wa shughuli za duka" },
-  { id: "cashier", label: "Cashier", detail: "Mauzo na malipo" },
+  { id: "manager", label: "Meneja", labelEn: "Manager", detail: "Usimamizi wa shughuli za duka", detailEn: "Manage business operations" },
+  { id: "cashier", label: "Cashier", labelEn: "Cashier", detail: "Mauzo na malipo", detailEn: "Sales and payments" },
   { id: "stockkeeper", label: "Stock", detail: "Kupokea na kufuatilia stock ya bidhaa zilizopo" },
 ];
 
 export default function StaffManagement({ language = "sw", darkMode = true }: { language?: "sw" | "en"; darkMode?: boolean }) {
+  const tr = (sw: string, en: string) => language === "sw" ? sw : en;
   const { shopId } = useShopContext();
   const [members, setMembers] = useState<Member[]>([]);
   const [phone, setPhone] = useState("");
@@ -38,19 +39,19 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
   const [permissions, setPermissions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("Inapakia wanachama wa duka...");
+  const [notice, setNotice] = useState(tr("Inapakia wanachama wa duka...", "Loading business members..."));
 
   const load = useCallback(async () => {
-    if (!supabase || !shopId) { setLoading(false); setNotice("Duka halijaunganishwa."); return; }
+    if (!supabase || !shopId) { setLoading(false); setNotice(tr("Duka halijaunganishwa.", "Business is not connected.")); return; }
     setLoading(true);
     const { data: auth } = await supabase.auth.getUser();
     const currentId = auth.user?.id;
     const { data, error } = await supabase.from("shop_members").select("user_id,role").eq("shop_id", shopId).order("role");
-    if (error) { setNotice("Imeshindikana kupakia wafanyakazi: " + error.message); setLoading(false); return; }
+    if (error) { setNotice(tr("Imeshindikana kupakia wafanyakazi: ", "Could not load staff: ") + error.message); setLoading(false); return; }
     const rows = (data ?? []) as Member[];
     setMembers(rows);
     setOwner(Boolean(rows.find(row => row.user_id === currentId && row.role === "owner")));
-    setNotice(rows.length + " wanachama kwenye duka hili.");
+    setNotice(rows.length + tr(" wanachama kwenye duka hili.", " members in this business."));
     setLoading(false);
   }, [shopId]);
 
@@ -66,28 +67,28 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
 
   async function shareInvitation(link: string) {
     try {
-      await Share.share({ message: "Jiunge na biashara yangu kwenye GUNX SMART BUSINESS kupitia link hii: " + link });
+      await Share.share({ message: tr("Jiunge na biashara yangu kwenye GUNX SMART BUSINESS kupitia link hii: ", "Join my business on GUNX SMART BUSINESS using this link: ") + link });
     } catch {
-      setNotice("Link ya mwaliko imetengenezwa. Nakili link iliyoonyeshwa hapa chini na umtumie mfanyakazi.");
+      setNotice(tr("Link ya mwaliko imetengenezwa. Nakili link iliyoonyeshwa hapa chini na umtumie mfanyakazi.", "Invitation link created. Copy the link below and send it to the employee."));
     }
   }
 
   async function addMember() {
     const target = normalizeTanzaniaPhone(phone);
-    if (!target) { setNotice("Weka namba sahihi ya Tanzania, mfano 07XXXXXXXX au +2557XXXXXXXX."); return; }
+    if (!target) { setNotice(tr("Weka namba sahihi ya Tanzania, mfano 07XXXXXXXX au +2557XXXXXXXX.", "Enter a valid Tanzania phone number, e.g. 07XXXXXXXX or +2557XXXXXXXX.")); return; }
     if (!supabase || !shopId || !owner) return;
     setBusy(true);
     const { data: token, error } = await supabase.rpc("create_shop_invitation", {
       p_shop_id: shopId, p_phone_e164: target, p_role: role
     });
     setBusy(false);
-    if (error || !token) { setNotice("Mwaliko haukutengenezwa: " + (error?.message ?? "Jaribu tena.")); return; }
+    if (error || !token) { setNotice(tr("Mwaliko haukutengenezwa: ", "Invitation could not be created: ") + (error?.message ?? tr("Jaribu tena.", "Try again."))); return; }
     const link = Platform.OS === "web" && typeof window !== "undefined"
       ? window.location.origin + "/?invite=" + encodeURIComponent(String(token))
       : "gunxsmartbusiness://auth/callback?invite=" + encodeURIComponent(String(token));
     setPhone("");
     setInviteLink(link);
-    setNotice("Mwaliko wa " + target + " umetengenezwa. Mfanyakazi lazima athibitishe namba hii kwa SMS.");
+    setNotice(tr("Mwaliko wa ", "Invitation for ") + target + tr(" umetengenezwa. Mfanyakazi lazima athibitishe namba hii kwa SMS.", " has been created. The employee must verify this number by SMS."));
     await shareInvitation(link);
   }
 
@@ -96,7 +97,7 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
     setBusy(true);
     const { error } = await supabase.rpc("update_shop_member_role", { p_shop_id: shopId, p_user_id: member.user_id, p_role: nextRole });
     setBusy(false);
-    setNotice(error ? "Jukumu halijabadilishwa: " + error.message : "Jukumu limebadilishwa.");
+    setNotice(error ? tr("Jukumu halijabadilishwa: ", "Role was not changed: ") + error.message : tr("Jukumu limebadilishwa.", "Role updated."));
     await load();
   }
 
@@ -105,10 +106,10 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
     setBusy(true);
     const { data, error } = await supabase.rpc("get_shop_member_permissions", { p_shop_id: shopId, p_user_id: member.user_id });
     setBusy(false);
-    if (error) { setNotice("Ruhusa hazijapakiwa: " + error.message); return; }
+    if (error) { setNotice(tr("Ruhusa hazijapakiwa: ", "Permissions could not be loaded: ") + error.message); return; }
     setPermissionTarget(member);
     setPermissions(Array.isArray(data) ? data : []);
-    setNotice("Badilisha ruhusa za meneja kisha uhifadhi. Ruhusa ambazo hazijachaguliwa zitafungwa.");
+    setNotice(tr("Badilisha ruhusa za meneja kisha uhifadhi. Ruhusa ambazo hazijachaguliwa zitafungwa.", "Change the manager's permissions and save. Unselected permissions will be disabled."));
   }
 
   function togglePermission(permission: string) {
@@ -126,9 +127,9 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
       p_shop_id: shopId, p_user_id: permissionTarget.user_id, p_permissions: [...next]
     });
     setBusy(false);
-    if (error) { setNotice("Ruhusa hazijahifadhiwa: " + error.message); return; }
+    if (error) { setNotice(tr("Ruhusa hazijahifadhiwa: ", "Permissions were not saved: ") + error.message); return; }
     setPermissions([...next]);
-    setNotice("Ruhusa za meneja zimehifadhiwa na kuanza kutumika.");
+    setNotice(tr("Ruhusa za meneja zimehifadhiwa na kuanza kutumika.", "Manager permissions saved and are now active."));
     setPermissionTarget(null);
     await load();
   }
@@ -138,7 +139,7 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
     setBusy(true);
     const { error } = await supabase.rpc("remove_shop_member", { p_shop_id: shopId, p_user_id: member.user_id });
     setBusy(false);
-    setNotice(error ? "Mfanyakazi hajaondolewa: " + error.message : "Mfanyakazi ameondolewa kwenye duka.");
+    setNotice(error ? tr("Mfanyakazi hajaondolewa: ", "Staff member could not be removed: ") + error.message : tr("Mfanyakazi ameondolewa kwenye duka.", "Staff member removed from the business."));
     await load();
   }
 
@@ -153,9 +154,9 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
       <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07XXXXXXXX au +2557XXXXXXXX" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
       <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Chagua nafasi</Text>
       {roles.map(item => <Pressable key={item.id} onPress={() => setRole(item.id)} style={[s.role, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1" }, role === item.id && (darkMode ? s.selected : { backgroundColor: "#E8F7F0", borderColor: "#159A70" })]}>
-        <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{item.label} {role === item.id ? "✓" : ""}</Text><Text style={[s.copy, !darkMode && { color: "#526477" }]}>{item.detail}</Text>
+        <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{(language === "sw" ? item.label : item.labelEn)} {role === item.id ? "✓" : ""}</Text><Text style={[s.copy, !darkMode && { color: "#526477" }]}>{language === "sw" ? item.detail : item.detailEn}</Text>
       </Pressable>)}
-      <Pressable disabled={busy} onPress={addMember} style={s.button}><Text style={s.buttonText}>{busy ? "Inachakata..." : "＋ Ongeza mfanyakazi"}</Text></Pressable>
+      <Pressable disabled={busy} onPress={addMember} style={s.button}><Text style={s.buttonText}>{busy ? tr("Inachakata...", "Processing...") : tr("＋ Ongeza mfanyakazi", "＋ Add Staff Member")}</Text></Pressable>
       {!!inviteLink && <View style={[s.inviteBox, !darkMode && { backgroundColor: "#F0FDF7", borderColor: "#A7DCC7" }]}>
         <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Link ya mwaliko (inaisha baada ya siku 7):</Text>
         <Text selectable style={[s.inviteLink, !darkMode && { color: "#087A5A" }]}>{inviteLink}</Text>
@@ -164,10 +165,10 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
     </View>}
     <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Orodha ya wanachama ({members.length})</Text>
     {members.map(member => <View key={member.user_id} style={[s.member, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
-      <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{member.role === "owner" ? "Mmiliki" : roles.find(r => r.id === member.role)?.label ?? member.role}</Text>
+      <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{member.role === "owner" ? tr("Mmiliki", "Owner") : (language === "sw" ? roles.find(r => r.id === member.role)?.label : roles.find(r => r.id === member.role)?.labelEn) ?? member.role}</Text>
       <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Utambulisho: ••••{member.user_id.slice(-6)}</Text>
       {owner && member.role !== "owner" && <View style={s.actions}>
-        {roles.filter(r => r.id !== member.role).map(r => <Pressable key={r.id} disabled={busy} onPress={() => changeRole(member, r.id)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>{r.label}</Text></Pressable>)}
+        {roles.filter(r => r.id !== member.role).map(r => <Pressable key={r.id} disabled={busy} onPress={() => changeRole(member, r.id)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>{language === "sw" ? r.label : r.labelEn}</Text></Pressable>)}
         {member.role === "manager" && <Pressable disabled={busy} onPress={() => void openPermissions(member)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ruhusa</Text></Pressable>}
         <Pressable disabled={busy} onPress={() => remove(member)} style={[s.small, s.remove]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ondoa</Text></Pressable>
       </View>}
@@ -176,10 +177,10 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
       <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Ruhusa za Meneja</Text>
       <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Meneja ••••{permissionTarget.user_id.slice(-6)}. Chagua kazi anazoweza kufanya. Bila ruhusa, taarifa na vitendo vinabaki vimefungwa.</Text>
       {permissionOptions.map(item => <Pressable key={item.id} disabled={busy} onPress={() => togglePermission(item.id)} style={[s.role, permissions.includes(item.id) && s.selected]}>
-        <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{permissions.includes(item.id) ? "✓ " : "○ "}{item.label}</Text>
-        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{item.detail}</Text>
+        <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{permissions.includes(item.id) ? "✓ " : "○ "}{language === "sw" ? item.label : item.labelEn}</Text>
+        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{language === "sw" ? item.detail : item.detailEn}</Text>
       </Pressable>)}
-      <Pressable disabled={busy} onPress={() => void savePermissions()} style={s.button}><Text style={s.buttonText}>{busy ? "Inahifadhi..." : "Hifadhi ruhusa"}</Text></Pressable>
+      <Pressable disabled={busy} onPress={() => void savePermissions()} style={s.button}><Text style={s.buttonText}>{busy ? tr("Inahifadhi...", "Saving...") : tr("Hifadhi ruhusa", "Save Permissions")}</Text></Pressable>
       <Pressable disabled={busy} onPress={() => setPermissionTarget(null)} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ghairi</Text></Pressable>
     </View>}
     <Pressable onPress={() => void load()} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>↻ Sasisha orodha</Text></Pressable>
