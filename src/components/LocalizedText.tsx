@@ -1,6 +1,6 @@
 import React from "react";
-import { Text as NativeText, TextInput as NativeTextInput } from "react-native";
-import type { TextProps, TextInputProps } from "react-native";
+import { Text as NativeText, TextInput as NativeTextInput, Pressable as NativePressable } from "react-native";
+import type { TextProps, TextInputProps, PressableProps } from "react-native";
 let activeLanguage: "sw" | "en" = "sw";
 const languageListeners = new Set<() => void>();
 export function setGlobalLanguage(language: "sw" | "en") {
@@ -1261,12 +1261,22 @@ function translateChildren(children: React.ReactNode, language: "sw" | "en"): Re
 
 export function LocalizedText(props: TextProps) {
   const language = useAppLanguage();
-  return <NativeText {...props}>{translateChildren(props.children, language)}</NativeText>;
+  const accessibilityLabel = typeof props.accessibilityLabel === "string" ? translate(props.accessibilityLabel, language) : props.accessibilityLabel;
+  const accessibilityHint = typeof props.accessibilityHint === "string" ? translate(props.accessibilityHint, language) : props.accessibilityHint;
+  return <NativeText {...props} accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint}>{translateChildren(props.children, language)}</NativeText>;
 }
 
 export function LocalizedTextInput(props: TextInputProps) {
   const language = useAppLanguage();
   const placeholder = typeof props.placeholder === "string" ? translate(props.placeholder, language) : props.placeholder;
   const accessibilityLabel = typeof props.accessibilityLabel === "string" ? translate(props.accessibilityLabel, language) : props.accessibilityLabel;
-  return <NativeTextInput {...props} placeholder={placeholder} accessibilityLabel={accessibilityLabel} />;
+  const accessibilityHint = typeof props.accessibilityHint === "string" ? translate(props.accessibilityHint, language) : props.accessibilityHint;
+  return <NativeTextInput {...props} placeholder={placeholder} accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} />;
+}
+
+export function LocalizedPressable(props: PressableProps) {
+  const language = useAppLanguage();
+  const accessibilityLabel = typeof props.accessibilityLabel === "string" ? translate(props.accessibilityLabel, language) : props.accessibilityLabel;
+  const accessibilityHint = typeof props.accessibilityHint === "string" ? translate(props.accessibilityHint, language) : props.accessibilityHint;
+  return <NativePressable {...props} accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} />;
 }
