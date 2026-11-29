@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, View } from "react-native";
-import { LocalizedText as Text, LocalizedTextInput as TextInput } from "./LocalizedText";
+import { LocalizedText as Text, LocalizedTextInput as TextInput, useAppLanguage } from "./LocalizedText";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import type { Product, Sale, Expense, DebtEntry } from "../domain/types";
@@ -64,6 +64,7 @@ function smoothLinePoints(points: Array<{ x: number; y: number }>) {
 }
 
 export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId, sales, products, expenses, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
+  const language = useAppLanguage();
   const [businessName, setBusinessName] = useState("Biashara Yangu");
   const [ownerName, setOwnerName] = useState("Mmiliki wa Biashara");
   const [ownerEmail, setOwnerEmail] = useState("");
@@ -184,7 +185,7 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
         const date = new Date(item.createdAt);
         return date >= start && date < end && date <= now;
       }).reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(start, end);
-      return { label: start.toLocaleDateString("sw-TZ", { weekday: "short" }), amount };
+      return { label: start.toLocaleDateString(language === "sw" ? "sw-TZ" : "en-US", { weekday: "short" }), amount };
     });
   }, [chartSales, period, now, refunds, refundsLoaded]);
   const chartMax = Math.max(1, ...chartPoints.map(point => point.amount));
