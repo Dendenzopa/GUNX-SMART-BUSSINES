@@ -292,7 +292,7 @@ const SW_EN: Array<[string, string]> = [
   ["‹ Rudi Super Admin", "‹ Back to Super Admin"], ["GUNX SMART BUSINESS · GLOBAL CONTROL", "GUNX SMART BUSINESS · GLOBAL CONTROL"],
   ["Muonekano", "Appearance"], ["KARIBU", "WELCOME"],
   ["Huna akaunti?", "Don't have an account?"], ["Jisajili hapa", "Register here"],
-  ["Karibu ", "Welcome "], ["Ahsante kwa kuchagua GUNX SMART BUSINESS", "Thank you for choosing GUNX SMART BUSINESS"]
+  ["Karibu ", "Welcome "], ["Ahsante kwa kuchagua GUNX SMART BUSINESS", "Thank you for choosing GUNX SMART BUSINESS"],
 
   ["Chagua bidhaa na kiasi kinachorejeshwa. Mfumo huzuia kurejesha idadi iliyokwisha rudishwa na husasisha stock baada ya uthibitisho.", "Choose the product and quantity to return. The system prevents returning quantities already returned and updates inventory after confirmation."],
   ["Kwa sasa marejesho yanaruhusiwa kwa mauzo yaliyolipwa kikamilifu. Njia ya refund inayotumika ni cash.", "Currently, returns are allowed only for fully paid sales. The refund method is cash."],
@@ -307,7 +307,7 @@ const SW_EN: Array<[string, string]> = [
   ["Nyaraka za utambulisho", "Identity documents"], ["Barua ya serikali ya mtaa", "Local government letter"],
   ["Mwaliko wa simu", "Phone invitation"], ["Hali ya usajili", "Subscription status"],
   ["Jina la biashara", "Business name"], ["Akaunti hii haina ruhusa ya mmiliki.", "This account does not have owner permissions."],
-  ["Chagua role", "Choose role"], ["Hali ya huduma", "Service status"]
+  ["Chagua role", "Choose role"], ["Hali ya huduma", "Service status"],
 
   ["Bei au stock ikibadilika, app haibadilishi bei kimyakimya wala haifuti mauzo. Mmiliki anapaswa kulinganisha risiti ya mteja na rekodi za server kabla ya kuchukua hatua.", "If price or inventory changes, the app will not silently change prices or delete sales. The owner should compare the customer's receipt with server records before taking action."],
   ["Kwa sasa ukurasa huu ni wa kutazama na kutafuta. Kusimamisha au kufuta biashara kutahitaji status workflow, audit log na uthibitisho wa ziada wa kiusalama.", "This page is currently read-only and supports search. Suspending or deleting a business requires a status workflow, audit log and additional security confirmation."],
@@ -551,7 +551,7 @@ const EN_SW: Array<[string, string]> = [
   ["ONLINE", "MTANDAONI"], ["OFFLINE", "BILA MTANDAO"], ["LOADING", "INAPAKIA"],
   ["CASHIER", "MHASIBU WA MAUZO"], ["MANAGER", "MENEJA"], ["STOCKKEEPER", "MSIMAMIZI WA STOO"],
   ["BUSINESS OWNER", "MMILIKI WA BIASHARA"], ["PLAN", "MPANGO"], ["SUBSCRIPTION", "USAJILI"],
-  ["MEMBERS", "WANACHAMA"]
+  ["MEMBERS", "WANACHAMA"],
 
   ["Choose the product and quantity to return. The system prevents returning quantities already returned and updates inventory after confirmation.", "Chagua bidhaa na kiasi kinachorejeshwa. Mfumo huzuia kurejesha idadi iliyokwisha rudishwa na husasisha stock baada ya uthibitisho."],
   ["Currently, returns are allowed only for fully paid sales. The refund method is cash.", "Kwa sasa marejesho yanaruhusiwa kwa mauzo yaliyolipwa kikamilifu. Njia ya refund inayotumika ni cash."],
@@ -563,7 +563,7 @@ const EN_SW: Array<[string, string]> = [
   ["Your information has been uploaded.", "Taarifa zako zimepakiwa."],
   ["Identity documents", "Nyaraka za utambulisho"], ["Local government letter", "Barua ya serikali ya mtaa"],
   ["Phone invitation", "Mwaliko wa simu"], ["Subscription status", "Hali ya usajili"],
-  ["Choose role", "Chagua role"], ["Service status", "Hali ya huduma"]
+  ["Choose role", "Chagua role"], ["Service status", "Hali ya huduma"],
 
   ["If price or inventory changes, the app will not silently change prices or delete sales. The owner should compare the customer's receipt with server records before taking action.", "Bei au stock ikibadilika, app haibadilishi bei kimyakimya wala haifuti mauzo. Mmiliki anapaswa kulinganisha risiti ya mteja na rekodi za server kabla ya kuchukua hatua."],
   ["This page is currently read-only and supports search. Suspending or deleting a business requires a status workflow, audit log and additional security confirmation.", "Kwa sasa ukurasa huu ni wa kutazama na kutafuta. Kusimamisha au kufuta biashara kutahitaji status workflow, audit log na uthibitisho wa ziada wa kiusalama."],
@@ -577,7 +577,7 @@ const EN_SW: Array<[string, string]> = [
   ["Open Inventory →", "Fungua Stock →"], ["Get Started →", "Anza Sasa →"],
   ["Member list (", "Orodha ya wanachama ("], ["Private documents (", "Nyaraka binafsi ("],
   ["All Products (", "Bidhaa Zote ("], ["My Cart (", "Kikapu Changu ("],
-  ["Original debt:", "Deni la awali:"]
+  ["Original debt:", "Deni la awali:"],
 
   ["Manual payment details supplied by the business owner.", "Maelezo ya malipo ya mkono yaliyotolewa na mmiliki wa biashara."],
   ["Confirm the recipient and amount before sending.", "Thibitisha mpokeaji na kiasi kabla ya kutuma."],
