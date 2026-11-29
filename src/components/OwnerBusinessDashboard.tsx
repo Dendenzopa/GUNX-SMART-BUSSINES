@@ -348,7 +348,7 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
       <View style={s.midSection}>
         <View style={[s.chartCard, s.splitCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
           <View style={s.cardHeader}>
-            <View style={s.chartTitleRow}><Text style={s.chartTitleIcon}>▥</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>Muhtasari wa Mauzo</Text></View>
+            <View style={s.chartTitleRow}><Text style={s.chartTitleIcon}>▥</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>Mauzo na Faida</Text></View>
             <Pressable onPress={() => setPeriodMenu(value => !value)} style={s.periodSelect}>
               <Text style={s.periodSelectText}>{period}⌄</Text>
             </Pressable>
@@ -370,8 +370,10 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
             <View style={s.chartYAxis}><Text style={s.axisSmall}>{formatTZS(chartMax)}</Text><Text style={s.axisSmall}>{chartMin < 0 ? formatTZS(chartMin) : "0"}</Text></View>
             {chartPoints.map((point, index) => {
               const coord = chartCoords[index];
-              const barHeight = Math.max(2, (Math.max(0, point.amount) / chartMax) * 70);
-              return <View key={"fill-" + point.label} style={[s.areaColumn, { left: coord.x - 5, height: barHeight, backgroundColor: chartColor }]} />;
+              const zeroY = yForValue(0);
+              const barTop = Math.min(zeroY, coord.y);
+              const barHeight = Math.max(2, Math.abs(zeroY - coord.y));
+              return <View key={"fill-" + point.label} style={[s.areaColumn, { left: coord.x - 5, top: barTop, height: barHeight, backgroundColor: chartColor }]} />;
             })}
             {smoothCoords.slice(1).map((point, index) => {
               const previous = smoothCoords[index];
@@ -574,7 +576,7 @@ const s = StyleSheet.create({
   chartGridLine: { position: "absolute", left: 0, right: 0, borderTopWidth: 1, borderColor: "#E8EEF5", borderStyle: "dashed" },
   chartYAxis: { position: "absolute", left: 0, top: 0, bottom: 0, justifyContent: "space-between", zIndex: 3 },
   axisSmall: { color: "#94A3B8", fontSize: 7 },
-  areaColumn: { position: "absolute", bottom: 5, width: 21, opacity: 0.13, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
+  areaColumn: { position: "absolute", width: 21, opacity: 0.13, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
   lineSegment: { position: "absolute", height: 2.5, borderRadius: 3, zIndex: 2 },
   chartDot: { position: "absolute", width: 7, height: 7, borderRadius: 4, backgroundColor: "#FFFFFF", borderWidth: 2, zIndex: 3 },
   chartCallout: { position: "absolute", top: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderRadius: 8, paddingHorizontal: 4, paddingVertical: 2, zIndex: 4 },
