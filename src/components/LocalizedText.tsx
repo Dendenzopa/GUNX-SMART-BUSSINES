@@ -293,6 +293,21 @@ const SW_EN: Array<[string, string]> = [
   ["Muonekano", "Appearance"], ["KARIBU", "WELCOME"],
   ["Huna akaunti?", "Don't have an account?"], ["Jisajili hapa", "Register here"],
   ["Karibu ", "Welcome "], ["Ahsante kwa kuchagua GUNX SMART BUSINESS", "Thank you for choosing GUNX SMART BUSINESS"]
+
+  ["Chagua bidhaa na kiasi kinachorejeshwa. Mfumo huzuia kurejesha idadi iliyokwisha rudishwa na husasisha stock baada ya uthibitisho.", "Choose the product and quantity to return. The system prevents returning quantities already returned and updates inventory after confirmation."],
+  ["Kwa sasa marejesho yanaruhusiwa kwa mauzo yaliyolipwa kikamilifu. Njia ya refund inayotumika ni cash.", "Currently, returns are allowed only for fully paid sales. The refund method is cash."],
+  ["Mauzo yaliyohifadhiwa kwenye simu lakini bado hayajathibitishwa na server. Usifute rekodi hizi kama fedha tayari zimepokelewa.", "Sales saved on this device but not yet confirmed by the server. Do not delete these records if payment has already been received."],
+  ["Bei au stock ikibadilika, app haibadilishi bei kimyakimya wala haifuti mauzo.", "If the price or inventory changes, the app will not silently change prices or delete sales."],
+  ["Aina:", "Type:"], ["GUNX SMART BUSINESS · GLOBAL CONTROL", "GUNX SMART BUSINESS · GLOBAL CONTROL"],
+  ["Dashboards Zote", "All Dashboards"], ["PREVIEW", "PREVIEW"],
+  ["GUNX SMART BUSINESS • Katalogi & Stoo", "GUNX SMART BUSINESS • Catalog & Inventory"],
+  ["Stock in huhifadhiwa kupitia RPC salama ya biashara hii.", "Incoming stock is recorded through this business's secure RPC."],
+  ["Hifadhi ni ya faragha", "Storage is private"], ["Mkataba wa ajira", "Employment contract"],
+  ["Taarifa zako zimepakiwa.", "Your information has been uploaded."],
+  ["Nyaraka za utambulisho", "Identity documents"], ["Barua ya serikali ya mtaa", "Local government letter"],
+  ["Mwaliko wa simu", "Phone invitation"], ["Hali ya usajili", "Subscription status"],
+  ["Jina la biashara", "Business name"], ["Akaunti hii haina ruhusa ya mmiliki.", "This account does not have owner permissions."],
+  ["Chagua role", "Choose role"], ["Hali ya huduma", "Service status"]
 ];
 
 const EN_SW: Array<[string, string]> = [
@@ -522,6 +537,18 @@ const EN_SW: Array<[string, string]> = [
   ["CASHIER", "MHASIBU WA MAUZO"], ["MANAGER", "MENEJA"], ["STOCKKEEPER", "MSIMAMIZI WA STOO"],
   ["BUSINESS OWNER", "MMILIKI WA BIASHARA"], ["PLAN", "MPANGO"], ["SUBSCRIPTION", "USAJILI"],
   ["MEMBERS", "WANACHAMA"]
+
+  ["Choose the product and quantity to return. The system prevents returning quantities already returned and updates inventory after confirmation.", "Chagua bidhaa na kiasi kinachorejeshwa. Mfumo huzuia kurejesha idadi iliyokwisha rudishwa na husasisha stock baada ya uthibitisho."],
+  ["Currently, returns are allowed only for fully paid sales. The refund method is cash.", "Kwa sasa marejesho yanaruhusiwa kwa mauzo yaliyolipwa kikamilifu. Njia ya refund inayotumika ni cash."],
+  ["Sales saved on this device but not yet confirmed by the server. Do not delete these records if payment has already been received.", "Mauzo yaliyohifadhiwa kwenye simu lakini bado hayajathibitishwa na server. Usifute rekodi hizi kama fedha tayari zimepokelewa."],
+  ["If the price or inventory changes, the app will not silently change prices or delete sales.", "Bei au stock ikibadilika, app haibadilishi bei kimyakimya wala haifuti mauzo."],
+  ["Type:", "Aina:"], ["PREVIEW", "MUONEKANO WA AWALI"],
+  ["Incoming stock is recorded through this business's secure RPC.", "Stock in huhifadhiwa kupitia RPC salama ya biashara hii."],
+  ["Storage is private", "Hifadhi ni ya faragha"], ["Employment contract", "Mkataba wa ajira"],
+  ["Your information has been uploaded.", "Taarifa zako zimepakiwa."],
+  ["Identity documents", "Nyaraka za utambulisho"], ["Local government letter", "Barua ya serikali ya mtaa"],
+  ["Phone invitation", "Mwaliko wa simu"], ["Subscription status", "Hali ya usajili"],
+  ["Choose role", "Chagua role"], ["Service status", "Hali ya huduma"]
 ];
 
 function translate(value: string, language: "sw" | "en") {
