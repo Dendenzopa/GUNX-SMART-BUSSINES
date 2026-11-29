@@ -61,7 +61,7 @@ type BusinessRow = {
   total_count: number;
 };
 
-function BusinessDirectory({ onBack, darkMode }: { onBack: () => void; darkMode: boolean }) {
+function BusinessDirectory({ onBack, darkMode, language }: { onBack: () => void; darkMode: boolean; language: "sw" | "en" }) {
   const [rows, setRows] = useState<BusinessRow[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -569,7 +569,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme, langua
       {selectedModule === "Dashboards" ? (
         <DashboardGallery darkMode={darkMode} onBack={() => setSelectedModule(null)} />
       ) : selectedModule === "All Businesses" ? (
-        <BusinessDirectory darkMode={darkMode} onBack={() => setSelectedModule(null)} />
+        <BusinessDirectory darkMode={darkMode} language={language} onBack={() => setSelectedModule(null)} />
       ) : selectedModule ? (
         <ModulePage moduleKey={selectedModule} metrics={metrics} darkMode={darkMode} language={language} onLanguageChange={onLanguageChange} onBack={() => setSelectedModule(null)} />
       ) : (
