@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import NetInfo from "@react-native-community/netinfo";
-import { SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, View, Pressable, TextInput, Image, BackHandler } from "react-native";
+import { LocalizedText as Text, LocalizedTextInput as TextInput } from "./src/components/LocalizedText";
+import { SafeAreaView, ScrollView, StatusBar, StyleSheet, View, Pressable, Image, BackHandler } from "react-native";
 import { demoProducts, demoSales, demoExpenses } from "./src/data/demoData";
 import type { RefundRecord } from "./src/domain/money";
 import { countSales, formatTZS, netProfit, totalSales } from "./src/domain/money";
