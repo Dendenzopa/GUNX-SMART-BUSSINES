@@ -4,9 +4,9 @@ import { supabase } from "../lib/supabase";
 import { formatTZS } from "../domain/money";
 import type { Product } from "../domain/types";
 
-type Props = { shopId: string | null; onProductsChanged: () => void; darkMode?: boolean };
+type Props = { shopId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en" };
 
-export default function ProductManagement({ shopId, onProductsChanged, darkMode = true }: Props) {
+export default function ProductManagement({ shopId, onProductsChanged, darkMode = true, language = "sw" }: Props) {
   const [items, setItems] = useState<Product[]>([]);
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
