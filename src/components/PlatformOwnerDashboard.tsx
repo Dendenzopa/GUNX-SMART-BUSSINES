@@ -97,10 +97,10 @@ function BusinessDirectory({ onBack, darkMode, language }: { onBack: () => void;
 
   return (
     <View style={[s.directory,darkMode&&{backgroundColor:"#081522"}]}>
-      <Pressable onPress={onBack} style={s.backButton}><Text style={s.backText}>‹  Rudi Platform Overview</Text></Pressable>
-      <Text style={s.sectionEyebrow}>PLATFORM DIRECTORY</Text>
-      <Text style={s.sectionTitle}>All Businesses</Text>
-      <Text style={s.sectionCopy}>Orodha ya biashara zilizosajiliwa kwenye GUNX SMART BUSINESS. Taarifa hizi zinapatikana kwa akaunti ya Super Admin pekee.</Text>
+      <Pressable onPress={onBack} style={s.backButton}><Text style={s.backText}>{tr("‹  Rudi Platform Overview", "‹  Back to Platform Overview")}</Text></Pressable>
+      <Text style={s.sectionEyebrow}>{tr("PLATFORM DIRECTORY", "PLATFORM DIRECTORY")}</Text>
+      <Text style={s.sectionTitle}>{tr("All Businesses", "All Businesses")}</Text>
+      <Text style={s.sectionCopy}>{tr("Orodha ya biashara zilizosajiliwa kwenye GUNX SMART BUSINESS. Taarifa hizi zinapatikana kwa akaunti ya Super Admin pekee.", "List of businesses registered on GUNX SMART BUSINESS. This information is available to Super Admin accounts only.")}</Text>
       <View style={s.searchRow}>
         <TextInput
           value={search}
@@ -112,16 +112,16 @@ function BusinessDirectory({ onBack, darkMode, language }: { onBack: () => void;
           onSubmitEditing={() => void loadBusinesses(search)}
           returnKeyType="search"
         />
-        <Pressable onPress={() => void loadBusinesses(search)} style={s.searchButton}><Text style={s.searchButtonText}>TAFUTA</Text></Pressable>
+        <Pressable onPress={() => void loadBusinesses(search)} style={s.searchButton}><Text style={s.searchButtonText}>{tr("TAFUTA", "SEARCH")}</Text></Pressable>
       </View>
       <View style={s.directorySummary}>
         <Text style={s.directorySummaryLabel}>BIASHARA ZILIZOPATIKANA</Text>
         <Text style={s.directorySummaryValue}>{total.toLocaleString("en-US")}</Text>
         <Text style={s.directorySummaryHint}>Inaonyesha hadi biashara 100 kwa ukurasa.</Text>
       </View>
-      {loading && <View style={s.loading}><ActivityIndicator color="#42D6A0"/><Text style={s.loadingText}>Inapakia orodha ya biashara...</Text></View>}
+      {loading && <View style={s.loading}><ActivityIndicator color="#42D6A0"/><Text style={s.loadingText}>{tr("Inapakia orodha ya biashara...", "Loading business directory...")}</Text></View>}
       {!!error && <View style={s.errorBox}><Text style={s.errorText}>{error}</Text></View>}
-      {!loading && !error && rows.length === 0 && <View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna biashara iliyopatikana</Text><Text style={s.managementDescription}>Biashara mpya zitaonekana hapa baada ya kusajiliwa.</Text></View>}
+      {!loading && !error && rows.length === 0 && <View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna biashara iliyopatikana", "No businesses found")}</Text><Text style={s.managementDescription}>{tr("Biashara mpya zitaonekana hapa baada ya kusajiliwa.", "New businesses will appear here after registration.")}</Text></View>}
       {rows.map((business) => (
         <View key={business.shop_id} style={[s.businessCard,darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}]}>
           <View style={s.businessHeading}>
@@ -140,7 +140,7 @@ function BusinessDirectory({ onBack, darkMode, language }: { onBack: () => void;
         </View>
       ))}
       <Pressable onPress={() => void loadBusinesses(search)} style={s.refresh}><Text style={s.refreshText}>↻  Refresh business directory</Text></Pressable>
-      <Text style={s.footerNote}>Kwa sasa ukurasa huu ni wa kutazama na kutafuta. Kusimamisha au kufuta biashara kutahitaji status workflow, audit log na uthibitisho wa ziada wa kiusalama.</Text>
+      <Text style={s.footerNote}>{tr("Kwa sasa ukurasa huu ni wa kutazama na kutafuta. Kusimamisha au kufuta biashara kutahitaji status workflow, audit log na uthibitisho wa ziada wa kiusalama.", "This page currently supports viewing and searching only. Suspending or deleting a business will require a status workflow, audit log, and additional security confirmation.")}</Text>
     </View>
   );
 }
@@ -325,42 +325,42 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
     const money=(value:number)=>"TZS "+Number(value||0).toLocaleString("en-US");
   return (
     <View style={[s.modulePage,darkMode&&{backgroundColor:"#081522"}]}>
-      <Pressable onPress={onBack} style={s.backButton}><Text style={s.backText}>‹  Rudi Dashboard</Text></Pressable>
+      <Pressable onPress={onBack} style={s.backButton}><Text style={s.backText}>{tr("‹  Rudi Dashboard", "‹  Back to Dashboard")}</Text></Pressable>
       <View style={[s.moduleHero,darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}]}>
         <View style={s.moduleHeroIcon}><Text style={s.moduleHeroIconText}>{page.icon}</Text></View>
         <Text style={s.moduleEyebrow}>GUNX SMART BUSINESS · SUPER ADMIN</Text>
         <Text style={[s.moduleTitle,darkMode&&{color:"#F4F7FA"}]}>{page.title}</Text>
         <Text style={[s.moduleSubtitle,darkMode&&{color:"#C1CED8"}]}>{page.subtitle}</Text>
       </View>
-      {busy && <View style={s.loading}><ActivityIndicator color="#176B56"/><Text style={s.loadingText}>Inapakia taarifa halisi...</Text></View>}
+      {busy && <View style={s.loading}><ActivityIndicator color="#176B56"/><Text style={s.loadingText}>{tr("Inapakia taarifa halisi...", "Loading live information...")}</Text></View>}
       {!!error && <View style={s.errorBox}><Text style={s.errorText}>{error}</Text></View>}
 
       {moduleKey==="Users" && <>
         <View style={s.dataToolbar}>
           <TextInput value={userSearch} onChangeText={setUserSearch} placeholder="Tafuta kwa User ID" placeholderTextColor="#526A7E" style={s.searchInput} autoCapitalize="none"/>
-          <Pressable onPress={()=>void loadPage()} style={s.searchButton}><Text style={s.searchButtonText}>TAFUTA</Text></Pressable>
+          <Pressable onPress={()=>void loadPage()} style={s.searchButton}><Text style={s.searchButtonText}>{tr("TAFUTA", "SEARCH")}</Text></Pressable>
         </View>
         <Text style={s.dataCount}>Watumiaji: {users.length ? Number(users[0].total_count).toLocaleString("en-US") : "0"}</Text>
         {users.map(user=><View key={user.user_id} style={s.dataCard}>
-          <Text style={s.dataTitle}>Akaunti ya mtumiaji</Text>
+          <Text style={s.dataTitle}>{tr("Akaunti ya mtumiaji", "User Account")}</Text>
           <View style={s.dataMetaRow}><Text style={s.dataMeta}>Biashara: {user.shop_count}</Text><Text style={s.dataMeta}>Majukumu: {user.roles?.join(", ")||"Hakuna"}</Text></View>
           <Text style={s.dataSub}>Amesajiliwa: {new Date(user.created_at).toLocaleDateString("sw-TZ")}</Text>
         </View>)}
-        {!busy&&users.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna mtumiaji aliyepatikana</Text></View>}
+        {!busy&&users.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna mtumiaji aliyepatikana", "No users found")}</Text></View>}
       </>}
 
       {(moduleKey==="Subscriptions"||moduleKey==="Revenue"||moduleKey==="Reports") && <>
         <View style={s.moduleMetrics}>
           <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{subscriptionMetrics?.total_subscriptions??"—"}</Text><Text style={s.moduleMetricLabel}>Subscriptions</Text></View>
           <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{subscriptionMetrics?.active_pro??"—"}</Text><Text style={s.moduleMetricLabel}>PRO hai</Text></View>
-          <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{subscriptionMetrics?.pending_payments??"—"}</Text><Text style={s.moduleMetricLabel}>Malipo pending</Text></View>
+          <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{subscriptionMetrics?.pending_payments??"—"}</Text><Text style={s.moduleMetricLabel}>{tr("Malipo pending", "Pending Payments")}</Text></View>
         </View>
         <View style={s.dataCard}>
           <Text style={s.dataSub}>MAPATO YALIYOTHIBITISHWA PEKEE</Text>
           <Text style={s.revenueValue}>{money(subscriptionMetrics?.verified_revenue_tzs??0)}</Text>
           <Text style={s.dataSub}>Malipo yaliyothibitishwa: {subscriptionMetrics?.verified_payments??0} · Yaliyokataliwa: {subscriptionMetrics?.rejected_payments??0}</Text>
         </View>
-        <Text style={s.dataSectionTitle}>Maombi ya malipo ya PRO</Text>
+        <Text style={s.dataSectionTitle}>{tr("Maombi ya malipo ya PRO", "PRO Payment Requests")}</Text>
         {payments.map(payment=><View key={payment.request_id} style={s.dataCard}>
           <View style={s.dataMetaRow}><Text style={s.dataTitle}>{payment.business_name}</Text><Text style={[s.statusPill,payment.status==="verified"?s.statusGood:payment.status==="rejected"?s.statusBad:s.statusPending]}>{payment.status.toUpperCase()}</Text></View>
           <Text style={s.dataSub}>Njia ya malipo: {payment.provider.toUpperCase()}</Text>
@@ -374,21 +374,21 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
       {moduleKey==="Settings" && <>
         <View style={s.languageCard}>
           <Text style={s.languageTitle}>Change Language / Badilisha Lugha</Text>
-          <Text style={s.languageHint}>Chagua lugha ya kiolesura cha GUNX SMART BUSINESS.</Text>
+          <Text style={s.languageHint}>{tr("Chagua lugha ya kiolesura cha GUNX SMART BUSINESS.", "Choose the GUNX SMART BUSINESS interface language.")}</Text>
           {[{code:"sw" as const,title:"Kiswahili",subtitle:"Lugha ya Kiswahili",flag:"🇹🇿"},{code:"en" as const,title:"English",subtitle:"English language",flag:"🇬🇧"}].map(option=><Pressable key={option.code} accessibilityRole="radio" accessibilityState={{selected:selectedLanguage===option.code}} onPress={()=>void chooseLanguage(option.code)} style={[s.languageOption,selectedLanguage===option.code&&s.languageOptionSelected]}>
             <Text style={s.languageFlag}>{option.flag}</Text><View style={s.languageCopy}><Text style={s.languageOptionTitle}>{option.title}</Text><Text style={s.languageOptionSubtitle}>{option.subtitle}</Text></View><View style={[s.languageCheck,selectedLanguage===option.code&&s.languageCheckSelected]}>{selectedLanguage===option.code&&<Text style={s.languageCheckMark}>✓</Text>}</View>
           </Pressable>)}
           <Text style={s.languageSaved}>✓  {selectedLanguage==="sw"?"Lugha iliyochaguliwa: Kiswahili":"Selected language: English"}</Text>
         </View>
-        <Text style={s.dataSectionTitle}>Mipangilio iliyohifadhiwa</Text>
+        <Text style={s.dataSectionTitle}>{tr("Mipangilio iliyohifadhiwa", "Saved Settings")}</Text>
         {settings.map(setting=><View key={setting.key} style={s.dataCard}>
           <Text style={s.dataTitle}>{setting.key}</Text>
           {!!setting.description&&<Text style={s.dataSub}>{setting.description}</Text>}
           <TextInput value={settingDrafts[setting.key]??JSON.stringify(setting.value)} onChangeText={value=>setSettingDrafts(prev=>({...prev,[setting.key]:value}))} style={s.searchInput} placeholder="Thamani ya JSON au maandishi" placeholderTextColor="#526A7E" autoCapitalize="none"/>
-          <Pressable onPress={()=>void saveSetting(setting.key)} style={s.searchButton}><Text style={s.searchButtonText}>HIFADHI MABADILIKO</Text></Pressable>
+          <Pressable onPress={()=>void saveSetting(setting.key)} style={s.searchButton}><Text style={s.searchButtonText}>{tr("HIFADHI MABADILIKO", "SAVE CHANGES")}</Text></Pressable>
           <Text style={s.dataSub}>Ilisasishwa: {new Date(setting.updated_at).toLocaleString("sw-TZ")}</Text>
         </View>)}
-        {!busy&&settings.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna mipangilio iliyohifadhiwa bado</Text><Text style={s.managementDescription}>Jedwali liko tayari; funguo za mfumo zitaongezwa kwa hatua maalum baada ya kukubaliana thamani zake.</Text></View>}
+        {!busy&&settings.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna mipangilio iliyohifadhiwa bado", "No settings have been saved yet")}</Text><Text style={s.managementDescription}>Jedwali liko tayari; funguo za mfumo zitaongezwa kwa hatua maalum baada ya kukubaliana thamani zake.</Text></View>}
       </>}
 
       {moduleKey==="Security" && <>
@@ -399,17 +399,17 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
           <Text style={s.dataSub}>Actor: {item.actor_id||"System"} · {new Date(item.created_at).toLocaleString("sw-TZ")}</Text>
           <Text style={s.dataSub}>{JSON.stringify(item.metadata)}</Text>
         </View>)}
-        {!busy&&audit.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna matukio yaliyorekodiwa bado</Text></View>}
+        {!busy&&audit.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna matukio yaliyorekodiwa bado", "No events recorded yet")}</Text></View>}
       </>}
 
       {moduleKey==="Notifications" && <>
-        <Text style={s.dataSectionTitle}>Arifa zilizohifadhiwa</Text>
+        <Text style={s.dataSectionTitle}>{tr("Arifa zilizohifadhiwa", "Saved Notifications")}</Text>
         {notifications.map(item=><Pressable key={item.id} onPress={()=>!item.read_at&&void markRead(item.id)} style={s.dataCard}>
           <View style={s.dataMetaRow}><Text style={s.dataTitle}>{item.title}</Text><Text style={[s.statusPill,item.severity==="critical"?s.statusBad:item.severity==="warning"?s.statusPending:s.statusGood]}>{item.severity.toUpperCase()}</Text></View>
           <Text style={s.dataSub}>{item.message}</Text>
           <Text style={s.dataSub}>{new Date(item.created_at).toLocaleString("sw-TZ")} · {item.read_at?"Imesomwa":"Haijasomwa — gusa kuweka imesomwa"}</Text>
         </Pressable>)}
-        {!busy&&notifications.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna arifa zilizohifadhiwa bado</Text></View>}
+        {!busy&&notifications.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna arifa zilizohifadhiwa bado", "No notifications saved yet")}</Text></View>}
       </>}
 
       {moduleKey==="Health" && <>
@@ -419,7 +419,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
           <Text style={s.dataSub}>Response: {item.response_time_ms==null?"—":item.response_time_ms+" ms"} · {new Date(item.checked_at).toLocaleString("sw-TZ")}</Text>
           <Text style={s.dataSub}>{JSON.stringify(item.details)}</Text>
         </View>)}
-        {!busy&&health.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna health checks zilizorekodiwa</Text><Text style={s.managementDescription}>Uptime haitabuniwa. Inahitaji monitor inayotuma vipimo kwenye jedwali hili.</Text></View>}
+        {!busy&&health.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna health checks zilizorekodiwa", "No health checks recorded")}</Text><Text style={s.managementDescription}>{tr("Uptime haitabuniwa. Inahitaji monitor inayotuma vipimo kwenye jedwali hili.", "Uptime will not be fabricated. A monitor must send measurements to this table.")}</Text></View>}
       </>}
 
       {moduleKey==="Reports" && metrics && <View style={s.moduleMetrics}>
@@ -435,7 +435,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
           {section.items.map(item => <View key={item} style={s.moduleItem}><Text style={s.moduleBullet}>✓</Text><Text style={[s.moduleItemText,darkMode&&{color:"#DCE6EF"}]}>{item}</Text></View>)}
         </View>
       ))}
-      <Pressable onPress={()=>void loadPage()} style={s.refresh}><Text style={s.refreshText}>↻  Sasisha taarifa</Text></Pressable>
+      <Pressable onPress={()=>void loadPage()} style={s.refresh}><Text style={s.refreshText}>{tr("↻  Sasisha taarifa", "↻ Refresh Information")}</Text></Pressable>
       <View style={s.moduleStatus}>
         <Text style={s.moduleStatusTitle}>HALI YA HUDUMA</Text>
         <Text style={s.moduleStatusText}>{page.status}</Text>
@@ -581,7 +581,7 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
               <View style={s.cameraBadge}><Text style={s.cameraBadgeText}>{avatarBusy ? "…" : "📷"}</Text></View>
             </Pressable>
             <View style={s.welcomeCopy}>
-              <Text style={s.welcome}>Karibu Tena!</Text>
+              <Text style={s.welcome}>{tr("Karibu Tena!", "Welcome Back!")}</Text>
               <Text style={s.profileName}>{accountName}</Text>
               <View style={s.ownerBadge}><View style={s.ownerDot}/><Text style={s.ownerText}>SUPER ADMIN</Text></View>
             </View>
@@ -590,7 +590,7 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
           <View style={s.sectionHeading}>
             <Text style={s.sectionTitle}>Muhtasari wa Mfumo</Text>
           </View>
-          {loading && <View style={s.loading}><ActivityIndicator color="#1D4ED8"/><Text style={s.loadingText}>Inasoma taarifa kutoka server...</Text></View>}
+          {loading && <View style={s.loading}><ActivityIndicator color="#1D4ED8"/><Text style={s.loadingText}>{tr("Inasoma taarifa kutoka server...", "Reading information from the server...")}</Text></View>}
 
           <View style={s.statsGrid}>
             <StatCard icon="🏪" label="Jumla ya Biashara" value={metrics ? metrics.total_shops.toLocaleString("en-US") : loading ? "…" : "--"} tone="blue" darkMode={darkMode} onPress={() => openModule("All Businesses")}/>
@@ -619,12 +619,12 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
             style={({ pressed }) => [s.panelButton, pressed && s.panelButtonPressed]}
           >
             <Text style={s.panelCrown}>♛</Text>
-            <Text style={s.panelButtonText}>Jopo la GUNX Super Admin</Text>
+            <Text style={s.panelButtonText}>{tr("Jopo la GUNX Super Admin", "GUNX Super Admin Console")}</Text>
           </Pressable>
-          {showNotice && <Pressable onPress={() => setShowNotice(false)} style={s.notice}><Text style={s.noticeText}>{notice}</Text><Text style={s.noticeDismiss}>GUSA KUFUNGA</Text></Pressable>}
-          <Pressable onPress={() => void load()} style={s.refresh}><Text style={s.refreshText}>↻  Sasisha takwimu za mfumo</Text></Pressable>
-          <Text style={s.footer}>WEWE – SUPER ADMIN (MMILIKI WA APP)</Text>
-          <Text style={s.footerNote}>Mapato na ufanisi wa mfumo vitaonyeshwa baada ya huduma husika kuunganishwa. Hakuna takwimu za kubuni.</Text>
+          {showNotice && <Pressable onPress={() => setShowNotice(false)} style={s.notice}><Text style={s.noticeText}>{notice}</Text><Text style={s.noticeDismiss}>{tr("GUSA KUFUNGA", "TAP TO CLOSE")}</Text></Pressable>}
+          <Pressable onPress={() => void load()} style={s.refresh}><Text style={s.refreshText}>{tr("↻  Sasisha takwimu za mfumo", "↻ Refresh Platform Metrics")}</Text></Pressable>
+          <Text style={s.footer}>{tr("WEWE – SUPER ADMIN (MMILIKI WA APP)", "YOU – SUPER ADMIN (APP OWNER)")}</Text>
+          <Text style={s.footerNote}>{tr("Mapato na ufanisi wa mfumo vitaonyeshwa baada ya huduma husika kuunganishwa. Hakuna takwimu za kubuni.", "Revenue and system performance will appear after the relevant services are connected. No figures are fabricated.")}</Text>
         </>
       )}
 
