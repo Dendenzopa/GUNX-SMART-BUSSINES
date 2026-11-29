@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, AppState, Linking, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View, Image } from "react-native";
+import { ActivityIndicator, AppState, Linking, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, View, Image } from "react-native";
+import { LocalizedText as Text, LocalizedTextInput as TextInput, useAppLanguage, setGlobalLanguage } from "./LocalizedText";
 import * as ImagePicker from "expo-image-picker";
 import { GUNX_OFFICIAL_LOGO } from "../branding";
 import type { Session } from "@supabase/supabase-js";
@@ -45,7 +46,7 @@ function normalizeEmployeePhone(value: string) {
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [darkMode, setDarkMode] = useState(true);
-  const [language, setLanguageState] = useState<AppLanguage>("sw");
+  const language = useAppLanguage();
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -99,13 +100,13 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     ]).then(([saved, fallback, profileLanguage]) => {
       if (!active) return;
       const preferred = saved ?? profileLanguage ?? fallback;
-      if (preferred === "sw" || preferred === "en") setLanguageState(preferred);
+      if (preferred === "sw" || preferred === "en") setGlobalLanguage(preferred);
     }).catch(() => {});
     return () => { active = false; };
   }, [session?.user.id]);
 
   const setLanguage = (next: AppLanguage) => {
-    setLanguageState(next);
+    setGlobalLanguage(next);
     const userId = session?.user.id;
     const key = userId ? "@gunx/interface-language:" + userId : "@gunx/interface-language";
     void AsyncStorage.setItem(key, next).catch(() => {});
