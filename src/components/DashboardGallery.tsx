@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { LocalizedText as Text, LocalizedTextInput as TextInput } from "./LocalizedText";
+import { LocalizedText as Text, LocalizedTextInput as TextInput, LocalizedPressable as Pressable } from "./LocalizedText";
 
 type RoleKey = "owner" | "manager" | "cashier" | "stockkeeper" | "superadmin";
 const ROLES: { key: RoleKey; title: string; subtitle: string; icon: string; access: string[]; settings: string[]; metrics: string[]; nav: string[] }[] = [
