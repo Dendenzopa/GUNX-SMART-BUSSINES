@@ -308,6 +308,21 @@ const SW_EN: Array<[string, string]> = [
   ["Mwaliko wa simu", "Phone invitation"], ["Hali ya usajili", "Subscription status"],
   ["Jina la biashara", "Business name"], ["Akaunti hii haina ruhusa ya mmiliki.", "This account does not have owner permissions."],
   ["Chagua role", "Choose role"], ["Hali ya huduma", "Service status"]
+
+  ["Bei au stock ikibadilika, app haibadilishi bei kimyakimya wala haifuti mauzo. Mmiliki anapaswa kulinganisha risiti ya mteja na rekodi za server kabla ya kuchukua hatua.", "If price or inventory changes, the app will not silently change prices or delete sales. The owner should compare the customer's receipt with server records before taking action."],
+  ["Kwa sasa ukurasa huu ni wa kutazama na kutafuta. Kusimamisha au kufuta biashara kutahitaji status workflow, audit log na uthibitisho wa ziada wa kiusalama.", "This page is currently read-only and supports search. Suspending or deleting a business requires a status workflow, audit log and additional security confirmation."],
+  ["Ukurasa huu unaonyesha rekodi halisi. Vitufe vya ku-verify/reject vitafunguliwa baada ya kuweka uthibitisho wa server-side na audit trail kwa kila hatua.", "This page displays live records. Verify/reject actions will be enabled after server-side verification and an audit trail are implemented for every action."],
+  ["Meneja ••••. Chagua kazi anazoweza kufanya. Ruhusa ambazo hazijachaguliwa zitabaki zimefungwa.", "Manager ••••. Choose the tasks they can perform. Unselected permissions remain disabled."],
+  ["IMPORTANT: These are manual payment instructions only. App payment verification, automatic Pro activation and provider API callbacks are not connected yet. Never mark a payment as successful based only on a screenshot or customer message.", "MUHIMU: Haya ni maelekezo ya malipo ya mkono tu. Uthibitishaji wa malipo ndani ya app, uanzishaji wa Pro kiotomatiki na callbacks za mtoa huduma bado hazijaunganishwa. Usitie alama ya malipo kuwa yamefanikiwa kwa kutegemea picha ya skrini au ujumbe wa mteja pekee."],
+  ["Manual payment details supplied by the business owner. Confirm the recipient and amount before sending.", "Maelezo ya malipo ya mkono yaliyotolewa na mmiliki wa biashara. Thibitisha mpokeaji na kiasi kabla ya kutuma."],
+  ["HaloPesa:", "HaloPesa:"], ["M-Pesa:", "M-Pesa:"],
+  ["Haijasomwa — gusa kuweka imesomwa", "Unread — tap to mark as read"],
+  ["Imesomwa", "Read"], ["Meneja", "Manager"], ["Bila mtandao", "Offline"],
+  ["bidhaa", "products"], ["Bidhaa", "Products"], ["mauzo", "sales"],
+  ["Tahadhari ya Stock ·", "Inventory Alert ·"], ["Fungua Stock →", "Open Inventory →"],
+  ["Anza Sasa →", "Get Started →"], ["Orodha ya wanachama (", "Member list ("],
+  ["Nyaraka binafsi (", "Private documents ("], ["Bidhaa Zote (", "All Products ("],
+  ["Kikapu Changu (", "My Cart ("], ["Deni la awali:", "Original debt:"]
 ];
 
 const EN_SW: Array<[string, string]> = [
@@ -549,6 +564,20 @@ const EN_SW: Array<[string, string]> = [
   ["Identity documents", "Nyaraka za utambulisho"], ["Local government letter", "Barua ya serikali ya mtaa"],
   ["Phone invitation", "Mwaliko wa simu"], ["Subscription status", "Hali ya usajili"],
   ["Choose role", "Chagua role"], ["Service status", "Hali ya huduma"]
+
+  ["If price or inventory changes, the app will not silently change prices or delete sales. The owner should compare the customer's receipt with server records before taking action.", "Bei au stock ikibadilika, app haibadilishi bei kimyakimya wala haifuti mauzo. Mmiliki anapaswa kulinganisha risiti ya mteja na rekodi za server kabla ya kuchukua hatua."],
+  ["This page is currently read-only and supports search. Suspending or deleting a business requires a status workflow, audit log and additional security confirmation.", "Kwa sasa ukurasa huu ni wa kutazama na kutafuta. Kusimamisha au kufuta biashara kutahitaji status workflow, audit log na uthibitisho wa ziada wa kiusalama."],
+  ["This page displays live records. Verify/reject actions will be enabled after server-side verification and an audit trail are implemented for every action.", "Ukurasa huu unaonyesha rekodi halisi. Vitufe vya ku-verify/reject vitafunguliwa baada ya kuweka uthibitisho wa server-side na audit trail kwa kila hatua."],
+  ["Manager ••••. Choose the tasks they can perform. Unselected permissions remain disabled.", "Meneja ••••. Chagua kazi anazoweza kufanya. Ruhusa ambazo hazijachaguliwa zitabaki zimefungwa."],
+  ["MUHIMU: Haya ni maelekezo ya malipo ya mkono tu. Uthibitishaji wa malipo ndani ya app, uanzishaji wa Pro kiotomatiki na callbacks za mtoa huduma bado hazijaunganishwa. Usitie alama ya malipo kuwa yamefanikiwa kwa kutegemea picha ya skrini au ujumbe wa mteja pekee.", "IMPORTANT: These are manual payment instructions only. App payment verification, automatic Pro activation and provider API callbacks are not connected yet. Never mark a payment as successful based only on a screenshot or customer message."],
+  ["Maelezo ya malipo ya mkono yaliyotolewa na mmiliki wa biashara. Thibitisha mpokeaji na kiasi kabla ya kutuma.", "Manual payment details supplied by the business owner. Confirm the recipient and amount before sending."],
+  ["Haijasomwa — gusa kuweka imesomwa", "Unread — tap to mark as read"],
+  ["Imesomwa", "Read"], ["Meneja", "Manager"], ["Bila mtandao", "Offline"],
+  ["products", "bidhaa"], ["sales", "mauzo"], ["Inventory Alert ·", "Tahadhari ya Stock ·"],
+  ["Open Inventory →", "Fungua Stock →"], ["Get Started →", "Anza Sasa →"],
+  ["Member list (", "Orodha ya wanachama ("], ["Private documents (", "Nyaraka binafsi ("],
+  ["All Products (", "Bidhaa Zote ("], ["My Cart (", "Kikapu Changu ("],
+  ["Original debt:", "Deni la awali:"]
 ];
 
 function translate(value: string, language: "sw" | "en") {
