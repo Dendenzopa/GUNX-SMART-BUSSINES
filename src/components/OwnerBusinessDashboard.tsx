@@ -331,16 +331,16 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
           <Text style={s.serviceIcon}>👥</Text><Text style={s.serviceLabel}>{tr("Wafanyakazi","Staff")}</Text>
         </Pressable>
         <Pressable onPress={() => onNavigate("Reports")} style={[s.serviceTile, { backgroundColor: "#D69E0B" }]}>
-          <Text style={s.serviceIcon}>📄</Text><Text style={s.serviceLabel}>Ripoti</Text>
+          <Text style={s.serviceIcon}>📄</Text><Text style={s.serviceLabel}>{tr("Ripoti","Reports")}</Text>
         </Pressable>
       </View>
 
       <View style={[s.summarySection,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
         <View style={s.summaryHeading}><Text style={s.summaryIcon}>▥</Text><Text style={[s.summaryTitle,darkMode&&{color:"#F4F7FA"}]}>{tr("Muhtasari wa Biashara","Business Overview")}</Text><Text style={s.summaryPeriod}>{tr("Leo", "Today")}</Text></View>
         <View style={s.summaryGrid}>
-          <View style={[s.summaryTile,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={s.summaryTileIcon}>🛒</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Mauzo ya Leo", "Today's Sales")}</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{refundsLoaded ? formatTZS(todaySales.reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(todayStart, new Date(now.getTime() + 1))) : "Inapakia"}</Text></View>
-          <View style={[s.summaryTile,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={s.summaryTileIcon}>📈</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Faida Halisi (makadirio)","Net Profit (estimated)")}</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{!refundsLoaded ? "Inapakia" : currentPeriodProfit === null ? "—" : formatTZS(currentPeriodProfit)}</Text></View>
-          <View style={[s.summaryTile,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={s.summaryTileIcon}>👥</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Wafanyakazi</Text><Text style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{staffCount === null ? "—" : staffCount}</Text></View>
+          <View style={[s.summaryTile,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={s.summaryTileIcon}>🛒</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Mauzo ya Leo", "Today's Sales")}</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{refundsLoaded ? formatTZS(todaySales.reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(todayStart, new Date(now.getTime() + 1))) : tr("Inapakia","Loading")}</Text></View>
+          <View style={[s.summaryTile,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={s.summaryTileIcon}>📈</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Faida Halisi (makadirio)","Net Profit (estimated)")}</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{!refundsLoaded ? tr("Inapakia","Loading") : currentPeriodProfit === null ? "—" : formatTZS(currentPeriodProfit)}</Text></View>
+          <View style={[s.summaryTile,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={s.summaryTileIcon}>👥</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Wafanyakazi","Staff")}</Text><Text style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{staffCount === null ? "—" : staffCount}</Text></View>
           <View style={s.summaryTile}><Text style={s.summaryTileIcon}>📦</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Bidhaa Hai","Active Products")}</Text><Text style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{activeProducts}</Text></View>
           <View style={s.summaryTile}><Text style={s.summaryTileIcon}>👛</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Madeni","Debts")}</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(debts.reduce((sum, item) => sum + item.balance, 0))}</Text></View>
           <View style={s.summaryTile}><Text style={s.summaryTileIcon}>💰</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Thamani ya Stock","Stock Value")}</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(stockValue)}</Text></View>
@@ -356,12 +356,12 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
             </Pressable>
           </View>
           {periodMenu && <View style={s.periodOptions}>
-            {(["Leo", "Wiki"] as const).map(option => <Pressable key={option} onPress={() => { setPeriod(option); setPeriodMenu(false); }} style={s.periodOption}><Text style={s.periodOptionText}>{option}</Text></Pressable>)}
+            {(["Leo", "Wiki"] as const).map(option => <Pressable key={option} onPress={() => { setPeriod(option); setPeriodMenu(false); }} style={s.periodOption}><Text style={s.periodOptionText}>{option === "Leo" ? tr("Leo","Today") : tr("Wiki","Week")}</Text></Pressable>)}
           </View>}
-          <Text numberOfLines={1} style={[s.chartTotal,darkMode&&{color:"#F4F7FA"}]}>{refundsLoaded ? formatTZS(chartTotal) : "Inapakia"}</Text>
+          <Text numberOfLines={1} style={[s.chartTotal,darkMode&&{color:"#F4F7FA"}]}>{refundsLoaded ? formatTZS(chartTotal) : tr("Inapakia","Loading")}</Text>
           <View style={s.chartLegend}>
             <View style={s.chartSeriesLegend}>
-              <View style={[s.legendDot,{backgroundColor:"#2563EB"}]}/><Text style={[s.chartSubLabel,darkMode&&{color:"#F4F7FA"}]}>Mauzo</Text>
+              <View style={[s.legendDot,{backgroundColor:"#2563EB"}]}/><Text style={[s.chartSubLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Mauzo","Sales")}</Text>
               <View style={[s.legendDot,{backgroundColor:"#159A70"}]}/><Text style={[s.chartSubLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Faida","Profit")}</Text>
             </View>
             <Text style={[s.trendPill, { color: chartColor }]}>{trendLabel}</Text>
@@ -394,7 +394,7 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
             </>}
           </View>
           <View style={s.chartAxis}>{chartPoints.map(point => <Text key={point.label} style={s.axisText}>{period === "Leo" ? point.label.slice(0, 2) : point.label.slice(0, 3)}</Text>)}</View>
-          <Text style={s.chartFoot}>Mauzo na faida ya kipindi · Faida huonyeshwa pale gharama na refunds zinapothibitishwa</Text>
+          <Text style={s.chartFoot}>{tr("Mauzo na faida ya kipindi · Faida huonyeshwa pale gharama na refunds zinapothibitishwa","Sales and profit for this period · Profit appears when costs and refunds are verified")}</Text>
         </View>
 
         <View style={[s.quickCard, s.splitCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
@@ -408,8 +408,8 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
 
       <View style={[s.systemCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
         <View style={s.systemHeading}><Text style={s.systemBell}>♧</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>{tr("Taarifa za Mfumo","System Notices")}</Text></View>
-        {lowStock.length > 0 && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#F59E0B"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>{lowStock.length} bidhaa zinahitaji kuongezewa stock</Text><Text style={s.chevron}>›</Text></View>}
-        {pendingSales.length > 0 && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#2563EB"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>{pendingSales.length} mauzo yanasubiri kusawazishwa</Text><Text style={s.chevron}>›</Text></View>}
+        {lowStock.length > 0 && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#F59E0B"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>{lowStock.length} {tr("bidhaa zinahitaji kuongezewa stock","products need restocking")}</Text><Text style={s.chevron}>›</Text></View>}
+        {pendingSales.length > 0 && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#2563EB"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>{pendingSales.length} {tr("mauzo yanasubiri kusawazishwa","sales are waiting to sync")}</Text><Text style={s.chevron}>›</Text></View>}
         {online === false && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#EA580C"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>{tr("Hakuna muunganisho wa intaneti kwa sasa", "No internet connection at the moment")}</Text><Text style={s.chevron}>›</Text></View>}
         {lowStock.length === 0 && pendingSales.length === 0 && online !== false && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#16A34A"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>{tr("Biashara yako iko tayari — hakuna tahadhari mpya", "Your business is ready — no new alerts")}</Text><Text style={s.chevron}>›</Text></View>}
         {!!notice && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#7C3AED"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>{notice}</Text><Text style={s.chevron}>›</Text></View>}
