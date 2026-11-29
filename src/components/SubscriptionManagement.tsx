@@ -52,7 +52,7 @@ export default function SubscriptionManagement({ language = "sw", darkMode = tru
       setNotice(tr("Hali ya usajili imesasishwa kutoka database.", "Subscription status updated from the database."));
     }
     setLoading(false);
-  }, [shopId]);
+  }, [shopId, language]);
 
   useEffect(() => { void load(); }, [load]);
 
