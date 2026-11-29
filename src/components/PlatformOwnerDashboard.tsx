@@ -246,7 +246,8 @@ type PlatformAuditRow = { id:string; actor_id:string|null; action:string; target
 type PlatformNotificationRow = { id:string; title:string; message:string; severity:string; source:string; read_at:string|null; created_at:string };
 type PlatformHealthRow = { id:string; service:string; status:string; response_time_ms:number|null; details:any; checked_at:string };
 
-function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: string; metrics: Metrics | null; onBack: () => void; darkMode: boolean }) {
+function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguageChange }: { moduleKey: string; metrics: Metrics | null; onBack: () => void; darkMode: boolean; language: "sw" | "en"; onLanguageChange?: (language: "sw" | "en") => void }) {
+  const tr = (sw: string, en: string) => language === "sw" ? sw : en;
   const page = MODULE_PAGES[moduleKey];
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -569,7 +570,7 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
       {selectedModule === "All Businesses" ? (
         <BusinessDirectory darkMode={darkMode} language={language} onBack={() => setSelectedModule(null)} />
       ) : selectedModule ? (
-        <ModulePage moduleKey={selectedModule} metrics={metrics} darkMode={darkMode} onBack={() => setSelectedModule(null)} />
+        <ModulePage moduleKey={selectedModule} metrics={metrics} darkMode={darkMode} language={language} onLanguageChange={onLanguageChange} onBack={() => setSelectedModule(null)} />
       ) : (
         <>
           <View style={[s.welcomeBanner,darkMode&&{backgroundColor:"#102438",borderColor:"#D7B56D"}]}>
