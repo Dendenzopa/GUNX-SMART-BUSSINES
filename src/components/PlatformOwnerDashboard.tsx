@@ -91,7 +91,7 @@ function BusinessDirectory({ onBack, darkMode, language }: { onBack: () => void;
       setTotal(result.length ? Number(result[0].total_count) : 0);
     }
     setLoading(false);
-  }, []);
+  }, [language]);
 
   useEffect(() => { void loadBusinesses(""); }, [loadBusinesses]);
 
