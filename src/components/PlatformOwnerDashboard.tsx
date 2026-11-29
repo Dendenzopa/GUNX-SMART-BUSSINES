@@ -136,7 +136,7 @@ function BusinessDirectory({ onBack, darkMode }: { onBack: () => void; darkMode:
             <View style={s.metaItem}><Text style={s.metaLabel}>SUBSCRIPTION</Text><Text style={s.metaValue}>{business.subscription_status.toUpperCase()}</Text></View>
             <View style={s.metaItem}><Text style={s.metaLabel}>MEMBERS</Text><Text style={s.metaValue}>{Number(business.member_count).toLocaleString("en-US")}</Text></View>
           </View>
-          <Text style={s.businessDate}>Imesajiliwa: {new Date(business.created_at).toLocaleDateString("sw-TZ")}</Text>
+          <Text style={s.businessDate}>Imesajiliwa: {new Date(business.created_at).toLocaleDateString(language === "sw" ? "sw-TZ" : "en-US")}</Text>
           <Text style={s.businessId}>ID: {business.shop_id}</Text>
         </View>
       ))}
@@ -345,7 +345,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
         {users.map(user=><View key={user.user_id} style={s.dataCard}>
           <Text style={s.dataTitle}>Akaunti ya mtumiaji</Text>
           <View style={s.dataMetaRow}><Text style={s.dataMeta}>Biashara: {user.shop_count}</Text><Text style={s.dataMeta}>Majukumu: {user.roles?.join(", ")||"Hakuna"}</Text></View>
-          <Text style={s.dataSub}>Amesajiliwa: {new Date(user.created_at).toLocaleDateString("sw-TZ")}</Text>
+          <Text style={s.dataSub}>Amesajiliwa: {new Date(user.created_at).toLocaleDateString(language === "sw" ? "sw-TZ" : "en-US")}</Text>
         </View>)}
         {!busy&&users.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna mtumiaji aliyepatikana</Text></View>}
       </>}
@@ -366,7 +366,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
           <View style={s.dataMetaRow}><Text style={s.dataTitle}>{payment.business_name}</Text><Text style={[s.statusPill,payment.status==="verified"?s.statusGood:payment.status==="rejected"?s.statusBad:s.statusPending]}>{payment.status.toUpperCase()}</Text></View>
           <Text style={s.dataSub}>Njia ya malipo: {payment.provider.toUpperCase()}</Text>
           <Text style={s.dataTitle}>{money(payment.amount_tzs)}</Text>
-          <Text style={s.dataSub}>Tarehe ya ombi: {new Date(payment.submitted_at).toLocaleString("sw-TZ")}</Text>
+          <Text style={s.dataSub}>Tarehe ya ombi: {new Date(payment.submitted_at).toLocaleString(language === "sw" ? "sw-TZ" : "en-US")}</Text>
         </View>)}
         {!busy&&payments.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna maombi ya malipo</Text></View>}
         <Text style={s.footerNote}>Ukurasa huu unaonyesha rekodi halisi. Vitufe vya ku-verify/reject vitafunguliwa baada ya kuweka uthibitisho wa server-side na audit trail kwa kila hatua.</Text>
@@ -387,7 +387,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
           {!!setting.description&&<Text style={s.dataSub}>{setting.description}</Text>}
           <TextInput value={settingDrafts[setting.key]??JSON.stringify(setting.value)} onChangeText={value=>setSettingDrafts(prev=>({...prev,[setting.key]:value}))} style={s.searchInput} placeholder="Thamani ya JSON au maandishi" placeholderTextColor="#526A7E" autoCapitalize="none"/>
           <Pressable onPress={()=>void saveSetting(setting.key)} style={s.searchButton}><Text style={s.searchButtonText}>HIFADHI MABADILIKO</Text></Pressable>
-          <Text style={s.dataSub}>Ilisasishwa: {new Date(setting.updated_at).toLocaleString("sw-TZ")}</Text>
+          <Text style={s.dataSub}>Ilisasishwa: {new Date(setting.updated_at).toLocaleString(language === "sw" ? "sw-TZ" : "en-US")}</Text>
         </View>)}
         {!busy&&settings.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna mipangilio iliyohifadhiwa bado</Text><Text style={s.managementDescription}>Jedwali liko tayari; funguo za mfumo zitaongezwa kwa hatua maalum baada ya kukubaliana thamani zake.</Text></View>}
       </>}
@@ -397,7 +397,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
         {audit.map(item=><View key={item.id} style={s.dataCard}>
           <Text style={s.dataTitle}>{item.action}</Text>
           <Text style={s.dataSub}>Aina: {item.target_type} · ID: {item.target_id||"—"}</Text>
-          <Text style={s.dataSub}>Actor: {item.actor_id||"System"} · {new Date(item.created_at).toLocaleString("sw-TZ")}</Text>
+          <Text style={s.dataSub}>Actor: {item.actor_id||"System"} · {new Date(item.created_at).toLocaleString(language === "sw" ? "sw-TZ" : "en-US")}</Text>
           <Text style={s.dataSub}>{JSON.stringify(item.metadata)}</Text>
         </View>)}
         {!busy&&audit.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna matukio yaliyorekodiwa bado</Text></View>}
@@ -408,7 +408,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
         {notifications.map(item=><Pressable key={item.id} onPress={()=>!item.read_at&&void markRead(item.id)} style={s.dataCard}>
           <View style={s.dataMetaRow}><Text style={s.dataTitle}>{item.title}</Text><Text style={[s.statusPill,item.severity==="critical"?s.statusBad:item.severity==="warning"?s.statusPending:s.statusGood]}>{item.severity.toUpperCase()}</Text></View>
           <Text style={s.dataSub}>{item.message}</Text>
-          <Text style={s.dataSub}>{new Date(item.created_at).toLocaleString("sw-TZ")} · {item.read_at?"Imesomwa":"Haijasomwa — gusa kuweka imesomwa"}</Text>
+          <Text style={s.dataSub}>{new Date(item.created_at).toLocaleString(language === "sw" ? "sw-TZ" : "en-US")} · {item.read_at?"Imesomwa":"Haijasomwa — gusa kuweka imesomwa"}</Text>
         </Pressable>)}
         {!busy&&notifications.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna arifa zilizohifadhiwa bado</Text></View>}
       </>}
@@ -417,7 +417,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
         <Text style={s.dataSectionTitle}>Vipimo vya afya vilivyorekodiwa</Text>
         {health.map(item=><View key={item.id} style={s.dataCard}>
           <View style={s.dataMetaRow}><Text style={s.dataTitle}>{item.service}</Text><Text style={[s.statusPill,item.status==="operational"?s.statusGood:item.status==="outage"?s.statusBad:s.statusPending]}>{item.status.toUpperCase()}</Text></View>
-          <Text style={s.dataSub}>Response: {item.response_time_ms==null?"—":item.response_time_ms+" ms"} · {new Date(item.checked_at).toLocaleString("sw-TZ")}</Text>
+          <Text style={s.dataSub}>Response: {item.response_time_ms==null?"—":item.response_time_ms+" ms"} · {new Date(item.checked_at).toLocaleString(language === "sw" ? "sw-TZ" : "en-US")}</Text>
           <Text style={s.dataSub}>{JSON.stringify(item.details)}</Text>
         </View>)}
         {!busy&&health.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna health checks zilizorekodiwa</Text><Text style={s.managementDescription}>Uptime haitabuniwa. Inahitaji monitor inayotuma vipimo kwenye jedwali hili.</Text></View>}
