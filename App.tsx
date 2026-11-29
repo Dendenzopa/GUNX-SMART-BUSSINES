@@ -163,14 +163,14 @@ function Dashboard() {
      remaining=remaining.filter(entry=>entry.idempotencyKey!==item.idempotencyKey);
      setPendingOutbox([...remaining]);
      await writePendingSales(shopId,userId,effectiveRole,remaining);
-     setNotice("Mauzo ya offline yamesawazishwa: "+result.receiptNumber);
+     setNotice(tr("Mauzo ya offline yamesawazishwa: ", "Offline sale synced: ")+result.receiptNumber);
     }catch(error){
      const message=error instanceof Error?error.message:"";
      const issue=message.includes("PRICE_CHANGED")?"PRICE_CHANGED":message.includes("Insufficient stock")?"STOCK_CHANGED":"SYNC_FAILED";
      remaining=remaining.map(entry=>entry.idempotencyKey===item.idempotencyKey?{...entry,syncIssue:issue}:entry);
      setPendingOutbox([...remaining]);
      await writePendingSales(shopId,userId,effectiveRole,remaining);
-     setNotice(issue==="PRICE_CHANGED"?"Bei imebadilika. Mauzo yamesimamishwa kwa ukaguzi wa mmiliki; hakuna bei mpya iliyokubaliwa.":issue==="STOCK_CHANGED"?"Stock ya server haitoshi. Mauzo yamesimamishwa kwa ukaguzi wa mmiliki.":"Mauzo "+item.sale.receiptNumber+" bado yanasubiri mtandao/server. Hayajatumwa mara mbili.");
+     setNotice(issue==="PRICE_CHANGED"?tr("Bei imebadilika. Mauzo yamesimamishwa kwa ukaguzi wa mmiliki; hakuna bei mpya iliyokubaliwa.","Price changed. Sale paused for owner review; no new price was accepted."):issue==="STOCK_CHANGED"?tr("Stock ya server haitoshi. Mauzo yamesimamishwa kwa ukaguzi wa mmiliki.","Server stock is insufficient. Sale paused for owner review.") :tr("Mauzo ","Sale ")+item.sale.receiptNumber+tr(" bado yanasubiri mtandao/server. Hayajatumwa mara mbili."," is still waiting for network/server. It has not been submitted twice."));
      break;
     }
    }
@@ -190,12 +190,12 @@ function Dashboard() {
    setExpenses(snapshot.expenses);
    setDebts(snapshot.debts);
    setRefundTotal(snapshot.refundTotal);
-   setNotice("Data ya mwisho iliyohifadhiwa kwenye simu inaonyeshwa. Inatafuta taarifa mpya mtandaoni.");
+   setNotice(tr("Data ya mwisho iliyohifadhiwa kwenye simu inaonyeshwa. Inatafuta taarifa mpya mtandaoni.","Showing the latest data saved on this device. Checking online for updates."));
   });
   supabase.rpc("get_shop_products",{p_shop_id:shopId})
    .then(({data,error}) => {
     if (!active) return;
-    if (error) setNotice("Imeshindikana kupakia bidhaa: "+error.message);
+    if (error) setNotice(tr("Imeshindikana kupakia bidhaa: ","Could not load products: ")+error.message);
     else { const mapped=(data ?? []).map((p:any) => ({id:p.id,name:p.name,sku:p.sku ?? "",unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(p.stock_quantity),reorderLevel:Number(p.reorder_level),active:p.active}));setProducts(mapped);setHasShopProductCache(true);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):""); }
     setCloudLoading(false);
    });
@@ -240,83 +240,83 @@ function Dashboard() {
   const {data,error}=await supabase.rpc("get_shop_products",{p_shop_id:shopId});
   if(!error&&data){const mapped=data.map((p:any)=>({id:p.id,name:p.name,sku:p.sku??"",unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(p.stock_quantity),reorderLevel:Number(p.reorder_level),active:p.active}));setProducts(mapped);setHasShopProductCache(true);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"");}
  }
- function add(p:Product) { if(pendingCheckoutKey){setNotice("Malizia au thibitisha mauzo yaliyosubiri kabla ya kubadilisha cart.");return;} setCart(current=>{const q=(current.find(x=>x.productId===p.id)?.quantity||0)+1;if(q>p.stockQuantity){setNotice("Stock limit reached.");return current;}return current.some(x=>x.productId===p.id)?current.map(x=>x.productId===p.id?{...x,quantity:q}:x):[...current,{productId:p.id,quantity:1}];});setNotice(p.name+" added to cart."); }
+ function add(p:Product) { if(pendingCheckoutKey){setNotice(tr("Malizia au thibitisha mauzo yaliyosubiri kabla ya kubadilisha cart.","Complete or confirm the pending sale before changing the cart."));return;} setCart(current=>{const q=(current.find(x=>x.productId===p.id)?.quantity||0)+1;if(q>p.stockQuantity){setNotice(tr("Umefikia kikomo cha stock.","Stock limit reached."));return current;}return current.some(x=>x.productId===p.id)?current.map(x=>x.productId===p.id?{...x,quantity:q}:x):[...current,{productId:p.id,quantity:1}];});setNotice(p.name+tr(" imeongezwa kwenye kikapu."," added to cart.")); }
  async function exportReport(kind:"pdf"|"csv") {
   try {
    const labels={today:tr("Leo", "Today"), "7d":tr("Siku 7", "7 Days"), "30d":tr("Siku 30", "30 Days"), year:tr("Mwaka huu", "This Year"), all:tr("Tangu mwanzo", "All Time")};
-   if(!refundsLoaded||reportRefundTotal===null){setNotice("Historia kamili ya refunds haijapakiwa. Unganisha mtandao kisha ujaribu tena; sitatoa ripoti ya fedha isiyokamilika.");return;}
+   if(!refundsLoaded||reportRefundTotal===null){setNotice(tr("Historia kamili ya refunds haijapakiwa. Unganisha mtandao kisha ujaribu tena; sitatoa ripoti ya fedha isiyokamilika.","Complete refund history has not loaded. Connect to the internet and try again; an incomplete financial report will not be generated."));return;}
    const input={businessName:businessBrand.name?.trim()||"GUNX SMART BUSINESS",periodLabel:labels[reportRange],sales:reportSales,expenses:reportExpenses,refundTotal:reportRefundTotal,refunds:reportRefundRecords};
    if(kind==="pdf")await exportBusinessReportPdf(input);else await exportBusinessReportCsv(input);
-   setNotice(kind==="pdf"?"Ripoti ya PDF imeandaliwa kwa kushirikishwa.":"Ripoti ya CSV inayofunguka kwenye Excel imeandaliwa.");
-  }catch(error){setNotice("Imeshindikana kutoa ripoti: "+(error instanceof Error?error.message:"Hitilafu isiyojulikana"));}
+   setNotice(kind==="pdf"?tr("Ripoti ya PDF imeandaliwa kwa kushirikishwa.","PDF report is ready to share."):tr("Ripoti ya CSV inayofunguka kwenye Excel imeandaliwa.","CSV report for Excel is ready."));
+  }catch(error){setNotice(tr("Imeshindikana kutoa ripoti: ","Could not generate report: ")+(error instanceof Error?error.message:tr("Hitilafu isiyojulikana","Unknown error")));}
  }
  async function receiveStock(productId:string) {
   const quantity=Number(stockInAmount);
-  if(!Number.isFinite(quantity)||quantity<=0){setNotice("Weka kiasi cha stock kinachoingia.");return;}
-  if(supabaseConfigured&&isConnected===false){setNotice("Stock-in haiwezi kuthibitishwa bila mtandao. Hakuna mabadiliko yaliyofanywa.");return;}
+  if(!Number.isFinite(quantity)||quantity<=0){setNotice(tr("Weka kiasi cha stock kinachoingia.","Enter the incoming stock quantity."));return;}
+  if(supabaseConfigured&&isConnected===false){setNotice(tr("Stock-in haiwezi kuthibitishwa bila mtandao. Hakuna mabadiliko yaliyofanywa.","Stock intake cannot be confirmed offline. No changes were made."));return;}
   if(supabaseConfigured){
-   if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
+   if(!supabase||!shopId){setNotice(tr("Hakuna duka lililounganishwa.","No business is connected."));return;}
    setCloudLoading(true);
    const {data,error}=await supabase.rpc("receive_stock",{p_shop_id:shopId,p_product_id:productId,p_quantity:quantity,p_note:"Stock received from app"});
    setCloudLoading(false);
-   if(error){setNotice("Stock haijaongezwa: "+error.message);return;}
+   if(error){setNotice(tr("Stock haijaongezwa: ","Stock was not added: ")+error.message);return;}
    setProducts(v=>v.map(p=>p.id===productId?{...p,stockQuantity:Number(data)}:p));
-   setNotice("Stock imeongezwa. Salio jipya: "+data);return;
+   setNotice(tr("Stock imeongezwa. Salio jipya: ","Stock added. New balance: ")+data);return;
   }
   setProducts(v=>v.map(p=>p.id===productId?{...p,stockQuantity:p.stockQuantity+quantity}:p));
-  setNotice("Stock imeongezwa kwenye demo.");
+  setNotice(tr("Stock imeongezwa kwenye demo.","Stock added to demo data."));
  }
  async function addExpense() {
   const amount=Number(expenseAmount);
-  if(!expenseName.trim()||!Number.isFinite(amount)||amount<=0){setNotice("Weka jina la gharama na kiasi sahihi.");return;}
-  if(supabaseConfigured&&isConnected===false){setNotice("Gharama haijahifadhiwa. Unganisha mtandao ili iandikwe kwenye database.");return;}
+  if(!expenseName.trim()||!Number.isFinite(amount)||amount<=0){setNotice(tr("Weka jina la gharama na kiasi sahihi.","Enter an expense name and a valid amount."));return;}
+  if(supabaseConfigured&&isConnected===false){setNotice(tr("Gharama haijahifadhiwa. Unganisha mtandao ili iandikwe kwenye database.","Expense was not saved. Connect to the internet to save it to the database."));return;}
   if(supabaseConfigured){
    if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
    setCloudLoading(true);
    const {data,error}=await supabase.from("expenses").insert({shop_id:shopId,description:expenseName.trim(),category:"General",amount}).select("id,description,category,amount,expense_date,created_at").single();
    setCloudLoading(false);
-   if(error){setNotice("Gharama haijahifadhiwa: "+error.message);return;}
+   if(error){setNotice(tr("Gharama haijahifadhiwa: ","Expense was not saved: ")+error.message);return;}
    setExpenses(v=>[{id:data.id,description:data.description,category:data.category,amount:Number(data.amount),expenseDate:data.expense_date,createdAt:data.created_at},...v]);
-   setExpenseName("");setExpenseAmount("");setNotice("Gharama imehifadhiwa kwenye database.");return;
+   setExpenseName("");setExpenseAmount("");setNotice(tr("Gharama imehifadhiwa kwenye database.","Expense saved to the database."));return;
   }
   const createdAt=new Date().toISOString();setExpenses(v=>[{id:"local-exp-"+Date.now(),description:expenseName.trim(),category:"General",amount,expenseDate:localDateKey(new Date()),createdAt},...v]);
-  setExpenseName("");setExpenseAmount("");setNotice("Gharama imeongezwa kwenye demo.");
+  setExpenseName("");setExpenseAmount("");setNotice(tr("Gharama imeongezwa kwenye demo.","Expense added to demo data."));
  }
  async function addDebt() {
   const amount=Number(debtAmount);
-  if(!debtorName.trim()||!Number.isFinite(amount)||amount<=0){setNotice("Weka jina la mteja na deni sahihi.");return;}
-  if(supabaseConfigured&&isConnected===false){setNotice("Deni halijahifadhiwa. Unganisha mtandao ili kuepuka deni kurudiwa.");return;}
+  if(!debtorName.trim()||!Number.isFinite(amount)||amount<=0){setNotice(tr("Weka jina la mteja na deni sahihi.","Enter a customer name and a valid debt amount."));return;}
+  if(supabaseConfigured&&isConnected===false){setNotice(tr("Deni halijahifadhiwa. Unganisha mtandao ili kuepuka deni kurudiwa.","Debt was not saved. Connect to the internet to avoid duplicate records."));return;}
   if(supabaseConfigured){
    if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
    setCloudLoading(true);
    const {data,error}=await supabase.rpc("create_manual_debt",{p_shop_id:shopId,p_customer_name:debtorName.trim(),p_amount:amount,p_description:null});
    setCloudLoading(false);
-   if(error){setNotice("Deni halijahifadhiwa: "+error.message);return;}
+   if(error){setNotice(tr("Deni halijahifadhiwa: ","Debt was not saved: ")+error.message);return;}
    const {data:rows,error:loadError}=await supabase.from("debts").select("id,customer_id,description,original_amount,balance,created_at,customers(name)").eq("id",data).single();
-   if(loadError||!rows){setNotice("Deni limeundwa, lakini halikuweza kuonyeshwa. Fungua tena ukurasa.");return;}
+   if(loadError||!rows){setNotice(tr("Deni limeundwa, lakini halikuweza kuonyeshwa. Fungua tena ukurasa.","Debt was created but could not be displayed. Reload the page."));return;}
    setDebts(v=>[{id:rows.id,customerId:rows.customer_id,customerName:rows.customers?.[0]?.name??debtorName.trim(),saleId:"manual",originalAmount:Number(rows.original_amount),amountPaid:0,balance:Number(rows.balance),createdAt:rows.created_at},...v]);
-   setDebtorName("");setDebtAmount("");setNotice("Deni limehifadhiwa kwenye database.");return;
+   setDebtorName("");setDebtAmount("");setNotice(tr("Deni limehifadhiwa kwenye database.","Debt saved to the database."));return;
   }
   setDebts(v=>[{id:"local-debt-"+Date.now(),customerId:"local-customer",customerName:debtorName.trim(),saleId:"manual",originalAmount:amount,amountPaid:0,balance:amount,createdAt:new Date().toISOString()},...v]);
-  setDebtorName("");setDebtAmount("");setNotice("Deni limehifadhiwa kwenye demo.");
+  setDebtorName("");setDebtAmount("");setNotice(tr("Deni limehifadhiwa kwenye demo.","Debt saved to demo data."));
  }
  async function repayDebt(id:string) {
   const amount=Number(repaymentAmount);
-  if(!Number.isFinite(amount)||amount<=0){setNotice("Weka kiasi cha marejesho sahihi.");return;}
+  if(!Number.isFinite(amount)||amount<=0){setNotice(tr("Weka kiasi cha marejesho sahihi.","Enter a valid repayment amount."));return;}
   const debt=debts.find(d=>d.id===id);
-  if(!debt||amount>debt.balance){setNotice("Marejesho hayawezi kuzidi deni lililobaki.");return;}
-  if(supabaseConfigured&&isConnected===false){setNotice("Marejesho hayajahifadhiwa. Unganisha mtandao kabla ya kurekodi malipo ya deni.");return;}
+  if(!debt||amount>debt.balance){setNotice(tr("Marejesho hayawezi kuzidi deni lililobaki.","Repayment cannot exceed the outstanding debt."));return;}
+  if(supabaseConfigured&&isConnected===false){setNotice(tr("Marejesho hayajahifadhiwa. Unganisha mtandao kabla ya kurekodi malipo ya deni.","Repayment was not saved. Connect to the internet before recording the payment."));return;}
   if(supabaseConfigured){
-   if(!supabase){setNotice("Database haijaunganishwa.");return;}
+   if(!supabase){setNotice(tr("Database haijaunganishwa.","Database is not connected."));return;}
    setCloudLoading(true);
    const {data,error}=await supabase.rpc("record_debt_payment",{p_debt_id:id,p_amount:amount,p_method:"cash",p_note:null});
    setCloudLoading(false);
-   if(error){setNotice("Marejesho hayajahifadhiwa: "+error.message);return;}
+   if(error){setNotice(tr("Marejesho hayajahifadhiwa: ","Repayment was not saved: ")+error.message);return;}
    setDebts(v=>v.map(d=>d.id===id?{...d,amountPaid:d.originalAmount-Number(data),balance:Number(data)}:d));
-   setRepaymentAmount("");setNotice("Marejesho yamehifadhiwa kwenye database. Salio: "+formatTZS(Number(data)));return;
+   setRepaymentAmount("");setNotice(tr("Marejesho yamehifadhiwa kwenye database. Salio: ","Repayment saved to database. Balance: ")+formatTZS(Number(data)));return;
   }
   setDebts(v=>v.map(d=>d.id===id?{...d,amountPaid:d.amountPaid+amount,balance:d.balance-amount}:d));
-  setRepaymentAmount("");setNotice("Marejesho yameandikwa kwenye demo.");
+  setRepaymentAmount("");setNotice(tr("Marejesho yameandikwa kwenye demo.","Repayment recorded in demo data."));
  }
  function returnedQuantity(sale:Sale,line:Sale["lines"][number]) {
   const lineId=line.id??line.productId;
@@ -412,21 +412,21 @@ function Dashboard() {
   resetToHome();
  }
  async function checkout() {
-  if(!cart.length){setNotice("Add a product before checkout.");return;}
+  if(!cart.length){setNotice(tr("Ongeza bidhaa kabla ya kulipia.","Add a product before checkout."));return;}
   if (supabaseConfigured) {
-   if(isConnected===false){try{await queueOfflineCheckout(pendingCheckoutKey??makeIdempotencyKey());}catch(e){setNotice("Haikuweza kuhifadhi mauzo offline: "+(e instanceof Error?e.message:"hitilafu"));}return;}
-   if (!shopId || !supabase) { setNotice("Akaunti haijaunganishwa na duka. Ingia tena au unda duka."); return; }
+   if(isConnected===false){try{await queueOfflineCheckout(pendingCheckoutKey??makeIdempotencyKey());}catch(e){setNotice(tr("Haikuweza kuhifadhi mauzo offline: ","Could not save sale offline: ")+(e instanceof Error?e.message:tr("hitilafu","error")));}return;}
+   if (!shopId || !supabase) { setNotice(tr("Akaunti haijaunganishwa na duka. Ingia tena au unda duka.","Account is not linked to a business. Sign in again or create a business.")); return; }
    const key=pendingCheckoutKey ?? makeIdempotencyKey();
    if(!pendingCheckoutKey) setPendingCheckoutKey(key);
-   setCloudLoading(true);setNotice("Inatuma mauzo salama kwenye database...");
+   setCloudLoading(true);setNotice(tr("Inatuma mauzo salama kwenye database...","Submitting sale securely to the database..."));
    try {
     const result=await submitCheckout({shopId,idempotencyKey:key,items:cart.map(x=>({product_id:x.productId,quantity:x.quantity})),paymentMethod:"cash"});
     setCart([]);setPendingCheckoutKey(null);
     const {data,error}=await supabase.rpc("get_shop_products",{p_shop_id:shopId});
     if(!error&&data){const mapped=data.map((p:any)=>({id:p.id,name:p.name,sku:p.sku??"",unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(p.stock_quantity),reorderLevel:Number(p.reorder_level),active:p.active}));setProducts(mapped);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"");}
-    setNotice("Mauzo yamehifadhiwa: "+result.receiptNumber+" · "+formatTZS(result.total));
+    setNotice(tr("Mauzo yamehifadhiwa: ","Sale saved: ")+result.receiptNumber+" · "+formatTZS(result.total));
     resetToHome();
-   } catch(e) { const network=await NetInfo.fetch();if(!network.isConnected){try{await queueOfflineCheckout(key);}catch(queueError){setNotice("Mtandao umekatika na mauzo hayajahifadhiwa offline: "+(queueError instanceof Error?queueError.message:"hitilafu"));}}else{setNotice("Mauzo hayajakamilika: "+(e instanceof Error?e.message:"Hitilafu isiyojulikana")+". Hakikisha muamala haujakamilika kabla ya kujaribu tena.");} }
+   } catch(e) { const network=await NetInfo.fetch();if(!network.isConnected){try{await queueOfflineCheckout(key);}catch(queueError){setNotice(tr("Mtandao umekatika na mauzo hayajahifadhiwa offline: ","Connection lost and sale could not be saved offline: ")+(queueError instanceof Error?queueError.message:tr("hitilafu","error")));}}else{setNotice(tr("Mauzo hayajakamilika: ","Sale was not completed: ")+(e instanceof Error?e.message:tr("Hitilafu isiyojulikana","Unknown error"))+tr(". Hakikisha muamala haujakamilika kabla ya kujaribu tena.",". Verify that the transaction did not complete before retrying."));} }
    finally { setCloudLoading(false); }
    return;
   }
@@ -434,7 +434,7 @@ function Dashboard() {
   const lines=cart.map(x=>{const p=products.find(y=>y.id===x.productId)!;return {productId:p.id,productName:p.name,quantity:x.quantity,unitPrice:p.sellingPrice,unitCost:p.costPrice,lineTotal:p.sellingPrice*x.quantity};});
   const total=lines.reduce((a,x)=>a+x.lineTotal,0);
   const sale:Sale={id:"local-"+Date.now(),receiptNumber:"DEMO-"+String(sales.length+1).padStart(4,"0"),createdAt:new Date().toISOString(),lines,subtotal:total,discount:0,total,amountPaid:total,balance:0,paymentMethod:"cash",status:"completed"};
-  setSales(v=>[sale,...v]);setProducts(v=>v.map(p=>{const line=cart.find(x=>x.productId===p.id);return line?{...p,stockQuantity:p.stockQuantity-line.quantity}:p;}));setCart([]);setNotice("Demo checkout completed: "+sale.receiptNumber);resetToHome();
+  setSales(v=>[sale,...v]);setProducts(v=>v.map(p=>{const line=cart.find(x=>x.productId===p.id);return line?{...p,stockQuantity:p.stockQuantity-line.quantity}:p;}));setCart([]);setNotice(tr("Mauzo ya demo yamekamilika: ","Demo checkout completed: ")+sale.receiptNumber);resetToHome();
  }
  if (screen === "Owner" && isPlatformAdmin) {
   return (
