@@ -97,22 +97,22 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
   }
 
   return <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: darkMode ? "#081522" : "#F8FAFC" }}>
-    <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Usimamizi wa bidhaa</Text>
-    <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Ongeza bidhaa, hariri bei na taarifa, au ifiche bidhaa isiyouzwa. Stock inaongezwa kupitia sehemu ya Pokea stock.</Text>
+    <Text style={[s.title, !darkMode && { color: "#142D42" }]}>{tr("Usimamizi wa bidhaa", "Product Management")}</Text>
+    <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Ongeza bidhaa, hariri bei na taarifa, au ifiche bidhaa isiyouzwa. Stock inaongezwa kupitia sehemu ya Pokea stock.", "Add products, edit prices and details, or hide products that are no longer sold. Stock is added through Receive Stock.")}</Text>
     {canManage ? <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{editing ? tr("Hariri bidhaa", "Edit Product") : tr("Ongeza bidhaa mpya", "Add New Product")}</Text>
-      <TextInput value={name} onChangeText={setName} placeholder=tr("Jina la bidhaa", "Product name") placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
+      <TextInput value={name} onChangeText={setName} placeholder={tr("Jina la bidhaa", "Product name")} placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
       <TextInput value={sku} onChangeText={setSku} placeholder="SKU / Barcode (hiari)" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
       <TextInput value={unit} onChangeText={setUnit} placeholder="Unit (mf. piece, kg, lita)" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
       {canViewCost && <TextInput value={cost} onChangeText={setCost} placeholder=tr("Bei ya kununua (TZS)", "Purchase price (TZS)") keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>}
       <TextInput value={price} onChangeText={setPrice} placeholder=tr("Bei ya kuuza (TZS)", "Selling price (TZS)") keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
       <TextInput value={reorder} onChangeText={setReorder} placeholder=tr("Tahadhari ya stock", "Stock alert level") keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
       <Pressable disabled={busy} onPress={save} style={s.button}><Text style={s.buttonText}>{busy ? tr("Inahifadhi...", "Saving...") : editing ? tr("Hifadhi mabadiliko", "Save Changes") : tr("Ongeza bidhaa", "Add Product")}</Text></Pressable>
-      {editing && <Pressable onPress={reset} style={s.secondary}><Text style={s.buttonText}>Ghairi uhariri</Text></Pressable>}
+      {editing && <Pressable onPress={reset} style={s.secondary}><Text style={s.buttonText}>{tr("Ghairi uhariri", "Cancel Editing")}</Text></Pressable>}
       {!!message && <Text style={s.message}>{message}</Text>}
-    </View> : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Kubadilisha katalogi, kuficha au kurejesha bidhaa kunaruhusiwa kwa Owner na Manager pekee. Stockkeeper anaweza kupokea stock kupitia sehemu ya Pokea stock.</Text>}
+    </View> : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Kubadilisha katalogi, kuficha au kurejesha bidhaa kunaruhusiwa kwa Owner na Manager pekee. Stockkeeper anaweza kupokea stock kupitia sehemu ya Pokea stock.", "Only the Owner and Manager can edit the catalogue, hide, or restore products. Stockkeepers can receive stock through Receive Stock.")}</Text>}
     {!!message && !canManage && <Text style={s.message}>{message}</Text>}
-    <View style={s.row}><Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Bidhaa zilizopo ({items.filter(p => p.active).length})</Text><Pressable onPress={load}><Text style={[s.refresh, !darkMode && { color: "#087A5A" }]}>Refresh</Text></Pressable></View>
+    <View style={s.row}><Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Bidhaa zilizopo ({items.filter(p => p.active).length})</Text><Pressable onPress={load}><Text style={[s.refresh, !darkMode && { color: "#087A5A" }]}>{tr("Refresh", "Refresh")}</Text></Pressable></View>
     {busy && <ActivityIndicator color="#43C99A"/>}
     {items.map(p => <View key={p.id} style={[s.item, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <View style={{flex:1}}>
@@ -127,7 +127,7 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
         </> : <Pressable onPress={() => restore(p)} style={s.small}><Text style={s.buttonText}>Rejesha</Text></Pressable>}
       </View>}
     </View>)}
-    {!busy && items.length === 0 && <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Bado hakuna bidhaa. Ongeza bidhaa ya kwanza hapo juu.</Text>}
+    {!busy && items.length === 0 && <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Bado hakuna bidhaa. Ongeza bidhaa ya kwanza hapo juu.", "No products yet. Add your first product above.")}</Text>}
   </ScrollView>;
 }
 
