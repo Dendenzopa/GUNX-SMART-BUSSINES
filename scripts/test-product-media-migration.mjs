@@ -41,7 +41,8 @@ assert.match(products, /p\.image_url \?\? null/);
 assert.doesNotMatch(ownerDashboard, /pickHeroMedia|from\("business-assets"\)|from\("shop-branding"\)/,
   "Business logo and owner-photo editing must live in centralized Settings, not the dashboard");
 assert.match(app, /from\("shop-branding"\)/);
-assert.match(app, /const uploadedPath=shopId\+"\\/"\+userResult\.user\.id\+"\\/branding\\//);
+assert.ok(app.includes('const uploadedPath=shopId+"/"+userResult.user.id+"/branding/'),
+  "Branding uploads must use the shop and authenticated user folder");
 assert.match(app, /async function removeStoredBrandAsset/);
 assert.match(app, /if\(effectiveRole!=="owner"\|\|isPlatformAdmin\)return/,
   "Business branding controls must remain Boss-only");
