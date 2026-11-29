@@ -265,6 +265,34 @@ const SW_EN: Array<[string, string]> = [
   ["Imeshindikana kuthibitisha akaunti", "Failed to verify account"],
   ["Kwa usalama, dashboard haijafunguliwa kwa sababu role ya akaunti haijathibitishwa. Jaribu tena ukiwa na intaneti.", "For security, the dashboard is locked because the account role could not be verified. Try again while online."],
   ["JARIBU TENA", "TRY AGAIN"], ["Karibu", "Welcome"], ["Ahsante kwa kuchagua GUNX SMART BUSINESS", "Thank you for choosing GUNX SMART BUSINESS"]
+
+  ["Bidhaa Zote (", "All Products ("], ["▦ Kategoria:", "▦ Category:"], ["· Stock", "· Inventory"],
+  ["Kikapu Changu (", "My Cart ("], ["Jumla:", "Total:"], ["Deni la awali:", "Original debt:"],
+  ["Amelipa:", "Paid:"], ["Baki:", "Balance:"], ["Risiti", "Receipt"],
+  ["Iliuzwa:", "Sold:"], ["Zilizorejeshwa:", "Returned:"], ["Zilizobaki:", "Remaining:"],
+  ["Bei ya kipande:", "Unit price:"], ["Thamani ya risiti:", "Receipt value:"],
+  ["Makadirio ya kiasi cha kurejeshwa:", "Estimated refund amount:"],
+  ["Risiti zilizorejeshwa kikamilifu:", "Fully refunded receipts:"],
+  ["Hali ya mtandao:", "Network status:"],
+  ["Mauzo yaliyohifadhiwa kwenye simu lakini bado hayajathibitishwa na server.", "Sales saved on this device but not yet confirmed by the server."],
+  ["Bei au stock ikibadilika", "If price or inventory changes"],
+  ["Mmiliki anapaswa kulinganisha risiti ya mteja na rekodi za server kabla ya kuchukua hatua.", "The owner should compare the customer's receipt with server records before taking action."],
+  ["Mauzo yanasubiri kusawazishwa", "Sales are waiting to sync"],
+  ["bidhaa zinahitaji kuongezewa stock", "products need restocking"],
+  ["mauzo yanasubiri kusawazishwa", "sales are waiting to sync"],
+  ["Tahadhari ya Stock", "Inventory Alert"], ["Fungua Stock", "Open Inventory"],
+  ["Anza Sasa", "Get Started"], ["bidhaa ziko chini ya kiwango cha kuagiza.", "products are below the reorder level."],
+  ["mauzo yanasubiri muunganisho wa mtandao.", "sales are waiting for an internet connection."],
+  ["JPG, PNG au WEBP • hadi 10MB", "JPG, PNG or WEBP • up to 10MB"],
+  ["Orodha ya wanachama (", "Member list ("], ["Akaunti ••••", "Account ••••"],
+  ["Akaunti •••• ·", "Account •••• ·"], ["Nyaraka binafsi (", "Private documents ("],
+  ["Meneja ••••. Chagua kazi anazoweza kufanya.", "Manager ••••. Choose the tasks they can perform."],
+  ["Funga ✕", "Close ✕"], ["Kichujio:", "Filter:"], ["SKU:", "SKU:"],
+  ["% dhidi ya jana", "% versus yesterday"], ["Dashboards Zote", "All Dashboards"],
+  ["‹ Rudi Super Admin", "‹ Back to Super Admin"], ["GUNX SMART BUSINESS · GLOBAL CONTROL", "GUNX SMART BUSINESS · GLOBAL CONTROL"],
+  ["Muonekano", "Appearance"], ["KARIBU", "WELCOME"],
+  ["Huna akaunti?", "Don't have an account?"], ["Jisajili hapa", "Register here"],
+  ["Karibu ", "Welcome "], ["Ahsante kwa kuchagua GUNX SMART BUSINESS", "Thank you for choosing GUNX SMART BUSINESS"]
 ];
 
 const EN_SW: Array<[string, string]> = [
@@ -465,6 +493,28 @@ const EN_SW: Array<[string, string]> = [
   ["Failed to verify account", "Imeshindikana kuthibitisha akaunti"],
   ["For security, the dashboard is locked because the account role could not be verified. Try again while online.", "Kwa usalama, dashboard haijafunguliwa kwa sababu role ya akaunti haijathibitishwa. Jaribu tena ukiwa na intaneti."],
   ["TRY AGAIN", "JARIBU TENA"], ["Welcome", "Karibu"],
+  ["Thank you for choosing GUNX SMART BUSINESS", "Ahsante kwa kuchagua GUNX SMART BUSINESS"]
+
+  ["All Products (", "Bidhaa Zote ("], ["▦ Category:", "▦ Kategoria:"], ["· Inventory", "· Stock"],
+  ["My Cart (", "Kikapu Changu ("], ["Total:", "Jumla:"], ["Original debt:", "Deni la awali:"],
+  ["Paid:", "Amelipa:"], ["Balance:", "Baki:"], ["Receipt", "Risiti"],
+  ["Sold:", "Iliuzwa:"], ["Returned:", "Zilizorejeshwa:"], ["Remaining:", "Zilizobaki:"],
+  ["Unit price:", "Bei ya kipande:"], ["Receipt value:", "Thamani ya risiti:"],
+  ["Estimated refund amount:", "Makadirio ya kiasi cha kurejeshwa:"],
+  ["Fully refunded receipts:", "Risiti zilizorejeshwa kikamilifu:"],
+  ["Network status:", "Hali ya mtandao:"],
+  ["If price or inventory changes", "Bei au stock ikibadilika"],
+  ["Inventory Alert", "Tahadhari ya Stock"], ["Open Inventory", "Fungua Stock"],
+  ["products need restocking", "bidhaa zinahitaji kuongezewa stock"],
+  ["sales are waiting to sync", "mauzo yanasubiri kusawazishwa"],
+  ["products are below the reorder level.", "bidhaa ziko chini ya kiwango cha kuagiza."],
+  ["sales are waiting for an internet connection.", "mauzo yanasubiri muunganisho wa mtandao."],
+  ["JPG, PNG or WEBP • up to 10MB", "JPG, PNG au WEBP • hadi 10MB"],
+  ["Member list (", "Orodha ya wanachama ("], ["Account ••••", "Akaunti ••••"],
+  ["Private documents (", "Nyaraka binafsi ("], ["Close ✕", "Funga ✕"],
+  ["% versus yesterday", "% dhidi ya jana"], ["All Dashboards", "Dashboards Zote"],
+  ["‹ Back to Super Admin", "‹ Rudi Super Admin"], ["Appearance", "Muonekano"],
+  ["WELCOME", "KARIBU"], ["Welcome ", "Karibu "],
   ["Thank you for choosing GUNX SMART BUSINESS", "Ahsante kwa kuchagua GUNX SMART BUSINESS"]
 ];
 
