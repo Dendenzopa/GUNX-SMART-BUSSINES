@@ -71,6 +71,8 @@ jobs:
         run: npm run typecheck
       - name: Refund allocation regression tests
         run: npm run test:refund-allocation
+      - name: Swahili and English dictionary regression tests
+        run: npm run test:language-dictionary
       - name: Employee invitation migration static security checks
         run: npm run test:employee-invitation-migration
       - name: Platform privacy and refund migration security checks
