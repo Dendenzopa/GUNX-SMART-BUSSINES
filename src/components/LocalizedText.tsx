@@ -1241,17 +1241,10 @@ function translate(value: string, language: "sw" | "en") {
   const dictionary = new Map(pairs);
   const keys = [...dictionary.keys()].filter(Boolean).sort((a, b) => b.length - a.length);
   if (!keys.length) return value;
-  const pattern = new RegExp(keys.map(key => key.replace(/[.*+?^${}()|[\]\\]/g, "\\function translate(value: string, language: "sw" | "en") {
-  const pairs = language === "en" ? SW_EN : EN_SW;
-  let result = value;
-  for (const [from, to] of [...pairs].sort((a, b) => b[0].length - a[0].length)) {
-    result = result.split(from).join(to);
-  }
-  return result;
-}")).join("|"), "g");
+  const escaped = keys.map(key => key.replace(/[.*+?^\${}()|[\]\\]/g, char => "\\" + char));
+  const pattern = new RegExp(escaped.join("|"), "g");
   return value.replace(pattern, match => dictionary.get(match) ?? match);
 }
-
 function translateChildren(children: React.ReactNode, language: "sw" | "en"): React.ReactNode {
   return React.Children.map(children, child => {
     if (typeof child === "string") return translate(child, language);
