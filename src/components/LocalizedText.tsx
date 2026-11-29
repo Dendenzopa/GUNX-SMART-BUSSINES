@@ -642,7 +642,9 @@ const SW_EN: Array<[string, string]> = [
   ["Taarifa za bidhaa za risiti hazijakamilika; refund salama haiwezekani.","The receipt's product details are incomplete; a safe refund is not possible."],
   ["Taarifa za mkataba hazijahifadhiwa:","Contract details were not saved:"],
   ["Hakikisha migration 0011 imetumika.","Make sure migration 0011 has been applied."],
-  ["Demo checkout completed: ","Checkout ya demo imekamilika: "]
+  ["Demo checkout completed: ","Checkout ya demo imekamilika: "],
+  ["Deni limehifadhiwa kwenye database.","Debt has been saved to the database."],
+  ["Deni limehifadhiwa kwenye demo.","Debt has been saved in demo mode."]
 ];
 
 const EN_SW: Array<[string, string]> = [
@@ -1332,7 +1334,9 @@ const EN_SW: Array<[string, string]> = [
   ["The receipt's product details are incomplete; a safe refund is not possible.","Taarifa za bidhaa za risiti hazijakamilika; refund salama haiwezekani."],
   ["Contract details were not saved:","Taarifa za mkataba hazijahifadhiwa:"],
   ["Make sure migration 0011 has been applied.","Hakikisha migration 0011 imetumika."],
-  ["Checkout ya demo imekamilika: ","Demo checkout completed: "]
+  ["Checkout ya demo imekamilika: ","Demo checkout completed: "],
+  ["Debt has been saved to the database.","Deni limehifadhiwa kwenye database."],
+  ["Debt has been saved in demo mode.","Deni limehifadhiwa kwenye demo."]
 ];
 
 function translate(value: string, language: "sw" | "en") {
