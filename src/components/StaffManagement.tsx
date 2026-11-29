@@ -53,7 +53,7 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
     setOwner(Boolean(rows.find(row => row.user_id === currentId && row.role === "owner")));
     setNotice(rows.length + tr(" wanachama kwenye duka hili.", " members in this business."));
     setLoading(false);
-  }, [shopId]);
+  }, [shopId, language]);
 
   useEffect(() => { void load(); }, [load]);
 
