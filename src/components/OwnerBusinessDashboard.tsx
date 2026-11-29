@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import type { Product, Sale, Expense, DebtEntry } from "../domain/types";
@@ -64,6 +64,8 @@ function smoothLinePoints(points: Array<{ x: number; y: number }>) {
 
 export default function OwnerBusinessDashboard({ language = "sw", darkMode, onToggleTheme, shopId, sales, products, expenses, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
   const tr = (sw: string, en: string) => language === "sw" ? sw : en;
+  const { width: viewportWidth } = useWindowDimensions();
+  const wideScreen = viewportWidth >= 1100;
   const [businessName, setBusinessName] = useState("Biashara Yangu");
   const [ownerName, setOwnerName] = useState("Mmiliki wa Biashara");
   const [ownerEmail, setOwnerEmail] = useState("");
@@ -300,7 +302,24 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
   };
 
   return <View style={[s.container,darkMode&&{backgroundColor:"#081522"}]}>
-    <View style={[s.hero,darkMode&&{backgroundColor:"#081522"}]}>
+    <View style={wideScreen ? s.desktopShell : undefined}>
+      {wideScreen && <View style={s.sidebar}>
+        <View style={s.sidebarBrand}><Text style={s.sidebarBrandMark}>GUNX</Text><Text style={s.sidebarBrandSub}>SMART BUSINESS</Text></View>
+        {[
+          { label: tr("Dashboard","Dashboard"), icon: "⌂", screen: null },
+          { label: tr("Mauzo ya POS","POS Sales"), icon: "▤", screen: "POS" as const },
+          { label: tr("Bidhaa","Products"), icon: "◇", screen: "Stock" as const },
+          { label: tr("Inventory","Inventory"), icon: "▣", screen: "Stock" as const },
+          { label: tr("Wafanyakazi","Employees"), icon: "♟", screen: "Staff" as const },
+          { label: tr("Ripoti","Reports"), icon: "▥", screen: "Reports" as const },
+          { label: tr("Madeni","Debts"), icon: "◷", screen: "Debts" as const },
+          { label: tr("Gharama","Expenses"), icon: "▧", screen: "Expenses" as const },
+          { label: tr("Usajili","Subscription"), icon: "☆", screen: "Subscription" as const },
+        ].map(item => <Pressable key={item.label} onPress={() => { if (item.screen) onNavigate(item.screen); }} style={[s.sidebarItem, !item.screen && s.sidebarItemActive]}><Text style={[s.sidebarIcon,!item.screen&&{color:"#FFFFFF"}]}>{item.icon}</Text><Text style={[s.sidebarLabel,!item.screen&&{color:"#FFFFFF"}]}>{item.label}</Text></Pressable>)}
+        <View style={s.sidebarPromo}><Text style={s.sidebarPromoTitle}>GUNX Pro</Text><Text style={s.sidebarPromoText}>{tr("Kuza biashara yako kwa ubora","Grow Your Business Smarter")}</Text><Pressable onPress={() => onNavigate("Subscription")} style={s.sidebarPromoButton}><Text style={s.sidebarPromoButtonText}>{tr("Boresha Mpango","Upgrade Plan")} ›</Text></Pressable></View>
+      </View>}
+      <View style={wideScreen ? s.desktopMain : undefined}>
+    <View style={[s.hero,wideScreen&&s.desktopHero,darkMode&&{backgroundColor:"#081522"}]} >
       <View style={s.topBar}>
         <Pressable accessibilityLabel={tr("Fungua menyu ya mmiliki", "Open owner menu")} onPress={() => setMenuOpen(true)} style={s.headerIcon}>
           <Text style={s.headerIconText}>☰</Text>
@@ -336,7 +355,7 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
       </View>
     </View>
 
-    <View style={[s.lowerContent,darkMode&&{backgroundColor:"#081522"}]}>
+    <View style={[s.lowerContent,wideScreen&&s.desktopLowerContent,darkMode&&{backgroundColor:"#081522"}]}>
       <View style={s.serviceGrid}>
         <Pressable onPress={() => onNavigate("POS")} style={[s.serviceTile, { backgroundColor: "#155EEF" }]}>
           <Text style={s.serviceIcon}>🛒</Text><Text style={s.serviceLabel}>{tr("Mauzo ya Leo","Today’s Sales")}</Text>
@@ -354,16 +373,16 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
 
       <View style={[s.summarySection,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
         <View style={s.summaryHeading}><Text style={s.summaryIcon}>▥</Text><Text style={[s.summaryTitle,darkMode&&{color:"#F4F7FA"}]}>{tr("Muhtasari wa Biashara","Business Overview")}</Text><Text style={s.summaryPeriod}>{tr("Leo", "Today")}</Text></View>
-        <View style={s.summaryGrid}>
-          <View style={[s.summaryTile,s.statBlue]}><Text style={s.summaryTileIcon}>🛒</Text><Text style={s.summaryTileLabel}>{tr("Jumla ya Mauzo (Mwezi)", "Total Sales (This Month)")}</Text><Text numberOfLines={1} style={s.summaryTileValue}>{refundsLoaded ? formatTZS(monthSales.reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(monthStart, new Date(now.getTime() + 1))) : tr("Inapakia","Loading")}</Text></View>
-          <View style={[s.summaryTile,s.statGreen]}><Text style={s.summaryTileIcon}>📈</Text><Text style={s.summaryTileLabel}>{tr("Faida Halisi (Mwezi)", "Net Profit (This Month)")}</Text><Text numberOfLines={1} style={s.summaryTileValue}>{!refundsLoaded ? tr("Inapakia","Loading") : monthProfit === null ? "—" : formatTZS(monthProfit)}</Text></View>
-          <View style={[s.summaryTile,s.statGold]}><Text style={s.summaryTileIcon}>📦</Text><Text style={s.summaryTileLabel}>{tr("Bidhaa Zilizopo Stock", "Products in Stock")}</Text><Text style={s.summaryTileValue}>{stockUnits.toLocaleString("en-US")}</Text></View>
-          <View style={[s.summaryTile,s.statNavy]}><Text style={s.summaryTileIcon}>🧾</Text><Text style={s.summaryTileLabel}>{tr("Idadi ya Mauzo", "Total Transactions")}</Text><Text style={s.summaryTileValue}>{monthSales.length.toLocaleString("en-US")}</Text></View>
+        <View style={[s.summaryGrid,wideScreen&&s.desktopSummaryGrid]}>
+          <View style={[s.summaryTile,wideScreen&&s.desktopSummaryTile,s.statBlue]}><Text style={s.summaryTileIcon}>🛒</Text><Text style={s.summaryTileLabel}>{tr("Jumla ya Mauzo (Mwezi)", "Total Sales (This Month)")}</Text><Text numberOfLines={1} style={s.summaryTileValue}>{refundsLoaded ? formatTZS(monthSales.reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(monthStart, new Date(now.getTime() + 1))) : tr("Inapakia","Loading")}</Text></View>
+          <View style={[s.summaryTile,wideScreen&&s.desktopSummaryTile,s.statGreen]}><Text style={s.summaryTileIcon}>📈</Text><Text style={s.summaryTileLabel}>{tr("Faida Halisi (Mwezi)", "Net Profit (This Month)")}</Text><Text numberOfLines={1} style={s.summaryTileValue}>{!refundsLoaded ? tr("Inapakia","Loading") : monthProfit === null ? "—" : formatTZS(monthProfit)}</Text></View>
+          <View style={[s.summaryTile,wideScreen&&s.desktopSummaryTile,s.statGold]}><Text style={s.summaryTileIcon}>📦</Text><Text style={s.summaryTileLabel}>{tr("Bidhaa Zilizopo Stock", "Products in Stock")}</Text><Text style={s.summaryTileValue}>{stockUnits.toLocaleString("en-US")}</Text></View>
+          <View style={[s.summaryTile,wideScreen&&s.desktopSummaryTile,s.statNavy]}><Text style={s.summaryTileIcon}>🧾</Text><Text style={s.summaryTileLabel}>{tr("Idadi ya Mauzo", "Total Transactions")}</Text><Text style={s.summaryTileValue}>{monthSales.length.toLocaleString("en-US")}</Text></View>
         </View>
       </View>
 
-      <View style={s.midSection}>
-        <View style={[s.chartCard, s.splitCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
+      <View style={[s.midSection,wideScreen&&s.desktopMidSection]}>
+        <View style={[s.chartCard, s.splitCard,wideScreen&&s.desktopCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
           <View style={s.cardHeader}>
             <View style={s.chartTitleRow}><Text style={s.chartTitleIcon}>▥</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>{tr("Mauzo na Faida","Sales & Profit")}</Text></View>
             <Pressable onPress={() => setPeriodMenu(value => !value)} style={s.periodSelect}>
@@ -412,7 +431,7 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
           <Text style={s.chartFoot}>{tr("Mauzo na faida ya kipindi · Faida huonyeshwa pale gharama na refunds zinapothibitishwa","Sales and profit for this period · Profit appears when costs and refunds are verified")}</Text>
         </View>
 
-        <View style={[s.quickCard, s.splitCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
+        <View style={[s.quickCard, s.splitCard,wideScreen&&s.desktopCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
           <View style={s.quickTitleRow}><Text style={s.quickBolt}>ϟ</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>{tr("Vitendo vya Haraka","Quick Actions")}</Text></View>
           <Pressable onPress={() => onNavigate("Stock")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#16A34A" }]}>＋</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Ongeza Bidhaa","Add Product")}</Text><Text style={s.chevron}>›</Text></Pressable>
           <Pressable onPress={() => onNavigate("Staff")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#2563EB" }]}>♟</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Ongeza Mfanyakazi","Add Staff Member")}</Text><Text style={s.chevron}>›</Text></Pressable>
@@ -421,8 +440,8 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
         </View>
       </View>
 
-      <View style={s.midSection}>
-        <View style={[s.quickCard,s.splitCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
+      <View style={[s.midSection,wideScreen&&s.desktopMidSection]}>
+        <View style={[s.quickCard,s.splitCard,wideScreen&&s.desktopCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
           <View style={s.quickTitleRow}><Text style={s.quickBolt}>🏆</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>{tr("Bidhaa Zinazouzwa Zaidi","Top Selling Products")}</Text><Pressable onPress={() => onNavigate("Stock")}><Text style={s.alertLink}>{tr("Zote →","View All →")}</Text></Pressable></View>
           {topSellingProducts.length === 0 ? <Text style={[s.chartEmptyHint,darkMode&&{color:"#C1CED8"}]}>{tr("Hakuna mauzo yaliyothibitishwa bado.","No confirmed sales yet.")}</Text> : topSellingProducts.map((item,index)=><View key={item.name+index} style={s.quickRow}><Text style={[s.quickBadge,{backgroundColor:"#E8EEF5",color:"#0B1F4A",fontSize:16}]}>{index+1}</Text><Text numberOfLines={1} style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>{item.name}</Text><Text style={[s.quickQty,darkMode&&{color:"#F4F7FA"}]}>{item.quantity} {tr("pcs","pcs")}</Text><Text style={[s.quickPrice,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(item.revenue)}</Text></View>)}
         </View>
@@ -462,6 +481,8 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
         </View>
       </View>
     </View>
+      </View>
+    </View>
 
     <Modal visible={menuOpen} transparent animationType="slide" onRequestClose={() => setMenuOpen(false)}>
       <Pressable style={s.modalBackdrop} onPress={() => setMenuOpen(false)}>
@@ -492,6 +513,27 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
 }
 
 const s = StyleSheet.create({
+  desktopShell: { flex: 1, flexDirection: "row", alignItems: "stretch", backgroundColor: "#F3F6FC", minHeight: "100%" },
+  desktopMain: { flex: 1, minWidth: 0, backgroundColor: "#F3F6FC" },
+  desktopHero: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: "#E5EAF2", flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 96 },
+  desktopLowerContent: { paddingHorizontal: 18, paddingTop: 16, gap: 14 },
+  desktopSummaryGrid: { flexWrap: "nowrap", gap: 12 },
+  desktopSummaryTile: { flex: 1, width: undefined, minHeight: 150 },
+  desktopMidSection: { flexDirection: "row", alignItems: "stretch", gap: 14 },
+  desktopCard: { flex: 1, width: undefined, minWidth: 0 },
+  sidebar: { width: 238, backgroundColor: "#061B42", paddingHorizontal: 14, paddingTop: 20, paddingBottom: 16, minHeight: "100%", justifyContent: "flex-start" },
+  sidebarBrand: { minHeight: 150, alignItems: "center", justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "#25416B", marginBottom: 16 },
+  sidebarBrandMark: { color: "#FFFFFF", fontSize: 36, fontWeight: "900", letterSpacing: 2 },
+  sidebarBrandSub: { color: "#E8C34E", fontSize: 12, fontWeight: "900", letterSpacing: 1.2, marginTop: 2 },
+  sidebarItem: { minHeight: 49, borderRadius: 10, flexDirection: "row", alignItems: "center", gap: 13, paddingHorizontal: 12, marginBottom: 4 },
+  sidebarItemActive: { backgroundColor: "#078C56", borderLeftWidth: 4, borderLeftColor: "#F2C500" },
+  sidebarIcon: { color: "#F2F6FC", fontSize: 23, width: 27, textAlign: "center" },
+  sidebarLabel: { color: "#E7EEF9", fontSize: 14, fontWeight: "800" },
+  sidebarPromo: { marginTop: 30, borderWidth: 1, borderColor: "#CDAF49", borderRadius: 15, padding: 13, backgroundColor: "#102A55" },
+  sidebarPromoTitle: { color: "#F5D34E", fontSize: 19, fontWeight: "900", textAlign: "center" },
+  sidebarPromoText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700", textAlign: "center", marginTop: 7 },
+  sidebarPromoButton: { backgroundColor: "#F2C94C", borderRadius: 18, paddingVertical: 9, marginTop: 12 },
+  sidebarPromoButtonText: { color: "#09234C", fontWeight: "900", textAlign: "center", fontSize: 12 },
   container: { backgroundColor: "#FFFFFF", paddingBottom: 20, gap: 0 },
   hero: { backgroundColor: "#FFFFFF", paddingHorizontal: 13, paddingTop: 4, paddingBottom: 15 },
   topBar: { flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between", minHeight: 44, gap: 5 },
