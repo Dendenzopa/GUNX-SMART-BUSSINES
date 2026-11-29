@@ -38,9 +38,13 @@ assert.match(products, /5 \* 1024 \* 1024/);
 assert.match(products, /image_url: publicUrl/);
 assert.match(products, /p\.image_url \?\? null/);
 
-assert.match(ownerDashboard, /from\("business-assets"\)/);
-assert.doesNotMatch(ownerDashboard, /from\("shop-branding"\)/);
-assert.match(ownerDashboard, /userResult\.user\.id \+ "\/branding\//);
+assert.doesNotMatch(ownerDashboard, /pickHeroMedia|from\("business-assets"\)|from\("shop-branding"\)/,
+  "Business logo and owner-photo editing must live in centralized Settings, not the dashboard");
+assert.match(app, /from\("shop-branding"\)/);
+assert.match(app, /const uploadedPath=shopId\+"\\/"\+userResult\.user\.id\+"\\/branding\\//);
+assert.match(app, /async function removeStoredBrandAsset/);
+assert.match(app, /if\(effectiveRole!=="owner"\|\|isPlatformAdmin\)return/,
+  "Business branding controls must remain Boss-only");
 
 assert.match(types, /imageUrl\?: string \| null/);
 assert.ok((app.match(/imageUrl:p\.image_url\?\?null/g) ?? []).length >= 3,
