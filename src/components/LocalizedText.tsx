@@ -18,6 +18,7 @@ export function useAppLanguage() {
 
 const SW_EN: Array<[string, string]> = [
   ["Karibu kwenye GUNX SMART BUSINESS","Welcome to GUNX SMART BUSINESS"],
+  ["KARIBU TENA","WELCOME BACK"],
   ["Fungua akaunti","Create account"],
   ["Ingia kwenye akaunti yako","Sign in to your account"],
   ["Umesahau password?","Forgot password?"],
