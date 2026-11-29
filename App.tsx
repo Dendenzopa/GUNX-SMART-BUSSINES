@@ -275,7 +275,7 @@ function Dashboard() {
  }
  async function exportReport(kind:"pdf"|"csv") {
   try {
-   const labels:Record<ReportPeriod,string>={today:"Leo","7d":"Siku 7","30d":"Siku 30",year:"Mwaka huu",all:"Tangu mwanzo",custom:reportFromDate+" hadi "+reportToDate};
+   const labels:Record<ReportPeriod,string>=language==="en"?{today:"Today","7d":"7 days","30d":"30 days",year:"This year",all:"All time",custom:reportFromDate+" to "+reportToDate}:{today:"Leo","7d":"Siku 7","30d":"Siku 30",year:"Mwaka huu",all:"Tangu mwanzo",custom:reportFromDate+" hadi "+reportToDate};
    if(!refundsLoaded||reportRefundTotal===null){setNotice("Historia kamili ya refunds haijapakiwa. Unganisha mtandao kisha ujaribu tena; sitatoa ripoti ya fedha isiyokamilika.");return;}
    const input={businessName:businessBrand.name?.trim()||"GUNX SMART BUSINESS",periodLabel:labels[reportRange],sales:reportSales,expenses:reportExpenses,refundTotal:reportRefundTotal,refunds:reportRefundRecords,language};
    if(kind==="pdf")await exportBusinessReportPdf(input);else await exportBusinessReportCsv(input);
