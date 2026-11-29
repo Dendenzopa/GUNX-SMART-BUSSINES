@@ -132,6 +132,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!supabaseConfigured || !supabase) { setLoading(false); return; }
+    let active = true;
 
     const handleAuthUrl = async (url: string | null) => {
       if (!url || !supabase) return;
@@ -219,6 +220,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       if (!next) { setNeedsShop(false); setShopId(null); setShopRole(null); setIsPlatformAdmin(false); setShopLoading(false); }
     });
     return () => {
+      active = false;
+      clearTimeout(sessionTimeout);
       urlSubscription.remove();
       listener.subscription.unsubscribe();
     };
