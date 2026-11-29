@@ -176,9 +176,9 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
   const changePct = previousPeriodTotal > 0
     ? ((chartTotal - previousPeriodTotal) / previousPeriodTotal) * 100
     : chartTotal > 0 ? 100 : 0;
-  const trendLabel = !refundsLoaded ? "Inapakia historia ya refunds" : previousPeriodTotal === 0
-    ? (chartTotal > 0 ? "Mauzo mapya" : "Hakuna mauzo")
-    : (changePct >= 0 ? "+" : "") + Math.round(changePct) + "% dhidi ya " + (period === "Leo" ? "jana" : "wiki iliyopita");
+  const trendLabel = !refundsLoaded ? tr("Inapakia historia ya refunds", "Loading refund history") : previousPeriodTotal === 0
+    ? (chartTotal > 0 ? tr("Mauzo mapya", "New sales") : tr("Hakuna mauzo", "No sales"))
+    : (changePct >= 0 ? "+" : "") + Math.round(changePct) + "% " + tr("dhidi ya ", "vs ") + (period === "Leo" ? tr("jana", "yesterday") : tr("wiki iliyopita", "last week"));
   const growing = changePct >= 0;
   const chartColor = growing ? "#159A70" : "#D69E0B";
 
@@ -205,7 +205,7 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
         const date = new Date(item.createdAt);
         return date >= start && date < end && date <= now;
       }).reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(start, end);
-      return { label: start.toLocaleDateString("sw-TZ", { weekday: "short" }), amount };
+      return { label: start.toLocaleDateString(language === "sw" ? "sw-TZ" : "en-GB", { weekday: "short" }), amount };
     });
   }, [chartSales, period, now, refunds, refundsLoaded]);
 
@@ -302,18 +302,18 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
   return <View style={[s.container,darkMode&&{backgroundColor:"#081522"}]}>
     <View style={[s.hero,darkMode&&{backgroundColor:"#081522"}]}>
       <View style={s.topBar}>
-        <Pressable accessibilityLabel="Fungua menyu ya mmiliki" onPress={() => setMenuOpen(true)} style={s.headerIcon}>
+        <Pressable accessibilityLabel={tr("Fungua menyu ya mmiliki", "Open owner menu")} onPress={() => setMenuOpen(true)} style={s.headerIcon}>
           <Text style={s.headerIconText}>☰</Text>
         </Pressable>
         <View style={s.topBarRight}>
           <Pressable accessibilityRole="button" accessibilityLabel={darkMode?"Washa Light Mode":"Washa Dark Mode"} onPress={onToggleTheme} style={[s.headerIcon,darkMode&&{backgroundColor:"#173D36",borderColor:"#43C99A"}]}><Text style={[s.headerIconText,darkMode&&{color:"#75E0B8"}]}>{darkMode?"☀":"☾"}</Text></Pressable>
-          <Pressable accessibilityLabel="Arifa za biashara" onPress={() => setNotificationsOpen(true)} style={s.headerIcon}>
+          <Pressable accessibilityLabel={tr("Arifa za biashara", "Business notifications")} onPress={() => setNotificationsOpen(true)} style={s.headerIcon}>
             <Text style={s.headerIconText}>♧</Text>{(lowStock.length > 0 || pendingSales.length > 0) && <View style={s.notificationDot} />}
           </Pressable>
         </View>
       </View>
       <View style={s.heroIdentity}>
-        <Pressable accessibilityLabel="Badili nembo ya biashara" onPress={() => void pickHeroMedia("business_logo")} style={s.singleLogoWrap}>
+        <Pressable accessibilityLabel={tr("Badili nembo ya biashara", "Change business logo")} onPress={() => void pickHeroMedia("business_logo")} style={s.singleLogoWrap}>
           {heroMediaUrl && (heroMediaType === "business_logo" || heroMediaType === "owner_photo") ? <Image source={{ uri: heroMediaUrl }} resizeMode="contain" style={s.singleLogo} /> : <View style={s.logoEmpty}><Text style={s.logoCamera}>▣</Text><Text style={s.logoAdd}>{tr("WEKA NEMBO","ADD YOUR LOGO")}</Text><Text style={s.logoHint}>{tr("Bonyeza hapa kuweka nembo au picha ya biashara","Tap here to add your business logo or photo")}</Text></View> }
         </Pressable>
         <Text numberOfLines={1} style={[s.businessName,darkMode&&{color:"#F4F7FA"}]}>{businessName}</Text>
@@ -321,7 +321,7 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
         <Text style={s.onlineText}>{online === false ? tr("● HAINA MTANDAO","● OFFLINE") : online === true ? tr("● MTANDAONI","● ONLINE") : tr("● INAANGALIA MUUNGANISHO","● CHECKING CONNECTION")}</Text>
       </View>
       <View style={s.ownerWelcomeBanner}>
-        <View accessibilityLabel={"Picha ya akaunti ya Google: " + ownerName} style={s.ownerAvatarPicker}>
+        <View accessibilityLabel={tr("Picha ya akaunti ya Google: ", "Google account photo: ") + ownerName} style={s.ownerAvatarPicker}>
           <View style={s.ownerWelcomeAvatar}>
             {googlePhoto ? <Image source={{ uri: googlePhoto }} style={s.ownerAvatarPhoto} /> : <Text style={s.ownerWelcomeAvatarIcon}>{(ownerName.trim()[0] || "M").toUpperCase()}</Text>}
             <View style={s.ownerCrownBadge}><Text style={s.ownerCrownBadgeText}>♛</Text></View>
@@ -367,7 +367,7 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
           <View style={s.cardHeader}>
             <View style={s.chartTitleRow}><Text style={s.chartTitleIcon}>▥</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>{tr("Mauzo na Faida","Sales & Profit")}</Text></View>
             <Pressable onPress={() => setPeriodMenu(value => !value)} style={s.periodSelect}>
-              <Text style={s.periodSelectText}>{period}⌄</Text>
+              <Text style={s.periodSelectText}>{period === "Leo" ? tr("Leo", "Today") : tr("Wiki", "Week")}⌄</Text>
             </Pressable>
           </View>
           {periodMenu && <View style={s.periodOptions}>
@@ -440,7 +440,7 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
         {!!notice && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#7C3AED"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>{notice}</Text><Text style={s.chevron}>›</Text></View>}
       </View>
       {lowStock.length > 0 && <View style={s.stockAlert}>
-        <Text style={s.alertTitle}>Tahadhari ya Stock · {lowStock.length}</Text>
+        <Text style={s.alertTitle}>{tr("Tahadhari ya Stock", "Stock Alert")} · {lowStock.length}</Text>
         {lowStock.slice(0, 3).map(item => <Text key={item.id} style={s.alertText}>{item.name} — {item.stockQuantity} {item.unit}</Text>)}
         <Pressable onPress={() => onNavigate("Stock")}><Text style={s.alertLink}>{tr("Fungua Stock →", "Open Stock →")}</Text></Pressable>
       </View>}
@@ -472,7 +472,7 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
           <Pressable style={s.drawerRow} disabled={mediaBusy} onPress={() => void pickHeroMedia("business_logo")}><Text style={[s.drawerRowText,darkMode&&{color:"#F4F7FA"}]}>{tr("Weka logo ya biashara", "Set business logo")}</Text><Text style={s.drawerChevron}>›</Text></Pressable>
           <Pressable style={s.drawerRow} disabled={mediaBusy} onPress={() => void pickHeroMedia("owner_photo")}><Text style={[s.drawerRowText,darkMode&&{color:"#F4F7FA"}]}>{tr("Weka picha ya mmiliki", "Set Owner Photo")}</Text><Text style={s.drawerChevron}>›</Text></Pressable>
           {!!heroMediaUrl && <Pressable style={s.drawerRow} onPress={() => void clearHeroMedia()}><Text style={[s.drawerRowText,darkMode&&{color:"#F4F7FA"}]}>{tr("Ondoa logo/picha", "Remove logo/image")}</Text><Text style={s.drawerChevron}>›</Text></Pressable>}
-          <Text style={s.drawerFoot}>{mediaBusy ? "Inahifadhi picha..." : "Picha huhifadhiwa kwenye mipangilio ya biashara."}</Text>
+          <Text style={s.drawerFoot}>{mediaBusy ? tr("Inahifadhi picha...", "Saving image...") : tr("Picha huhifadhiwa kwenye mipangilio ya biashara.", "Images are saved in business settings.")}</Text>
         </Pressable>
       </Pressable>
     </Modal>
@@ -481,8 +481,8 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
         <Pressable style={[s.notificationPanel,darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}]} onPress={() => {}}>
           <View style={s.drawerHeader}><Text style={[s.drawerTitle,darkMode&&{color:"#F4F7FA"}]}>{tr("Arifa za Biashara", "Business Notifications")}</Text><Pressable onPress={() => setNotificationsOpen(false)}><Text style={s.closeText}>✕</Text></Pressable></View>
           {lowStock.length === 0 && pendingSales.length === 0 && !notice ? <Text style={[s.emptyNotice,darkMode&&{color:"#F4F7FA"}]}>{tr("Hakuna arifa mpya kwa sasa.", "No new notifications.")}</Text> : <>
-            {lowStock.length > 0 && <Pressable onPress={() => { setNotificationsOpen(false); onNavigate("Stock"); }} style={[s.noticeRow,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={[s.noticeHeading,darkMode&&{color:"#F4F7FA"}]}>{tr("Stock inakaribia kuisha", "Stock is running low")}</Text><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{lowStock.length} bidhaa ziko chini ya kiwango cha kuagiza.</Text></Pressable>}
-            {pendingSales.length > 0 && <View style={[s.noticeRow,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={[s.noticeHeading,darkMode&&{color:"#F4F7FA"}]}>{tr("Mauzo yanasubiri kusawazishwa", "Sales waiting to sync")}</Text><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{pendingSales.length} mauzo yanasubiri muunganisho wa mtandao.</Text></View>}
+            {lowStock.length > 0 && <Pressable onPress={() => { setNotificationsOpen(false); onNavigate("Stock"); }} style={[s.noticeRow,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={[s.noticeHeading,darkMode&&{color:"#F4F7FA"}]}>{tr("Stock inakaribia kuisha", "Stock is running low")}</Text><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{lowStock.length} {tr("bidhaa ziko chini ya kiwango cha kuagiza.", "products are below the reorder level.")}</Text></Pressable>}
+            {pendingSales.length > 0 && <View style={[s.noticeRow,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={[s.noticeHeading,darkMode&&{color:"#F4F7FA"}]}>{tr("Mauzo yanasubiri kusawazishwa", "Sales waiting to sync")}</Text><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{pendingSales.length} {tr("mauzo yanasubiri muunganisho wa mtandao.", "sales are waiting for an internet connection.")}</Text></View>}
             {!!notice && <View style={s.noticeRow}><Text style={[s.noticeHeading,darkMode&&{color:"#F4F7FA"}]}>{tr("Taarifa ya mfumo", "System Notice")}</Text><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{notice}</Text></View>}
           </>}
         </Pressable>
