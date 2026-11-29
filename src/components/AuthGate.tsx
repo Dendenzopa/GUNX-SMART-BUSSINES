@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, AppState, Linking, Platform SafeAreaView, ScrollView, StyleSheet, View, Image } from "react-native";
+import { ActivityIndicator, AppState, Linking, Platform, SafeAreaView, ScrollView, StyleSheet, View, Image } from "react-native";
 import { LocalizedText as Text, LocalizedTextInput as TextInput, LocalizedPressable as Pressable, useAppLanguage, setGlobalLanguage } from "./LocalizedText";
 import * as ImagePicker from "expo-image-picker";
 import { GUNX_OFFICIAL_LOGO } from "../branding";
