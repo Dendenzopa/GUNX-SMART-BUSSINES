@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { LocalizedText as Text, LocalizedTextInput as TextInput, LocalizedPressable as Pressable } from "./LocalizedText";
 
 type RoleKey = "owner" | "manager" | "cashier" | "stockkeeper" | "superadmin";
