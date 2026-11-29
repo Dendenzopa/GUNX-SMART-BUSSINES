@@ -63,6 +63,7 @@ function smoothLinePoints(points: Array<{ x: number; y: number }>) {
 }
 
 export default function OwnerBusinessDashboard({ language = "sw", darkMode, onToggleTheme, shopId, sales, products, expenses, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
+  const tr = (sw: string, en: string) => language === "sw" ? sw : en;
   const [businessName, setBusinessName] = useState("Biashara Yangu");
   const [ownerName, setOwnerName] = useState("Mmiliki wa Biashara");
   const [ownerEmail, setOwnerEmail] = useState("");
@@ -296,11 +297,11 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
       </View>
       <View style={s.heroIdentity}>
         <Pressable accessibilityLabel="Badili nembo ya biashara" onPress={() => void pickHeroMedia("business_logo")} style={s.singleLogoWrap}>
-          {heroMediaUrl && (heroMediaType === "business_logo" || heroMediaType === "owner_photo") ? <Image source={{ uri: heroMediaUrl }} resizeMode="contain" style={s.singleLogo} /> : <View style={s.logoEmpty}><Text style={s.logoCamera}>▣</Text><Text style={s.logoAdd}>ADD YOUR LOGO</Text><Text style={s.logoHint}>Bonyeza hapa kuweka nembo au picha ya biashara</Text></View> }
+          {heroMediaUrl && (heroMediaType === "business_logo" || heroMediaType === "owner_photo") ? <Image source={{ uri: heroMediaUrl }} resizeMode="contain" style={s.singleLogo} /> : <View style={s.logoEmpty}><Text style={s.logoCamera}>▣</Text><Text style={s.logoAdd}>{tr("WEKA NEMBO","ADD YOUR LOGO")}</Text><Text style={s.logoHint}>{tr("Bonyeza hapa kuweka nembo au picha ya biashara","Tap here to add your business logo or photo")}</Text></View> }
         </Pressable>
         <Text numberOfLines={1} style={[s.businessName,darkMode&&{color:"#F4F7FA"}]}>{businessName}</Text>
-        <View style={s.verifiedPill}><Text style={s.verifiedCheck}>✓</Text><Text style={s.verifiedText}>Biashara Yako</Text></View>
-        <Text style={s.onlineText}>{online === false ? "● OFFLINE" : online === true ? "● ONLINE" : "● INAANGALIA MUUNGANISHO"}</Text>
+        <View style={s.verifiedPill}><Text style={s.verifiedCheck}>✓</Text><Text style={s.verifiedText}>{tr("Biashara Yako","Your Business")}</Text></View>
+        <Text style={s.onlineText}>{online === false ? tr("● HAINA MTANDAO","● OFFLINE") : online === true ? tr("● MTANDAONI","● ONLINE") : tr("● INAANGALIA MUUNGANISHO","● CHECKING CONNECTION")}</Text>
       </View>
       <View style={s.ownerWelcomeBanner}>
         <View accessibilityLabel={"Picha ya akaunti ya Google: " + ownerName} style={s.ownerAvatarPicker}>
@@ -310,10 +311,10 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
           </View>
         </View>
         <View style={s.ownerWelcomeCopy}>
-          <Text style={s.ownerWelcome}>Karibu Tena!</Text>
+          <Text style={s.ownerWelcome}>{tr("Karibu Tena!","Welcome Back!")}</Text>
           <Text numberOfLines={1} style={s.ownerProfileName}>{ownerName}</Text>
           {!!ownerEmail && <Text numberOfLines={1} style={s.ownerProfileEmail}>{ownerEmail}</Text>}
-          <View style={s.ownerRoleBadge}><View style={s.ownerRoleDot}/><Text style={s.ownerRoleText}>BUSINESS OWNER</Text></View>
+          <View style={s.ownerRoleBadge}><View style={s.ownerRoleDot}/><Text style={s.ownerRoleText}>{tr("MMILIKI WA BIASHARA","BUSINESS OWNER")}</Text></View>
         </View>
       </View>
     </View>
@@ -321,13 +322,13 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
     <View style={[s.lowerContent,darkMode&&{backgroundColor:"#081522"}]}>
       <View style={s.serviceGrid}>
         <Pressable onPress={() => onNavigate("POS")} style={[s.serviceTile, { backgroundColor: "#155EEF" }]}>
-          <Text style={s.serviceIcon}>🛒</Text><Text style={s.serviceLabel}>Mauzo ya Leo</Text>
+          <Text style={s.serviceIcon}>🛒</Text><Text style={s.serviceLabel}>{tr("Mauzo ya Leo","Today’s Sales")}</Text>
         </Pressable>
         <Pressable onPress={() => onNavigate("Stock")} style={[s.serviceTile, { backgroundColor: "#15803D" }]}>
-          <Text style={s.serviceIcon}>📦</Text><Text style={s.serviceLabel}>Stock Kuu</Text>
+          <Text style={s.serviceIcon}>📦</Text><Text style={s.serviceLabel}>{tr("Stock Kuu","Main Stock")}</Text>
         </Pressable>
         <Pressable onPress={() => onNavigate("Staff")} style={[s.serviceTile, { backgroundColor: "#7C3AED" }]}>
-          <Text style={s.serviceIcon}>👥</Text><Text style={s.serviceLabel}>Wafanyakazi</Text>
+          <Text style={s.serviceIcon}>👥</Text><Text style={s.serviceLabel}>{tr("Wafanyakazi","Staff")}</Text>
         </Pressable>
         <Pressable onPress={() => onNavigate("Reports")} style={[s.serviceTile, { backgroundColor: "#D69E0B" }]}>
           <Text style={s.serviceIcon}>📄</Text><Text style={s.serviceLabel}>Ripoti</Text>
@@ -335,21 +336,21 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
       </View>
 
       <View style={[s.summarySection,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
-        <View style={s.summaryHeading}><Text style={s.summaryIcon}>▥</Text><Text style={[s.summaryTitle,darkMode&&{color:"#F4F7FA"}]}>Muhtasari wa Biashara</Text><Text style={s.summaryPeriod}>Leo</Text></View>
+        <View style={s.summaryHeading}><Text style={s.summaryIcon}>▥</Text><Text style={[s.summaryTitle,darkMode&&{color:"#F4F7FA"}]}>{tr("Muhtasari wa Biashara","Business Overview")}</Text><Text style={s.summaryPeriod}>Leo</Text></View>
         <View style={s.summaryGrid}>
           <View style={[s.summaryTile,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={s.summaryTileIcon}>🛒</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Mauzo ya Leo</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{refundsLoaded ? formatTZS(todaySales.reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(todayStart, new Date(now.getTime() + 1))) : "Inapakia"}</Text></View>
-          <View style={[s.summaryTile,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={s.summaryTileIcon}>📈</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Faida Halisi (makadirio)</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{!refundsLoaded ? "Inapakia" : currentPeriodProfit === null ? "—" : formatTZS(currentPeriodProfit)}</Text></View>
+          <View style={[s.summaryTile,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={s.summaryTileIcon}>📈</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Faida Halisi (makadirio)","Net Profit (estimated)")}</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{!refundsLoaded ? "Inapakia" : currentPeriodProfit === null ? "—" : formatTZS(currentPeriodProfit)}</Text></View>
           <View style={[s.summaryTile,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={s.summaryTileIcon}>👥</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Wafanyakazi</Text><Text style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{staffCount === null ? "—" : staffCount}</Text></View>
-          <View style={s.summaryTile}><Text style={s.summaryTileIcon}>📦</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Bidhaa Hai</Text><Text style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{activeProducts}</Text></View>
-          <View style={s.summaryTile}><Text style={s.summaryTileIcon}>👛</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Madeni</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(debts.reduce((sum, item) => sum + item.balance, 0))}</Text></View>
-          <View style={s.summaryTile}><Text style={s.summaryTileIcon}>💰</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Thamani ya Stock</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(stockValue)}</Text></View>
+          <View style={s.summaryTile}><Text style={s.summaryTileIcon}>📦</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Bidhaa Hai","Active Products")}</Text><Text style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{activeProducts}</Text></View>
+          <View style={s.summaryTile}><Text style={s.summaryTileIcon}>👛</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Madeni","Debts")}</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(debts.reduce((sum, item) => sum + item.balance, 0))}</Text></View>
+          <View style={s.summaryTile}><Text style={s.summaryTileIcon}>💰</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Thamani ya Stock","Stock Value")}</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(stockValue)}</Text></View>
         </View>
       </View>
 
       <View style={s.midSection}>
         <View style={[s.chartCard, s.splitCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
           <View style={s.cardHeader}>
-            <View style={s.chartTitleRow}><Text style={s.chartTitleIcon}>▥</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>Mauzo na Faida</Text></View>
+            <View style={s.chartTitleRow}><Text style={s.chartTitleIcon}>▥</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>{tr("Mauzo na Faida","Sales & Profit")}</Text></View>
             <Pressable onPress={() => setPeriodMenu(value => !value)} style={s.periodSelect}>
               <Text style={s.periodSelectText}>{period}⌄</Text>
             </Pressable>
@@ -361,12 +362,12 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
           <View style={s.chartLegend}>
             <View style={s.chartSeriesLegend}>
               <View style={[s.legendDot,{backgroundColor:"#2563EB"}]}/><Text style={[s.chartSubLabel,darkMode&&{color:"#F4F7FA"}]}>Mauzo</Text>
-              <View style={[s.legendDot,{backgroundColor:"#159A70"}]}/><Text style={[s.chartSubLabel,darkMode&&{color:"#F4F7FA"}]}>Faida</Text>
+              <View style={[s.legendDot,{backgroundColor:"#159A70"}]}/><Text style={[s.chartSubLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Faida","Profit")}</Text>
             </View>
             <Text style={[s.trendPill, { color: chartColor }]}>{trendLabel}</Text>
           </View>
           <View style={s.chartPlot}>
-            {currentPeriodSales.length === 0 && currentPeriodExpenses.length === 0 && currentPeriodRefunds.length === 0 ? <View style={s.chartEmpty}><Text style={[s.chartEmptyTitle,darkMode&&{color:"#F4F7FA"}]}>Hakuna taarifa za fedha katika kipindi hiki</Text><Text style={s.chartEmptyHint}>Grafu ya mauzo na faida itaonekana baada ya data halisi kuthibitishwa.</Text></View> : <>
+            {currentPeriodSales.length === 0 && currentPeriodExpenses.length === 0 && currentPeriodRefunds.length === 0 ? <View style={s.chartEmpty}><Text style={[s.chartEmptyTitle,darkMode&&{color:"#F4F7FA"}]}>{tr("Hakuna taarifa za fedha katika kipindi hiki","No financial records for this period")}</Text><Text style={s.chartEmptyHint}>{tr("Grafu ya mauzo na faida itaonekana baada ya data halisi kuthibitishwa.","The sales and profit chart will appear when real data is confirmed.")}</Text></View> : <>
             <View style={[s.chartGridLine, { top: 22 }]} /><View style={[s.chartGridLine, { top: 57 }]} />
             <View style={s.chartYAxis}><Text style={s.axisSmall}>{formatTZS(chartMax)}</Text><Text style={s.axisSmall}>{chartMin < 0 ? formatTZS(chartMin) : "0"}</Text></View>
             {chartPoints.map((point, index) => {
@@ -397,16 +398,16 @@ export default function OwnerBusinessDashboard({ language = "sw", darkMode, onTo
         </View>
 
         <View style={[s.quickCard, s.splitCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
-          <View style={s.quickTitleRow}><Text style={s.quickBolt}>ϟ</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>Vitendo vya Haraka</Text></View>
-          <Pressable onPress={() => onNavigate("Stock")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#16A34A" }]}>＋</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>Ongeza Bidhaa</Text><Text style={s.chevron}>›</Text></Pressable>
-          <Pressable onPress={() => onNavigate("Staff")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#2563EB" }]}>♟</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>Ongeza Mfanyakazi</Text><Text style={s.chevron}>›</Text></Pressable>
-          <Pressable onPress={() => onNavigate("Reports")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#D69E0B" }]}>▥</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>Angalia Ripoti</Text><Text style={s.chevron}>›</Text></Pressable>
-          <Pressable onPress={() => onNavigate("Stock")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#2563EB" }]}>↓</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>Dhibiti Stock</Text><Text style={s.chevron}>›</Text></Pressable>
+          <View style={s.quickTitleRow}><Text style={s.quickBolt}>ϟ</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>{tr("Vitendo vya Haraka","Quick Actions")}</Text></View>
+          <Pressable onPress={() => onNavigate("Stock")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#16A34A" }]}>＋</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Ongeza Bidhaa","Add Product")}</Text><Text style={s.chevron}>›</Text></Pressable>
+          <Pressable onPress={() => onNavigate("Staff")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#2563EB" }]}>♟</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Ongeza Mfanyakazi","Add Staff Member")}</Text><Text style={s.chevron}>›</Text></Pressable>
+          <Pressable onPress={() => onNavigate("Reports")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#D69E0B" }]}>▥</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Angalia Ripoti","View Reports")}</Text><Text style={s.chevron}>›</Text></Pressable>
+          <Pressable onPress={() => onNavigate("Stock")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#2563EB" }]}>↓</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>{tr("Dhibiti Stock","Manage Stock")}</Text><Text style={s.chevron}>›</Text></Pressable>
         </View>
       </View>
 
       <View style={[s.systemCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
-        <View style={s.systemHeading}><Text style={s.systemBell}>♧</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>Taarifa za Mfumo</Text></View>
+        <View style={s.systemHeading}><Text style={s.systemBell}>♧</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>{tr("Taarifa za Mfumo","System Notices")}</Text></View>
         {lowStock.length > 0 && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#F59E0B"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>{lowStock.length} bidhaa zinahitaji kuongezewa stock</Text><Text style={s.chevron}>›</Text></View>}
         {pendingSales.length > 0 && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#2563EB"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>{pendingSales.length} mauzo yanasubiri kusawazishwa</Text><Text style={s.chevron}>›</Text></View>}
         {online === false && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#EA580C"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>Hakuna muunganisho wa intaneti kwa sasa</Text><Text style={s.chevron}>›</Text></View>}
