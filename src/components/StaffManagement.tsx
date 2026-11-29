@@ -39,19 +39,19 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
   const [permissions, setPermissions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState(tr(tr("Inapakia wanachama wa duka...", "Loading business members..."), "Loading business members..."));
+  const [notice, setNotice] = useState(tr("Inapakia wanachama wa duka...", "Loading business members..."));
 
   const load = useCallback(async () => {
-    if (!supabase || !shopId) { setLoading(false); setNotice(tr(tr("Duka halijaunganishwa.", "Business is not connected."), "Business is not connected.")); return; }
+    if (!supabase || !shopId) { setLoading(false); setNotice(tr("Duka halijaunganishwa.", "Business is not connected.")); return; }
     setLoading(true);
     const { data: auth } = await supabase.auth.getUser();
     const currentId = auth.user?.id;
     const { data, error } = await supabase.from("shop_members").select("user_id,role").eq("shop_id", shopId).order("role");
-    if (error) { setNotice(tr(tr("Imeshindikana kupakia wafanyakazi: ", "Could not load staff: "), "Could not load staff: ") + error.message); setLoading(false); return; }
+    if (error) { setNotice(tr("Imeshindikana kupakia wafanyakazi: ", "Could not load staff: ") + error.message); setLoading(false); return; }
     const rows = (data ?? []) as Member[];
     setMembers(rows);
     setOwner(Boolean(rows.find(row => row.user_id === currentId && row.role === "owner")));
-    setNotice(rows.length + tr(tr(" wanachama kwenye duka hili.", " members in this business."), " members in this business."));
+    setNotice(rows.length + tr(" wanachama kwenye duka hili.", " members in this business."));
     setLoading(false);
   }, [shopId, language]);
 
@@ -67,15 +67,15 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
 
   async function shareInvitation(link: string) {
     try {
-      await Share.share({ message: tr(tr("Jiunge na biashara yangu kwenye GUNX SMART BUSINESS kupitia link hii: ", "Join my business on GUNX SMART BUSINESS using this link: "), "Join my business on GUNX SMART BUSINESS using this link: ") + link });
+      await Share.share({ message: tr("Jiunge na biashara yangu kwenye GUNX SMART BUSINESS kupitia link hii: ", "Join my business on GUNX SMART BUSINESS using this link: ") + link });
     } catch {
-      setNotice(tr(tr("Link ya mwaliko imetengenezwa. Nakili link iliyoonyeshwa hapa chini na umtumie mfanyakazi.", "Invitation link created. Copy the link below and send it to the employee."), "Invitation link created. Copy the link below and send it to the employee."));
+      setNotice(tr("Link ya mwaliko imetengenezwa. Nakili link iliyoonyeshwa hapa chini na umtumie mfanyakazi.", "Invitation link created. Copy the link below and send it to the employee."));
     }
   }
 
   async function addMember() {
     const target = normalizeTanzaniaPhone(phone);
-    if (!target) { setNotice(tr(tr("Weka namba sahihi ya Tanzania, mfano 07XXXXXXXX au +2557XXXXXXXX.", "Enter a valid Tanzania phone number, e.g. 07XXXXXXXX or +2557XXXXXXXX."), "Enter a valid Tanzania phone number, e.g. 07XXXXXXXX or +2557XXXXXXXX.")); return; }
+    if (!target) { setNotice(tr("Weka namba sahihi ya Tanzania, mfano 07XXXXXXXX au +2557XXXXXXXX.", "Enter a valid Tanzania phone number, e.g. 07XXXXXXXX or +2557XXXXXXXX.")); return; }
     if (!supabase || !shopId || !owner) return;
     setBusy(true);
     const { data: token, error } = await supabase.rpc("create_shop_invitation", {
@@ -109,7 +109,7 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
     if (error) { setNotice(tr("Ruhusa hazijapakiwa: ", "Permissions could not be loaded: ") + error.message); return; }
     setPermissionTarget(member);
     setPermissions(Array.isArray(data) ? data : []);
-    setNotice(tr(tr("Badilisha ruhusa za meneja kisha uhifadhi. Ruhusa ambazo hazijachaguliwa zitafungwa.", "Choose the manager permissions and save. Unselected permissions will be disabled."), "Change the manager's permissions and save. Unselected permissions will be disabled."));
+    setNotice(tr("Badilisha ruhusa za meneja kisha uhifadhi. Ruhusa ambazo hazijachaguliwa zitafungwa.", "Change the manager's permissions and save. Unselected permissions will be disabled."));
   }
 
   function togglePermission(permission: string) {
@@ -129,7 +129,7 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
     setBusy(false);
     if (error) { setNotice(tr("Ruhusa hazijahifadhiwa: ", "Permissions were not saved: ") + error.message); return; }
     setPermissions([...next]);
-    setNotice(tr(tr("Ruhusa za meneja zimehifadhiwa na kuanza kutumika.", "Manager permissions have been saved and are now active."), "Manager permissions saved and are now active."));
+    setNotice(tr("Ruhusa za meneja zimehifadhiwa na kuanza kutumika.", "Manager permissions saved and are now active."));
     setPermissionTarget(null);
     await load();
   }
@@ -165,7 +165,7 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
     </View>}
     <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{tr("Orodha ya wanachama", "Member List")} ({members.length})</Text>
     {members.map(member => <View key={member.user_id} style={[s.member, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
-      <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{member.role === "owner" ? tr(tr("Mmiliki", "Owner"), "Owner") : (language === "sw" ? roles.find(r => r.id === member.role)?.label : roles.find(r => r.id === member.role)?.labelEn) ?? member.role}</Text>
+      <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{member.role === "owner" ? tr("Mmiliki", "Owner") : (language === "sw" ? roles.find(r => r.id === member.role)?.label : roles.find(r => r.id === member.role)?.labelEn) ?? member.role}</Text>
       <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Utambulisho: ••••", "ID: ••••")}{member.user_id.slice(-6)}</Text>
       {owner && member.role !== "owner" && <View style={s.actions}>
         {roles.filter(r => r.id !== member.role).map(r => <Pressable key={r.id} disabled={busy} onPress={() => changeRole(member, r.id)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>{language === "sw" ? r.label : r.labelEn}</Text></Pressable>)}
