@@ -19,6 +19,8 @@ export function useAppLanguage() {
 const SW_EN: Array<[string, string]> = [
   ["Karibu kwenye GUNX SMART BUSINESS","Welcome to GUNX SMART BUSINESS"],
   ["KARIBU TENA","WELCOME BACK"],
+  ["Chagua lugha ya kiolesura cha GUNX SMART BUSINESS.","Choose the GUNX SMART BUSINESS interface language."],
+  ["Change Language / Badilisha Lugha","Change Language"],
   ["Fungua akaunti","Create account"],
   ["Ingia kwenye akaunti yako","Sign in to your account"],
   ["Umesahau password?","Forgot password?"],
@@ -1195,6 +1197,7 @@ const EN_SW: Array<[string, string]> = [
   ["Use this number for M-Pesa payments.","Tumia namba hii kwa malipo ya M-Pesa."],
   ["IMPORTANT:","MUHIMU:"],
   ["WELCOME BACK","KARIBU TENA"],
+  ["Change Language","Change Language / Badilisha Lugha"],
   ["Returns & Refunds","Marejesho na Marejesho ya Fedha"],
   ["NO PHOTO","HAKUNA PICHA"],
   ["MPANGO","PLAN"],
