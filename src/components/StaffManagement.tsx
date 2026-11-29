@@ -21,7 +21,7 @@ const permissionOptions = [
   { id: "costs.view", label: "Bei za kununua", labelEn: "Purchase prices", detail: "Kuona cost price ya bidhaa", detailEn: "View product cost prices" },
   { id: "sync.manage", label: "Offline sync", labelEn: "Offline sync", detail: "Kusimamia mauzo yanayosubiri kusawazishwa", detailEn: "Manage sales waiting to sync" },
 ];
-const roles: { id: Role; label: string; detail: string }[] = [
+const roles: { id: Role; label: string; labelEn: string; detail: string; detailEn: string }[] = [
   { id: "manager", label: "Meneja", labelEn: "Manager", detail: "Usimamizi wa shughuli za duka", detailEn: "Manage business operations" },
   { id: "cashier", label: "Cashier", labelEn: "Cashier", detail: "Mauzo na malipo", detailEn: "Sales and payments" },
   { id: "stockkeeper", label: "Stock", labelEn: "Stockkeeper", detail: "Kupokea na kufuatilia stock ya bidhaa zilizopo", detailEn: "Receive and track current product stock" },
