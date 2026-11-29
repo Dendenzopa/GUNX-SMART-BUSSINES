@@ -119,7 +119,6 @@ Deno.serve(async (req: Request) => {
   const expenses = expensesResult.data ?? [];
   const products = productsResult.data ?? [];
   const refunds = refundsResult.data ?? [];
-  const refunds = refundsResult.data ?? [];
   const refundIds = refunds.map((refund) => refund.id);
   let refundItems: Array<{ sale_item_id: string; quantity: number; refund_amount: number }> = [];
   if (refundIds.length) {
