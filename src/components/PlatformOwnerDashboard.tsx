@@ -105,7 +105,7 @@ function BusinessDirectory({ onBack, darkMode, language }: { onBack: () => void;
         <TextInput
           value={search}
           onChangeText={setSearch}
-          placeholder="Tafuta jina la biashara"
+          placeholder={tr("Tafuta jina la biashara", "Search business name")}
           placeholderTextColor="#526A7E"
           autoCapitalize="none"
           style={s.searchInput}
@@ -115,9 +115,9 @@ function BusinessDirectory({ onBack, darkMode, language }: { onBack: () => void;
         <Pressable onPress={() => void loadBusinesses(search)} style={s.searchButton}><Text style={s.searchButtonText}>{tr("TAFUTA", "SEARCH")}</Text></Pressable>
       </View>
       <View style={s.directorySummary}>
-        <Text style={s.directorySummaryLabel}>BIASHARA ZILIZOPATIKANA</Text>
+        <Text style={s.directorySummaryLabel}>{tr("BIASHARA ZILIZOPATIKANA", "BUSINESSES FOUND")}</Text>
         <Text style={s.directorySummaryValue}>{total.toLocaleString("en-US")}</Text>
-        <Text style={s.directorySummaryHint}>Inaonyesha hadi biashara 100 kwa ukurasa.</Text>
+        <Text style={s.directorySummaryHint}>{tr("Inaonyesha hadi biashara 100 kwa ukurasa.", "Showing up to 100 businesses per page.")}</Text>
       </View>
       {loading && <View style={s.loading}><ActivityIndicator color="#42D6A0"/><Text style={s.loadingText}>{tr("Inapakia orodha ya biashara...", "Loading business directory...")}</Text></View>}
       {!!error && <View style={s.errorBox}><Text style={s.errorText}>{error}</Text></View>}
@@ -131,15 +131,15 @@ function BusinessDirectory({ onBack, darkMode, language }: { onBack: () => void;
             </View>
           </View>
           <View style={s.businessMeta}>
-            <View style={s.metaItem}><Text style={s.metaLabel}>PLAN</Text><Text style={s.metaValue}>{business.plan_code.toUpperCase()}</Text></View>
-            <View style={s.metaItem}><Text style={s.metaLabel}>SUBSCRIPTION</Text><Text style={s.metaValue}>{business.subscription_status.toUpperCase()}</Text></View>
-            <View style={s.metaItem}><Text style={s.metaLabel}>MEMBERS</Text><Text style={s.metaValue}>{Number(business.member_count).toLocaleString("en-US")}</Text></View>
+            <View style={s.metaItem}><Text style={s.metaLabel}>{tr("MPANGO", "PLAN")}</Text><Text style={s.metaValue}>{business.plan_code.toUpperCase()}</Text></View>
+            <View style={s.metaItem}><Text style={s.metaLabel}>{tr("USAJILI", "SUBSCRIPTION")}</Text><Text style={s.metaValue}>{business.subscription_status.toUpperCase()}</Text></View>
+            <View style={s.metaItem}><Text style={s.metaLabel}>{tr("WANACHAMA", "MEMBERS")}</Text><Text style={s.metaValue}>{Number(business.member_count).toLocaleString("en-US")}</Text></View>
           </View>
-          <Text style={s.businessDate}>Imesajiliwa: {new Date(business.created_at).toLocaleDateString("sw-TZ")}</Text>
+          <Text style={s.businessDate}>{tr("Imesajiliwa:", "Registered:")} {new Date(business.created_at).toLocaleDateString(language === "sw" ? "sw-TZ" : "en-GB")}</Text>
           <Text style={s.businessId}>ID: {business.shop_id}</Text>
         </View>
       ))}
-      <Pressable onPress={() => void loadBusinesses(search)} style={s.refresh}><Text style={s.refreshText}>↻  Refresh business directory</Text></Pressable>
+      <Pressable onPress={() => void loadBusinesses(search)} style={s.refresh}><Text style={s.refreshText}>{tr("↻  Sasisha orodha ya biashara", "↻  Refresh business directory")}</Text></Pressable>
       <Text style={s.footerNote}>{tr("Kwa sasa ukurasa huu ni wa kutazama na kutafuta. Kusimamisha au kufuta biashara kutahitaji status workflow, audit log na uthibitisho wa ziada wa kiusalama.", "This page currently supports viewing and searching only. Suspending or deleting a business will require a status workflow, audit log, and additional security confirmation.")}</Text>
     </View>
   );
@@ -239,6 +239,125 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
 };
 
 
+const PLATFORM_EN: Record<string, string> = {
+  "Usimamizi wa Watumiaji": "User Management",
+  "Akaunti za jukwaa, idadi ya biashara zinazohusishwa na majukumu.": "Platform accounts, associated business counts, and roles.",
+  "Orodha inaonyesha User ID, idadi ya biashara, majukumu na tarehe ya usajili pekee. Email, simu na rekodi binafsi za biashara hazionyeshwi.": "The list shows only User ID, associated business count, roles, and registration date. Email addresses, phone numbers, and private business records are not displayed.",
+  "Usimamizi wa akaunti": "Account Management",
+  "Hapa ndipo Super Admin ataangalia watumiaji wa jukwaa kwa ujumla.": "This is where the Super Admin can review platform users at an aggregate level.",
+  "Tafuta kwa User ID pale inapohitajika": "Search by User ID when necessary",
+  "Angalia idadi ya biashara zinazohusishwa na majukumu": "View associated business counts and roles",
+  "Angalia tarehe ya usajili bila kufungua data binafsi ya tenant": "View registration dates without opening private tenant data",
+  "Majukumu na ruhusa": "Roles and Permissions",
+  "Majukumu ya biashara yanabaki ndani ya biashara husika; ruhusa za Super Admin ni za jukwaa zima.": "Business roles remain within each business; Super Admin permissions apply to the platform as a whole.",
+  "Vifurushi na Usajili": "Plans and Subscriptions",
+  "Dhibiti mipango ya Free na Pro, muda wa usajili na uthibitishaji wa malipo.": "Manage Free and Pro plans, subscription periods, and payment verification.",
+  "Muhtasari unaonyesha biashara, provider, kiasi, status na tarehe ya ombi pekee. Kuthibitisha au kukataa malipo kutahitaji utaratibu salama wa uhakiki na audit trail.": "The overview shows only the business, provider, amount, status, and request date. Verifying or rejecting payments requires a secure review process and an audit trail.",
+  "Mipango ya huduma": "Service Plans",
+  "Muhtasari wa vifurushi vinavyotumika kwenye GUNX SMART BUSINESS.": "Overview of plans available in GUNX SMART BUSINESS.",
+  "FREE — matumizi ya msingi kulingana na mipaka ya mpango": "FREE — essential features within plan limits",
+  "PRO — huduma za ziada kwa usajili unaotumika": "PRO — additional features with an active subscription",
+  "Usajili ulioisha muda hurudi Free bila kufuta data ya biashara": "Expired subscriptions revert to Free without deleting business data",
+  "Uthibitishaji wa malipo": "Payment Verification",
+  "Malipo ya Pro yanahitaji kuhakikiwa kabla ya kuwasha huduma.": "Pro payments must be verified before the service is activated.",
+  "Kiasi kinachotarajiwa: TZS 5,000": "Expected amount: TZS 5,000",
+  "Hali za ombi: Pending, Verified au Rejected": "Request statuses: Pending, Verified, or Rejected",
+  "Mipangilio ya Mfumo": "System Settings",
+  "Vigezo vya jukwaa zima na usanidi wa GUNX SMART BUSINESS.": "Platform-wide settings and GUNX SMART BUSINESS configuration.",
+  "Mipangilio nyeti haibadilishwi kutoka ukurasa huu bado. Inahitaji jedwali la platform settings, uthibitishaji wa Super Admin na kumbukumbu ya kila badiliko.": "Sensitive settings cannot yet be changed from this page. This requires a platform settings table, Super Admin verification, and a record of every change.",
+  "Mipangilio ya msingi": "Basic Settings",
+  "Vigezo vilivyowekwa kwa mfumo kwa sasa.": "Current system-wide configuration.",
+  "Sarafu ya biashara: TZS": "Business currency: TZS",
+  "Saa za mfumo: Africa/Dar_es_Salaam": "System time zone: Africa/Dar_es_Salaam",
+  "Lugha ya kiolesura: Kiswahili / English": "Interface language: Swahili / English",
+  "Udhibiti wa jukwaa": "Platform Controls",
+  "Mabadiliko haya yatahitaji kuhifadhiwa kwa usalama na kufuatiliwa.": "These changes must be stored securely and audited.",
+  "Mipaka ya mpango wa Free na Pro": "Free and Pro plan limits",
+  "Matengenezo ya mfumo na matoleo": "System maintenance and releases",
+  "Mipangilio ya arifa na mawasiliano": "Notification and communication settings",
+  "Mlinzi wa Usalama": "Security Center",
+  "Ufuatiliaji wa uingiaji, ruhusa, matukio na usalama wa tenant.": "Monitoring sign-ins, permissions, events, and tenant security.",
+  "RLS na jedwali la platform_admins vipo. Jedwali maalum la audit/security events halijaonekana kwenye schema ya sasa; kwa hiyo hakuna historia ya matukio itakayobuniwa.": "RLS and the platform_admins table exist. A dedicated audit/security events table has not been found in the current schema, so no event history will be fabricated.",
+  "Ulinzi wa data": "Data Protection",
+  "Msingi wa usalama unaotumika kwenye mfumo.": "Security foundations currently used by the system.",
+  "Row Level Security imewashwa kwenye jedwali za biashara": "Row Level Security is enabled on business tables",
+  "Biashara zinatenganishwa kwa shop_id": "Businesses are isolated by shop_id",
+  "Vitendo vya Super Admin vinapaswa kuthibitisha platform_admins": "Super Admin actions must verify platform_admins",
+  "Kumbukumbu za usalama": "Security Audit Log",
+  "Audit trail itaonyesha nani alifanya nini, lini na kwa akaunti gani.": "The audit trail will show who did what, when, and under which account.",
+  "Majaribio ya kuingia na kutoka": "Sign-in and sign-out attempts",
+  "Mabadiliko ya majukumu na usajili": "Role and subscription changes",
+  "Vitendo vya uthibitishaji wa malipo": "Payment verification actions",
+  "Tahadhari za matumizi yasiyo ya kawaida": "Unusual activity alerts",
+  "Ripoti za Jukwaa": "Platform Reports",
+  "Ukuaji wa biashara, watumiaji, usajili, matumizi na mapato.": "Business growth, users, subscriptions, usage, and revenue.",
+  "Takwimu za biashara na watumiaji zinapatikana kupitia get_platform_metrics. Ripoti za mapato halisi na matumizi ya jukwaa zitaonyesha data baada ya ledger ya mapato kuunganishwa.": "Business and user metrics are available through get_platform_metrics. Actual platform revenue and expense reports will show data once the revenue ledger is connected.",
+  "Ripoti zinazolengwa": "Planned Reports",
+  "Ripoti za jumla za jukwaa kwa mmiliki wa GUNX.": "Platform-wide reports for the GUNX owner.",
+  "Ukuaji wa biashara zilizosajiliwa": "Registered business growth",
+  "Watumiaji wapya na watumiaji hai": "New and active users",
+  "Idadi ya installations kwa siku 7 na siku 30": "Installations over 7-day and 30-day periods",
+  "Muhtasari wa usajili wa Free na Pro": "Free and Pro subscription overview",
+  "Ripoti za fedha": "Financial Reports",
+  "Mapato yatahesabiwa kutokana na malipo yaliyothibitishwa pekee.": "Revenue will be calculated from verified payments only.",
+  "Mapato ya Pro yaliyothibitishwa": "Verified Pro revenue",
+  "Malipo yanayosubiri uhakiki": "Payments awaiting verification",
+  "Marejesho na marekebisho ya fedha": "Refunds and financial adjustments",
+  "Export ya PDF na CSV baada ya ledger kuunganishwa": "PDF and CSV exports after the ledger is connected",
+  "Mapato ya Jukwaa": "Platform Revenue",
+  "Mapato ya usajili wa GUNX PRO na malipo yaliyothibitishwa.": "GUNX PRO subscription revenue and verified payments.",
+  "Mapato halisi bado hayajaunganishwa na ledger ya platform. Mfumo hautachukulia maombi ya malipo yanayosubiri kuwa mapato yaliyopokelewa.": "Actual revenue is not yet connected to the platform ledger. Pending payment requests will not be treated as received revenue.",
+  "Vyanzo vya mapato": "Revenue Sources",
+  "Mapato ya jukwaa yatatokana na huduma za kulipia.": "Platform revenue will come from paid services.",
+  "Usajili wa GUNX PRO": "GUNX PRO subscriptions",
+  "Malipo yaliyothibitishwa tu": "Verified payments only",
+  "Muhtasari wa provider na malipo yaliyothibitishwa; transaction reference kamili haionyeshwi": "Verified payment and provider summaries; full transaction references are not displayed",
+  "Udhibiti wa fedha": "Financial Controls",
+  "Kila uthibitisho au marekebisho lazima yawe na kumbukumbu.": "Every verification or adjustment must be recorded.",
+  "Jumla ya mapato kwa siku, mwezi na mwaka": "Daily, monthly, and annual revenue totals",
+  "Malipo yanayosubiri na yaliyokataliwa": "Pending and rejected payments",
+  "Historia ya uthibitishaji wa malipo": "Payment verification history",
+  "Afya na Ufanisi wa Mfumo": "System Health and Performance",
+  "Hali ya huduma, database, API na upatikanaji wa jukwaa.": "Service, database, API, and platform availability status.",
+  "Asilimia ya uptime haiwezi kuonyeshwa bila health-check monitoring yenye vipimo vya muda. Namba ya kubuni haitaonyeshwa.": "Uptime percentage cannot be shown without health-check monitoring with timestamped measurements. No fabricated figures will be displayed.",
+  "Vipimo vya ufuatiliaji": "Monitoring Metrics",
+  "Vipimo vinavyohitajika ili kutoa hali sahihi ya mfumo.": "Measurements required to report system status accurately.",
+  "API availability na response time": "API availability and response time",
+  "Database connectivity na latency": "Database connectivity and latency",
+  "Makosa ya server na edge functions": "Server and edge function errors",
+  "Uptime kwa saa 24, siku 7 na siku 30": "Uptime over 24 hours, 7 days, and 30 days",
+  "Matukio ya mfumo": "System Events",
+  "Matukio yatapangwa kwa kiwango cha athari.": "Events will be categorized by severity.",
+  "Akaunti ya Super Admin": "Super Admin Account",
+  "Wasifu wa mmiliki na mamlaka ya usimamizi wa jukwaa.": "Owner profile and platform administration privileges.",
+  "Akaunti hii inatambuliwa kupitia uthibitisho wa platform_admins. Mabadiliko ya wasifu na usalama wa session yataunganishwa kwenye hatua inayofuata.": "This account is recognized through platform_admins verification. Profile changes and session security will be connected in a later phase.",
+  "Mamlaka ya akaunti": "Account Privileges",
+  "Super Admin ana uwezo wa kusimamia jukwaa zima, si tenant moja tu.": "The Super Admin can manage the entire platform, not an individual tenant.",
+  "Muhtasari wa idadi ya biashara na hali za usajili": "Business counts and subscription status overview",
+  "Watumiaji na majukumu ya jukwaa bila data binafsi za tenant": "Platform users and roles without private tenant data",
+  "Usajili, mipango na malipo": "Subscriptions, plans, and payments",
+  "Ripoti na usalama wa mfumo": "Reports and system security",
+  "Usalama wa akaunti": "Account Security",
+  "Vitendo nyeti vitahitaji uthibitisho wa ziada.": "Sensitive actions will require additional verification.",
+  "Uthibitishaji wa akaunti": "Account verification",
+  "Usimamizi wa session na vifaa": "Session and device management",
+  "Historia ya mabadiliko ya akaunti": "Account change history",
+  "Kituo cha Arifa": "Notification Center",
+  "Arifa muhimu za biashara, usajili, malipo na afya ya mfumo.": "Important business, subscription, payment, and system health notifications.",
+  "Huduma ya kuhifadhi na kusambaza arifa bado haijaunganishwa. Kituo hiki hakitaonyesha arifa za kubuni.": "Notification storage and delivery are not yet connected. This center will not display fabricated notifications.",
+  "Aina za arifa": "Notification Types",
+  "Arifa zitapangwa kwa umuhimu na chanzo.": "Notifications will be organized by severity and source.",
+  "Maombi mapya ya usajili wa Pro": "New Pro subscription requests",
+  "Biashara au watumiaji wapya": "New businesses or users",
+  "Tahadhari za usalama": "Security alerts",
+  "Matatizo ya huduma au database": "Service or database issues",
+  "Udhibiti wa arifa": "Notification Controls",
+  "Super Admin ataweza kuchuja na kufuatilia arifa.": "The Super Admin will be able to filter and track notifications.",
+  "Hazijasomwa": "Unread",
+  "Zilizofungwa": "Archived"
+};
+const platformText = (value: string, language: "sw" | "en") => language === "sw" ? value : (PLATFORM_EN[value] ?? value);
+
 type PlatformUserRow = { user_id:string; created_at:string; shop_count:number; roles:string[]; total_count:number };
 type PlatformPaymentRow = { request_id:string; shop_id:string; business_name:string; provider:string; amount_tzs:number; status:string; submitted_at:string; verified_at:string|null; total_count:number };
 type PlatformSettingRow = { key:string; value:any; description:string|null; updated_at:string; updated_by:string|null };
@@ -330,51 +449,51 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
       <View style={[s.moduleHero,darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}]}>
         <View style={s.moduleHeroIcon}><Text style={s.moduleHeroIconText}>{page.icon}</Text></View>
         <Text style={s.moduleEyebrow}>GUNX SMART BUSINESS · SUPER ADMIN</Text>
-        <Text style={[s.moduleTitle,darkMode&&{color:"#F4F7FA"}]}>{page.title}</Text>
-        <Text style={[s.moduleSubtitle,darkMode&&{color:"#C1CED8"}]}>{page.subtitle}</Text>
+        <Text style={[s.moduleTitle,darkMode&&{color:"#F4F7FA"}]}>{platformText(page.title, language)}</Text>
+        <Text style={[s.moduleSubtitle,darkMode&&{color:"#C1CED8"}]}>{platformText(page.subtitle, language)}</Text>
       </View>
       {busy && <View style={s.loading}><ActivityIndicator color="#176B56"/><Text style={s.loadingText}>{tr("Inapakia taarifa halisi...", "Loading live information...")}</Text></View>}
       {!!error && <View style={s.errorBox}><Text style={s.errorText}>{error}</Text></View>}
 
       {moduleKey==="Users" && <>
         <View style={s.dataToolbar}>
-          <TextInput value={userSearch} onChangeText={setUserSearch} placeholder="Tafuta kwa User ID" placeholderTextColor="#526A7E" style={s.searchInput} autoCapitalize="none"/>
+          <TextInput value={userSearch} onChangeText={setUserSearch} placeholder={tr("Tafuta kwa User ID", "Search by User ID")} placeholderTextColor="#526A7E" style={s.searchInput} autoCapitalize="none"/>
           <Pressable onPress={()=>void loadPage()} style={s.searchButton}><Text style={s.searchButtonText}>{tr("TAFUTA", "SEARCH")}</Text></Pressable>
         </View>
-        <Text style={s.dataCount}>Watumiaji: {users.length ? Number(users[0].total_count).toLocaleString("en-US") : "0"}</Text>
+        <Text style={s.dataCount}>{tr("Watumiaji:", "Users:")} {users.length ? Number(users[0].total_count).toLocaleString("en-US") : "0"}</Text>
         {users.map(user=><View key={user.user_id} style={s.dataCard}>
           <Text style={s.dataTitle}>{tr("Akaunti ya mtumiaji", "User Account")}</Text>
-          <View style={s.dataMetaRow}><Text style={s.dataMeta}>Biashara: {user.shop_count}</Text><Text style={s.dataMeta}>Majukumu: {user.roles?.join(", ")||"Hakuna"}</Text></View>
-          <Text style={s.dataSub}>Amesajiliwa: {new Date(user.created_at).toLocaleDateString("sw-TZ")}</Text>
+          <View style={s.dataMetaRow}><Text style={s.dataMeta}>{tr("Biashara:", "Businesses:")} {user.shop_count}</Text><Text style={s.dataMeta}>{tr("Majukumu:", "Roles:")} {user.roles?.join(", ")||tr("Hakuna", "None")}</Text></View>
+          <Text style={s.dataSub}>{tr("Amesajiliwa:", "Registered:")} {new Date(user.created_at).toLocaleDateString(language === "sw" ? "sw-TZ" : "en-GB")}</Text>
         </View>)}
         {!busy&&users.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna mtumiaji aliyepatikana", "No users found")}</Text></View>}
       </>}
 
       {(moduleKey==="Subscriptions"||moduleKey==="Revenue"||moduleKey==="Reports") && <>
         <View style={s.moduleMetrics}>
-          <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{subscriptionMetrics?.total_subscriptions??"—"}</Text><Text style={s.moduleMetricLabel}>Subscriptions</Text></View>
-          <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{subscriptionMetrics?.active_pro??"—"}</Text><Text style={s.moduleMetricLabel}>PRO hai</Text></View>
+          <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{subscriptionMetrics?.total_subscriptions??"—"}</Text><Text style={s.moduleMetricLabel}>{tr("Usajili", "Subscriptions")}</Text></View>
+          <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{subscriptionMetrics?.active_pro??"—"}</Text><Text style={s.moduleMetricLabel}>{tr("PRO hai", "Active PRO")}</Text></View>
           <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{subscriptionMetrics?.pending_payments??"—"}</Text><Text style={s.moduleMetricLabel}>{tr("Malipo pending", "Pending Payments")}</Text></View>
         </View>
         <View style={s.dataCard}>
-          <Text style={s.dataSub}>MAPATO YALIYOTHIBITISHWA PEKEE</Text>
+          <Text style={s.dataSub}>{tr("MAPATO YALIYOTHIBITISHWA PEKEE", "VERIFIED REVENUE ONLY")}</Text>
           <Text style={s.revenueValue}>{money(subscriptionMetrics?.verified_revenue_tzs??0)}</Text>
-          <Text style={s.dataSub}>Malipo yaliyothibitishwa: {subscriptionMetrics?.verified_payments??0} · Yaliyokataliwa: {subscriptionMetrics?.rejected_payments??0}</Text>
+          <Text style={s.dataSub}>{tr("Malipo yaliyothibitishwa:", "Verified payments:")} {subscriptionMetrics?.verified_payments??0} · {tr("Yaliyokataliwa:", "Rejected:")} {subscriptionMetrics?.rejected_payments??0}</Text>
         </View>
         <Text style={s.dataSectionTitle}>{tr("Maombi ya malipo ya PRO", "PRO Payment Requests")}</Text>
         {payments.map(payment=><View key={payment.request_id} style={s.dataCard}>
           <View style={s.dataMetaRow}><Text style={s.dataTitle}>{payment.business_name}</Text><Text style={[s.statusPill,payment.status==="verified"?s.statusGood:payment.status==="rejected"?s.statusBad:s.statusPending]}>{payment.status.toUpperCase()}</Text></View>
-          <Text style={s.dataSub}>Njia ya malipo: {payment.provider.toUpperCase()}</Text>
+          <Text style={s.dataSub}>{tr("Njia ya malipo:", "Payment method:")} {payment.provider.toUpperCase()}</Text>
           <Text style={s.dataTitle}>{money(payment.amount_tzs)}</Text>
-          <Text style={s.dataSub}>Tarehe ya ombi: {new Date(payment.submitted_at).toLocaleString("sw-TZ")}</Text>
+          <Text style={s.dataSub}>{tr("Tarehe ya ombi:", "Request date:")} {new Date(payment.submitted_at).toLocaleString(language === "sw" ? "sw-TZ" : "en-GB")}</Text>
         </View>)}
-        {!busy&&payments.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna maombi ya malipo</Text></View>}
-        <Text style={s.footerNote}>Ukurasa huu unaonyesha rekodi halisi. Vitufe vya ku-verify/reject vitafunguliwa baada ya kuweka uthibitisho wa server-side na audit trail kwa kila hatua.</Text>
+        {!busy&&payments.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna maombi ya malipo", "No payment requests")}</Text></View>}
+        <Text style={s.footerNote}>{tr("Ukurasa huu unaonyesha rekodi halisi. Vitufe vya ku-verify/reject vitafunguliwa baada ya kuweka uthibitisho wa server-side na audit trail kwa kila hatua.", "This page shows live records. Verify/reject actions will be enabled after server-side authorization and an audit trail are implemented for every action.")}</Text>
       </>}
 
       {moduleKey==="Settings" && <>
         <View style={s.languageCard}>
-          <Text style={s.languageTitle}>Change Language / Badilisha Lugha</Text>
+          <Text style={s.languageTitle}>{tr("Badilisha Lugha", "Change Language")}</Text>
           <Text style={s.languageHint}>{tr("Chagua lugha ya kiolesura cha GUNX SMART BUSINESS.", "Choose the GUNX SMART BUSINESS interface language.")}</Text>
           {[{code:"sw" as const,title:"Kiswahili",subtitle:"Lugha ya Kiswahili",flag:"🇹🇿"},{code:"en" as const,title:"English",subtitle:"English language",flag:"🇬🇧"}].map(option=><Pressable key={option.code} accessibilityRole="radio" accessibilityState={{selected:selectedLanguage===option.code}} onPress={()=>void chooseLanguage(option.code)} style={[s.languageOption,selectedLanguage===option.code&&s.languageOptionSelected]}>
             <Text style={s.languageFlag}>{option.flag}</Text><View style={s.languageCopy}><Text style={s.languageOptionTitle}>{option.title}</Text><Text style={s.languageOptionSubtitle}>{option.subtitle}</Text></View><View style={[s.languageCheck,selectedLanguage===option.code&&s.languageCheckSelected]}>{selectedLanguage===option.code&&<Text style={s.languageCheckMark}>✓</Text>}</View>
@@ -385,19 +504,19 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
         {settings.map(setting=><View key={setting.key} style={s.dataCard}>
           <Text style={s.dataTitle}>{setting.key}</Text>
           {!!setting.description&&<Text style={s.dataSub}>{setting.description}</Text>}
-          <TextInput value={settingDrafts[setting.key]??JSON.stringify(setting.value)} onChangeText={value=>setSettingDrafts(prev=>({...prev,[setting.key]:value}))} style={s.searchInput} placeholder="Thamani ya JSON au maandishi" placeholderTextColor="#526A7E" autoCapitalize="none"/>
+          <TextInput value={settingDrafts[setting.key]??JSON.stringify(setting.value)} onChangeText={value=>setSettingDrafts(prev=>({...prev,[setting.key]:value}))} style={s.searchInput} placeholder={tr("Thamani ya JSON au maandishi", "JSON or text value")} placeholderTextColor="#526A7E" autoCapitalize="none"/>
           <Pressable onPress={()=>void saveSetting(setting.key)} style={s.searchButton}><Text style={s.searchButtonText}>{tr("HIFADHI MABADILIKO", "SAVE CHANGES")}</Text></Pressable>
-          <Text style={s.dataSub}>Ilisasishwa: {new Date(setting.updated_at).toLocaleString("sw-TZ")}</Text>
+          <Text style={s.dataSub}>{tr("Ilisasishwa:", "Updated:")} {new Date(setting.updated_at).toLocaleString(language === "sw" ? "sw-TZ" : "en-GB")}</Text>
         </View>)}
-        {!busy&&settings.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna mipangilio iliyohifadhiwa bado", "No settings have been saved yet")}</Text><Text style={s.managementDescription}>Jedwali liko tayari; funguo za mfumo zitaongezwa kwa hatua maalum baada ya kukubaliana thamani zake.</Text></View>}
+        {!busy&&settings.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna mipangilio iliyohifadhiwa bado", "No settings have been saved yet")}</Text><Text style={s.managementDescription}>{tr("Jedwali liko tayari; funguo za mfumo zitaongezwa kwa hatua maalum baada ya kukubaliana thamani zake.", "The table is ready; system keys will be added in a dedicated step after their values are agreed.")}</Text></View>}
       </>}
 
       {moduleKey==="Security" && <>
-        <Text style={s.dataSectionTitle}>Audit trail · Matukio 50 ya mwisho</Text>
+        <Text style={s.dataSectionTitle}>{tr("Audit trail · Matukio 50 ya mwisho", "Audit trail · Latest 50 events")}</Text>
         {audit.map(item=><View key={item.id} style={s.dataCard}>
           <Text style={s.dataTitle}>{item.action}</Text>
-          <Text style={s.dataSub}>Aina: {item.target_type} · ID: {item.target_id||"—"}</Text>
-          <Text style={s.dataSub}>Actor: {item.actor_id||"System"} · {new Date(item.created_at).toLocaleString("sw-TZ")}</Text>
+          <Text style={s.dataSub}>{tr("Aina:", "Type:")} {item.target_type} · ID: {item.target_id||"—"}</Text>
+          <Text style={s.dataSub}>{tr("Mtendaji:", "Actor:")} {item.actor_id||"System"} · {new Date(item.created_at).toLocaleString("sw-TZ")}</Text>
           <Text style={s.dataSub}>{JSON.stringify(item.metadata)}</Text>
         </View>)}
         {!busy&&audit.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna matukio yaliyorekodiwa bado", "No events recorded yet")}</Text></View>}
@@ -408,38 +527,38 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
         {notifications.map(item=><Pressable key={item.id} onPress={()=>!item.read_at&&void markRead(item.id)} style={s.dataCard}>
           <View style={s.dataMetaRow}><Text style={s.dataTitle}>{item.title}</Text><Text style={[s.statusPill,item.severity==="critical"?s.statusBad:item.severity==="warning"?s.statusPending:s.statusGood]}>{item.severity.toUpperCase()}</Text></View>
           <Text style={s.dataSub}>{item.message}</Text>
-          <Text style={s.dataSub}>{new Date(item.created_at).toLocaleString("sw-TZ")} · {item.read_at?"Imesomwa":"Haijasomwa — gusa kuweka imesomwa"}</Text>
+          <Text style={s.dataSub}>{new Date(item.created_at).toLocaleString("sw-TZ")} · {item.read_at?tr("Imesomwa", "Read"):tr("Haijasomwa — gusa kuweka imesomwa", "Unread — tap to mark as read")}</Text>
         </Pressable>)}
         {!busy&&notifications.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna arifa zilizohifadhiwa bado", "No notifications saved yet")}</Text></View>}
       </>}
 
       {moduleKey==="Health" && <>
-        <Text style={s.dataSectionTitle}>Vipimo vya afya vilivyorekodiwa</Text>
+        <Text style={s.dataSectionTitle}>{tr("Vipimo vya afya vilivyorekodiwa", "Recorded Health Checks")}</Text>
         {health.map(item=><View key={item.id} style={s.dataCard}>
           <View style={s.dataMetaRow}><Text style={s.dataTitle}>{item.service}</Text><Text style={[s.statusPill,item.status==="operational"?s.statusGood:item.status==="outage"?s.statusBad:s.statusPending]}>{item.status.toUpperCase()}</Text></View>
-          <Text style={s.dataSub}>Response: {item.response_time_ms==null?"—":item.response_time_ms+" ms"} · {new Date(item.checked_at).toLocaleString("sw-TZ")}</Text>
+          <Text style={s.dataSub}>{tr("Muda wa majibu:", "Response time:")} {item.response_time_ms==null?"—":item.response_time_ms+" ms"} · {new Date(item.checked_at).toLocaleString("sw-TZ")}</Text>
           <Text style={s.dataSub}>{JSON.stringify(item.details)}</Text>
         </View>)}
         {!busy&&health.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna health checks zilizorekodiwa", "No health checks recorded")}</Text><Text style={s.managementDescription}>{tr("Uptime haitabuniwa. Inahitaji monitor inayotuma vipimo kwenye jedwali hili.", "Uptime will not be fabricated. A monitor must send measurements to this table.")}</Text></View>}
       </>}
 
       {moduleKey==="Reports" && metrics && <View style={s.moduleMetrics}>
-        <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{metrics.total_shops}</Text><Text style={s.moduleMetricLabel}>Biashara</Text></View>
-        <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{metrics.registrations}</Text><Text style={s.moduleMetricLabel}>Usajili</Text></View>
-        <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{metrics.active_7d}</Text><Text style={s.moduleMetricLabel}>Hai siku 7</Text></View>
+        <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{metrics.total_shops}</Text><Text style={s.moduleMetricLabel}>{tr("Biashara", "Businesses")}</Text></View>
+        <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{metrics.registrations}</Text><Text style={s.moduleMetricLabel}>{tr("Usajili", "Registrations")}</Text></View>
+        <View style={s.moduleMetric}><Text style={s.moduleMetricValue}>{metrics.active_7d}</Text><Text style={s.moduleMetricLabel}>{tr("Hai siku 7", "Active · 7 days")}</Text></View>
       </View>}
 
       {page.sections.map(section => (
-        <View key={section.heading} style={s.moduleSection}>
+        <View key={platformText(section.heading, language)} style={s.moduleSection}>
           <Text style={[s.moduleSectionTitle,darkMode&&{color:"#F4F7FA"}]}>{section.heading}</Text>
-          <Text style={[s.moduleBody,darkMode&&{color:"#C1CED8"}]}>{section.body}</Text>
+          <Text style={[s.moduleBody,darkMode&&{color:"#C1CED8"}]}>{platformText(section.body, language)}</Text>
           {section.items.map(item => <View key={item} style={s.moduleItem}><Text style={s.moduleBullet}>✓</Text><Text style={[s.moduleItemText,darkMode&&{color:"#DCE6EF"}]}>{item}</Text></View>)}
         </View>
       ))}
       <Pressable onPress={()=>void loadPage()} style={s.refresh}><Text style={s.refreshText}>{tr("↻  Sasisha taarifa", "↻ Refresh Information")}</Text></Pressable>
       <View style={s.moduleStatus}>
-        <Text style={s.moduleStatusTitle}>HALI YA HUDUMA</Text>
-        <Text style={s.moduleStatusText}>{page.status}</Text>
+        <Text style={s.moduleStatusTitle}>{tr("HALI YA HUDUMA", "SERVICE STATUS")}</Text>
+        <Text style={s.moduleStatusText}>{platformText(page.status, language)}</Text>
       </View>
     </View>
   );
@@ -538,7 +657,7 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
       <View style={[s.header,darkMode&&{backgroundColor:"#081522"}]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Akaunti ya Mmiliki"
+          accessibilityLabel={tr("Akaunti ya Mmiliki", "Owner Account")}
           onPress={() => openModule("Account")}
           style={s.accountButton}
         >
@@ -555,7 +674,7 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
         <Pressable accessibilityRole="button" accessibilityLabel={darkMode?"Washa Light Mode":"Washa Dark Mode"} onPress={onToggleTheme} style={[s.accountButton,{marginLeft:8,backgroundColor:darkMode?"#173D36":"#E8EEF5"}]}><Text style={[s.accountIcon,{color:darkMode?"#75E0B8":"#173247"}]}>{darkMode?"☀":"☾"}</Text></Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Taarifa za Mfumo"
+          accessibilityLabel={tr("Taarifa za Mfumo", "System Notifications")}
           onPress={() => openModule("Notifications")}
           style={s.bellButton}
         >
@@ -564,7 +683,7 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
         </Pressable>
       </View>
       <Pressable accessibilityRole="button" onPress={() => void signOut()} style={s.logoutBar}>
-        <Text style={s.logoutBarText}>⇥  TOKA KWENYE AKAUNTI</Text>
+        <Text style={s.logoutBarText}>{tr("⇥  TOKA KWENYE AKAUNTI", "⇥  SIGN OUT")}</Text>
       </Pressable>
 
       {selectedModule === "All Businesses" ? (
@@ -574,7 +693,7 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
       ) : (
         <>
           <View style={[s.welcomeBanner,darkMode&&{backgroundColor:"#102438",borderColor:"#D7B56D"}]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Badilisha picha ya wasifu" onPress={() => void changeProfilePhoto()} style={s.avatarPicker}>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr("Badilisha picha ya wasifu", "Change profile photo")} onPress={() => void changeProfilePhoto()} style={s.avatarPicker}>
               <View style={s.welcomeAvatar}>
                 {avatarUri ? <Image source={{ uri: avatarUri }} style={s.avatarPhoto} /> : <Text style={s.welcomeAvatarIcon}>👤</Text>}
                 <View style={s.crownBadge}><Text style={s.crownBadgeText}>♛</Text></View>
@@ -589,30 +708,30 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
           </View>
 
           <View style={s.sectionHeading}>
-            <Text style={s.sectionTitle}>Muhtasari wa Mfumo</Text>
+            <Text style={s.sectionTitle}>{tr("Muhtasari wa Mfumo", "Platform Overview")}</Text>
           </View>
           {loading && <View style={s.loading}><ActivityIndicator color="#1D4ED8"/><Text style={s.loadingText}>{tr("Inasoma taarifa kutoka server...", "Reading information from the server...")}</Text></View>}
 
           <View style={s.statsGrid}>
-            <StatCard icon="🏪" label="Jumla ya Biashara" value={metrics ? metrics.total_shops.toLocaleString("en-US") : loading ? "…" : "--"} tone="blue" darkMode={darkMode} onPress={() => openModule("All Businesses")}/>
-            <StatCard icon="👥" label="Jumla ya Watumiaji" value={metrics ? metrics.registrations.toLocaleString("en-US") : loading ? "…" : "--"} tone="blue" darkMode={darkMode} onPress={() => openModule("Users")}/>
-            <StatCard icon="📈" label="Mapato Yaliyothibitishwa" value={verifiedRevenue} tone="gold" darkMode={darkMode} onPress={() => openModule("Revenue")}/>
-            <StatCard icon="🛡️" label="Ufanisi wa Mfumo" value={unavailable} tone="green" darkMode={darkMode} onPress={() => openModule("Health")}/>
+            <StatCard icon="🏪" label={tr("Jumla ya Biashara", "Total Businesses")} value={metrics ? metrics.total_shops.toLocaleString("en-US") : loading ? "…" : "--"} tone="blue" darkMode={darkMode} onPress={() => openModule("All Businesses")}/>
+            <StatCard icon="👥" label={tr("Jumla ya Watumiaji", "Total Users")} value={metrics ? metrics.registrations.toLocaleString("en-US") : loading ? "…" : "--"} tone="blue" darkMode={darkMode} onPress={() => openModule("Users")}/>
+            <StatCard icon="📈" label={tr("Mapato Yaliyothibitishwa", "Verified Revenue")} value={verifiedRevenue} tone="gold" darkMode={darkMode} onPress={() => openModule("Revenue")}/>
+            <StatCard icon="🛡️" label={tr("Ufanisi wa Mfumo", "System Performance")} value={unavailable} tone="green" darkMode={darkMode} onPress={() => openModule("Health")}/>
           </View>
           <Text style={s.metricFootnote}>
-            Watumiaji hai: {metrics ? metrics.active_7d.toLocaleString("en-US") + " (siku 7) · " + metrics.active_30d.toLocaleString("en-US") + " (siku 30)" : "Takwimu za shughuli zitaonekana baada ya server kurudisha data."}
+            {tr("Watumiaji hai:", "Active users:")} {metrics ? metrics.active_7d.toLocaleString("en-US") + (language === "sw" ? " (siku 7) · " : " (7 days) · ") + metrics.active_30d.toLocaleString("en-US") + (language === "sw" ? " (siku 30)" : " (30 days)") : tr("Takwimu za shughuli zitaonekana baada ya server kurudisha data.", "Activity metrics will appear when the server returns data.")}
           </Text>
 
           <View style={s.sectionHeading}>
-            <Text style={s.sectionTitle}>Zana za Usimamizi</Text>
+            <Text style={s.sectionTitle}>{tr("Zana za Usimamizi", "Management Tools")}</Text>
           </View>
           <View style={s.managementGrid}>
-            <ManagementCard icon="🏪" title="Biashara Zote" description="Orodha na usimamizi wa biashara." darkMode={darkMode} onPress={showBusinesses}/>
-            <ManagementCard icon="👥" title="Usimamizi wa Watumiaji" description="Akaunti, majukumu na ruhusa." darkMode={darkMode} onPress={() => openModule("Users")}/>
-            <ManagementCard icon="🛡️" title="Vifurushi/Usajili" description="Vifurushi, muda na malipo." darkMode={darkMode} onPress={() => openModule("Subscriptions")}/>
-            <ManagementCard icon="⚙️" title="Mipangilio ya Mfumo" description="Mipangilio ya jukwaa zima." darkMode={darkMode} onPress={() => openModule("Settings")}/>
-            <ManagementCard icon="🛡️" title="Mlinzi wa Usalama" description="Uingiaji na kumbukumbu za usalama." darkMode={darkMode} onPress={() => openModule("Security")}/>
-            <ManagementCard icon="📄" title="Ripoti" description="Ukuaji, mapato na matumizi." darkMode={darkMode} onPress={() => openModule("Reports")}/>
+            <ManagementCard icon="🏪" title={tr("Biashara Zote", "All Businesses")} description={tr("Orodha na usimamizi wa biashara.", "Business directory and management.")} darkMode={darkMode} onPress={showBusinesses}/>
+            <ManagementCard icon="👥" title={tr("Usimamizi wa Watumiaji", "User Management")} description={tr("Akaunti, majukumu na ruhusa.", "Accounts, roles, and permissions.")} darkMode={darkMode} onPress={() => openModule("Users")}/>
+            <ManagementCard icon="🛡️" title={tr("Vifurushi/Usajili", "Plans/Subscriptions")} description={tr("Vifurushi, muda na malipo.", "Plans, durations, and payments.")} darkMode={darkMode} onPress={() => openModule("Subscriptions")}/>
+            <ManagementCard icon="⚙️" title={tr("Mipangilio ya Mfumo", "System Settings")} description={tr("Mipangilio ya jukwaa zima.", "Platform-wide settings.")} darkMode={darkMode} onPress={() => openModule("Settings")}/>
+            <ManagementCard icon="🛡️" title={tr("Mlinzi wa Usalama", "Security Center")} description={tr("Uingiaji na kumbukumbu za usalama.", "Sign-ins and security audit logs.")} darkMode={darkMode} onPress={() => openModule("Security")}/>
+            <ManagementCard icon="📄" title={tr("Ripoti", "Reports")} description={tr("Ukuaji, mapato na matumizi.", "Growth, revenue, and usage.")} darkMode={darkMode} onPress={() => openModule("Reports")}/>
           </View>
 
           <Pressable
