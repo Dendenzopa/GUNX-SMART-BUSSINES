@@ -445,7 +445,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
   );
 }
 
-export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { darkMode: boolean; onToggleTheme: () => void }) {
+export default function PlatformOwnerDashboard({ language = "sw", darkMode, onToggleTheme }: { language?: "sw" | "en"; darkMode: boolean; onToggleTheme: () => void }) {
   const { signOut } = useShopContext();
   const [accountName, setAccountName] = useState("Super Admin");
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
