@@ -27,7 +27,7 @@ assertUniqueKeys(enToSw, "EN→SW");
 function translate(value, pairs) {
   const dictionary = new Map(pairs);
   const keys = [...dictionary.keys()].filter(Boolean).sort((a, b) => b.length - a.length);
-  const escaped = keys.map(key => key.replace(/[.*+?^${}()|[\\]\\]/g, char => "\\" + char));
+  const escaped = keys.map(key => [...key].map(char => ".*+?^${}()|[]\\\\".includes(char) ? "\\" + char : char).join(""));
   return value.replace(new RegExp(escaped.join("|"), "g"), match => dictionary.get(match) ?? match);
 }
 
