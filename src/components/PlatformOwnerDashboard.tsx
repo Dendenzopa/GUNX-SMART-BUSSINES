@@ -551,7 +551,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme, langua
             resizeMode="contain"
           />
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={darkMode?"Washa Light Mode":"Washa Dark Mode"} onPress={onToggleTheme} style={[s.accountButton,{marginLeft:8,backgroundColor:darkMode?"#173D36":"#E8EEF5"}]}><Text style={[s.accountIcon,{color:darkMode?"#75E0B8":"#173247"}]}>{darkMode?"☀":"☾"}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={language==="sw"?"Badili lugha kwenda English":"Switch language to Swahili"} onPress={()=>onLanguageChange(language==="sw"?"en":"sw")} style={[s.accountButton,{marginLeft:8,backgroundColor:darkMode?"#173D36":"#E8EEF5"}]}><Text style={[s.accountIcon,{fontSize:12,color:darkMode?"#75E0B8":"#173247"}]}>{language==="sw"?"SW":"ENG"}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={darkMode?"Washa Light Mode":"Washa Dark Mode"} onPress={onToggleTheme} style={[s.accountButton,{marginLeft:8,backgroundColor:darkMode?"#173D36":"#E8EEF5"}]}><Text style={[s.accountIcon,{color:darkMode?"#75E0B8":"#173247"}]}>{darkMode?"☀":"☾"}</Text></Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Taarifa za Mfumo"
