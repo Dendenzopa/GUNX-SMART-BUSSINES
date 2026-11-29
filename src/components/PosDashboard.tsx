@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Image, Pressable, ScrollView, Text, TextInput, View, StyleSheet } from "react-native";
+import { Image, Pressable, Text, TextInput, View, StyleSheet } from "react-native";
 import type { Product, Sale, Expense, DebtEntry } from "../domain/types";
 import { formatTZS } from "../domain/money";
 
@@ -57,7 +57,7 @@ export default function PosDashboard(p: Props) {
   const chartMax=Math.max(1,...chart.map(x=>x.value));
   const visibleProducts=p.products.filter(x=>x.active&&x.name.toLowerCase().includes(search.toLowerCase()));
   const cartTotal=p.cart.reduce((sum,line)=>sum+(p.products.find(x=>x.id===line.productId)?.sellingPrice??0)*line.quantity,0);
-  return <ScrollView style={s.root} contentContainerStyle={s.content}>
+  return <View style={s.content}>
     <View style={s.titleRow}><View style={{flex:1}}><Text style={s.title}>{t("Muhtasari wa POS","POS Overview")}</Text><Text style={s.muted}>{t("Mauzo na shughuli za biashara yako","Your store sales and activity")}</Text></View><View style={s.status}><View style={[s.dot,{backgroundColor:p.online===false?"#F59E0B":"#1E9E6A"}]}/><Text style={s.statusText}>{p.online===false?"OFFLINE":"ONLINE"}</Text></View></View>
     {p.online===false&&<View style={s.offline}><Text style={s.offlineText}>● {t("Uko OFFLINE — mauzo yanayosubiri yatasawazishwa mtandao utakaporejea.","You are OFFLINE — pending sales will sync when your connection returns.")}</Text></View>}
     <View style={s.hero}><Text style={s.eyebrow}>{t("MAUZO YA LEO","TODAY'S SALES")}</Text><Text style={s.heroValue}>{formatTZS(todayTotal)}</Text><Text style={s.compare}>{change===null?t("Hakuna mauzo ya jana ya kulinganisha","No sales yesterday to compare"):`${change>=0?"▲":"▼"} ${Math.abs(change).toFixed(1)}% ${t("ikilinganishwa na jana","compared with yesterday")}`}</Text><View style={s.spark}>{chart.slice(-7).map((x,i)=><View key={i} style={[s.sparkBar,{height:Math.max(5,x.value/chartMax*35)}]}/>)}</View></View>
@@ -83,10 +83,10 @@ export default function PosDashboard(p: Props) {
     <View style={s.panel}><Text style={s.section}>{t("Chagua bidhaa za kuuza","SELECT PRODUCTS TO SELL")}</Text><TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta bidhaa...","Search products...")} placeholderTextColor="#94A3B8" style={s.search}/><View style={s.grid}>{visibleProducts.map(x=><Pressable key={x.id} onPress={()=>p.onAdd(x)} style={s.productCard}><View style={s.productImage}>{x.imageUrl?<Image source={{uri:x.imageUrl}} style={{width:"100%",height:"100%"}} resizeMode="cover"/>:<Text style={{color:"#F2C879",fontSize:25}}>▣</Text>}</View><Text numberOfLines={2} style={s.productName}>{x.name}</Text><Text style={s.price}>{formatTZS(x.sellingPrice)}</Text><Text style={s.muted}>{t("Stock","Stock")}: {x.stockQuantity}</Text></Pressable>)}</View>{visibleProducts.length===0&&<Text style={s.muted}>{t("Hakuna bidhaa zinazolingana na utafutaji.","No matching products.")}</Text>}</View>
     <View style={s.panel}><View style={s.row}><Text style={s.section}>{t("Kikapu","CART")} ({p.cart.reduce((sum,x)=>sum+x.quantity,0)})</Text><Pressable onPress={p.onClearCart}><Text style={s.clear}>{t("Futa kikapu","Clear cart")}</Text></Pressable></View>{p.cart.map(x=>{const product=p.products.find(v=>v.id===x.productId);return product?<View key={x.productId} style={s.recent}><Text style={[s.productName,{flex:1}]}>{product.name} × {x.quantity}</Text><Text style={s.amount}>{formatTZS(product.sellingPrice*x.quantity)}</Text></View>:null;})}<Text style={s.total}>{t("Jumla","TOTAL")}: {formatTZS(cartTotal)}</Text><Pressable style={s.checkout} onPress={p.onCheckout}><Text style={s.checkoutText}>{t("Kamilisha mauzo ya fedha taslimu","Complete cash sale")}</Text></Pressable></View>
     {!!p.notice&&<Text style={s.notice}>{p.notice}</Text>}
-  </ScrollView>;
+  </View>;
 }
 const s=StyleSheet.create({
- root:{flex:1,backgroundColor:"#0A1622"},content:{padding:15,paddingBottom:28,maxWidth:980,width:"100%",alignSelf:"center"},
+ content:{padding:15,paddingTop:6,paddingBottom:28,maxWidth:980,width:"100%",alignSelf:"center"},
  titleRow:{flexDirection:"row",alignItems:"center",gap:8,marginBottom:12},title:{color:"#F1F5F9",fontSize:24,fontWeight:"900"},muted:{color:"#94A3B8",fontSize:11,marginTop:5,lineHeight:17},
  status:{flexDirection:"row",alignItems:"center",gap:6,padding:9,borderRadius:20,borderWidth:1,borderColor:"#29475D",backgroundColor:"#112233"},dot:{width:7,height:7,borderRadius:5},statusText:{color:"#94A3B8",fontSize:9,fontWeight:"900"},
  offline:{backgroundColor:"#3A2A18",borderColor:"#9A6427",borderWidth:1,borderRadius:14,padding:12,marginBottom:12},offlineText:{color:"#F8C77B",fontSize:11,fontWeight:"700"},
