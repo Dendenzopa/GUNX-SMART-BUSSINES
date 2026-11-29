@@ -24,7 +24,6 @@ type Props = {
   onNavigate: (screen: "POS" | "Stock" | "Staff" | "Reports" | "Debts" | "Expenses" | "Subscription") => void;
 };
 type HeroMediaType = "owner_photo" | "business_logo";
-type ChartSale = { id: string; createdAt: string; total: number; status: string };
 
 function profileFromUser(user: any) {
   const identity = user?.identities?.find((item: any) => item.provider === "google")?.identity_data ?? {};
@@ -112,7 +111,7 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
     return () => { active = false; };
   }, [shopId, mediaKey]);
 
-  // Use the role-gated get_shop_sales result supplied by App; do not bypass it with a direct table read.
+  // Use the role-gated get_shop_sales result supplied by App so chart values match the authorized business snapshot.
   const chartSales = useMemo(() => refundsLoaded
     ? sales.filter(item => item.status !== "pending_sync" && item.status !== "voided").map(item => ({
         id: item.id, createdAt: item.createdAt, total: item.total, status: item.status
