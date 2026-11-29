@@ -15,18 +15,19 @@ type Subscription = {
 };
 
 const statusText: Record<Subscription["status"], string> = {
-  free: "Unatumia mpango wa BURE",
-  active: "GUNX PRO iko hai",
-  pending: "Malipo yanasubiri uhakiki",
-  expired: "Muda wa PRO umeisha — umerudi Free",
-  cancelled: "Usajili wa PRO umesitishwa",
+  free: tr("Unatumia mpango wa BURE", "You are on the FREE plan"),
+  active: tr("GUNX PRO iko hai", "GUNX PRO is active"),
+  pending: tr("Malipo yanasubiri uhakiki", "Payment verification pending"),
+  expired: tr("Muda wa PRO umeisha — umerudi Free", "PRO has expired — you are back on Free"),
+  cancelled: tr("Usajili wa PRO umesitishwa", "PRO subscription has been cancelled"),
 };
 
 export default function SubscriptionManagement({ language = "sw", darkMode = true }: { language?: "sw" | "en"; darkMode?: boolean }) {
+  const tr = (sw: string, en: string) => language === "sw" ? sw : en;
   const { shopId } = useShopContext();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [loading, setLoading] = useState(true);
-  const [notice, setNotice] = useState("Inakagua mpango wa duka...");
+  const [notice, setNotice] = useState(tr("Inakagua mpango wa duka...", "Checking business plan..."));
   const [provider, setProvider] = useState<"halopesa" | "mpesa">("halopesa");
   const [reference, setReference] = useState("");
   const [payerPhone, setPayerPhone] = useState("");
@@ -36,18 +37,18 @@ export default function SubscriptionManagement({ language = "sw", darkMode = tru
   const load = useCallback(async () => {
     if (!supabase || !shopId) {
       setSubscription(null);
-      setNotice("Unganisha Supabase na uchague duka ili kuona usajili halisi.");
+      setNotice(tr("Unganisha Supabase na uchague duka ili kuona usajili halisi.", "Connect Supabase and select a business to view its subscription."));
       setLoading(false);
       return;
     }
     setLoading(true);
     const { data, error } = await supabase.rpc("get_shop_subscription", { p_shop_id: shopId });
     if (error) {
-      setNotice("Imeshindikana kusoma usajili: " + error.message + ". Hakikisha migration 0011 imetumika.");
+      setNotice(tr("Imeshindikana kusoma usajili: ", "Could not load subscription: ") + error.message + tr(". Hakikisha migration 0011 imetumika.", ". Make sure migration 0011 has been applied."));
       setSubscription(null);
     } else {
       setSubscription(data as Subscription);
-      setNotice("Hali ya usajili imesasishwa kutoka database.");
+      setNotice(tr("Hali ya usajili imesasishwa kutoka database.", "Subscription status updated from the database."));
     }
     setLoading(false);
   }, [shopId]);
@@ -55,16 +56,16 @@ export default function SubscriptionManagement({ language = "sw", darkMode = tru
   useEffect(() => { void load(); }, [load]);
 
   const submitPayment = async () => {
-    if (!supabase || !shopId) { setPaymentNotice("Unganisha Supabase na uchague duka kwanza."); return; }
-    if (reference.trim().length < 4) { setPaymentNotice("Weka transaction reference yenye angalau herufi/namba 4."); return; }
+    if (!supabase || !shopId) { setPaymentNotice(tr("Unganisha Supabase na uchague duka kwanza.", "Connect Supabase and select a business first.")); return; }
+    if (reference.trim().length < 4) { setPaymentNotice(tr("Weka transaction reference yenye angalau herufi/namba 4.", "Enter a transaction reference with at least 4 letters or numbers.")); return; }
     setSubmitting(true);
     setPaymentNotice("");
     const { data, error } = await supabase.rpc("submit_pro_payment", {
       p_shop_id: shopId, p_provider: provider,
       p_transaction_reference: reference.trim(), p_payer_phone: payerPhone.trim() || null,
     });
-    if (error) setPaymentNotice("Ombi halikutumwa: " + error.message + ". Hakikisha migration 0013 imetumika.");
-    else { setPaymentNotice("Ombi limepokelewa. Namba ya ombi: " + String(data) + ". PRO itawashwa baada ya msimamizi kuthibitisha muamala."); setReference(""); await load(); }
+    if (error) setPaymentNotice(tr("Ombi halikutumwa: ", "Request was not submitted: ") + error.message + tr(". Hakikisha migration 0013 imetumika.", ". Make sure migration 0013 has been applied."));
+    else { setPaymentNotice(tr("Ombi limepokelewa. Namba ya ombi: ", "Request received. Request number: ") + String(data) + tr(". PRO itawashwa baada ya msimamizi kuthibitisha muamala.", ". PRO will be activated after an administrator verifies the transaction.")); setReference(""); await load(); }
     setSubmitting(false);
   };
 
@@ -115,10 +116,10 @@ export default function SubscriptionManagement({ language = "sw", darkMode = tru
         <Pressable onPress={() => setProvider("mpesa")} style={[s.providerButton, !darkMode && { borderColor: "#CBD5E1" }, provider === "mpesa" && s.providerSelected]}><Text style={[s.providerText, !darkMode && { color: "#142D42" }]}>M-Pesa</Text></Pressable>
       </View>
       <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>Transaction ID / kumbukumbu ya muamala *</Text>
-      <TextInput value={reference} onChangeText={setReference} autoCapitalize="characters" placeholder="Mfano: ABC123XYZ" placeholderTextColor="#71869A" style={[s.field, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]} />
+      <TextInput value={reference} onChangeText={setReference} autoCapitalize="characters" placeholder=tr("Mfano: ABC123XYZ", "Example: ABC123XYZ") placeholderTextColor="#71869A" style={[s.field, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]} />
       <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>Namba ya simu iliyotuma (hiari)</Text>
       <TextInput value={payerPhone} onChangeText={setPayerPhone} keyboardType="phone-pad" placeholder="07XXXXXXXX" placeholderTextColor="#71869A" style={[s.field, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]} />
-      <Pressable disabled={submitting} onPress={() => void submitPayment()} style={[s.submitButton, submitting && { opacity: 0.6 }]}><Text style={[s.refreshText, !darkMode && { color: "#142D42" }]}>{submitting ? "Inatuma ombi..." : "Wasilisha kumbukumbu ya malipo"}</Text></Pressable>
+      <Pressable disabled={submitting} onPress={() => void submitPayment()} style={[s.submitButton, submitting && { opacity: 0.6 }]}><Text style={[s.refreshText, !darkMode && { color: "#142D42" }]}>{submitting ? tr("Inatuma ombi...", "Submitting request...") : tr("Wasilisha kumbukumbu ya malipo", "Submit Payment Reference")}</Text></Pressable>
       {!!paymentNotice && <Text style={[s.paymentNotice, !darkMode && { color: "#8A6512" }]}>{paymentNotice}</Text>}
     </View>
     <Pressable onPress={() => void load()} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.refreshText, !darkMode && { color: "#142D42" }]}>↻ Sasisha hali ya usajili</Text></Pressable>
