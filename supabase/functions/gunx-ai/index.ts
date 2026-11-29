@@ -129,10 +129,10 @@ Deno.serve(async (req: Request) => {
   }
 
   const saleIds = [...new Set([...sales.map((sale) => sale.id), ...refunds.map((refund) => refund.sale_id)])];
-  let itemRows: Array<{ id: string; quantity: number; unit_cost_snapshot: number | null; line_total: number }> = [];
+  let itemRows: Array<{ id: string; sale_id: string; quantity: number; unit_cost_snapshot: number | null; line_total: number }> = [];
   if (saleIds.length) {
     const { data, error } = await supabase.from("sale_items")
-      .select("id,quantity,unit_cost_snapshot,line_total").in("sale_id", saleIds).limit(20000);
+      .select("id,sale_id,quantity,unit_cost_snapshot,line_total").in("sale_id", saleIds).limit(20000);
     if (error) return json({ error: "Could not read permitted sale item summaries" }, 403);
     itemRows = data ?? [];
   }
@@ -141,7 +141,8 @@ Deno.serve(async (req: Request) => {
   const refundTotal = refunds.reduce((sum, refund) => sum + Number(refund.refund_total || 0), 0);
   const expenseTotal = expenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
   const itemById = new Map(itemRows.map((item) => [item.id, item]));
-  const soldGrossMargin = itemRows.reduce((sum, item) =>
+  const currentPeriodSaleIds = new Set(sales.map((sale) => sale.id));
+  const soldGrossMargin = itemRows.filter((item) => currentPeriodSaleIds.has(item.sale_id)).reduce((sum, item) =>
     sum + Number(item.line_total || 0) - Number(item.unit_cost_snapshot || 0) * Number(item.quantity || 0), 0);
   const returnedCost = refundItems.reduce((sum, refundItem) => {
     const original = itemById.get(refundItem.sale_item_id);
