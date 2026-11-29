@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, Share, StyleSheet, View } from "react-native";
+import { LocalizedText as Text, LocalizedTextInput as TextInput } from "./LocalizedText";
 import { countSales, formatTZS } from "../domain/money";
 import type { Sale, Expense } from "../domain/types";
 import type { RefundRecord } from "../domain/money";
