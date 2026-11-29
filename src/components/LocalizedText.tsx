@@ -117,8 +117,8 @@ const SW_EN: Array<[string, string]> = [
   ["Andika gharama ili ionekane kwenye makadirio ya faida.", "Record expenses so they appear in estimated profit."],
   ["Ongeza gharama", "Add Expense"], ["Sababu ya kurejesha", "Reason for return"],
   ["Hali ya mtandao", "Network status"], ["Risiti zilizorejeshwa kikamilifu", "Fully refunded receipts"],
-  ["PLATFORM DIRECTORY", "ORODHA YA MFUMO"], ["All Businesses", "Biashara Zote"],
-  ["PLATFORM OVERVIEW", "MUHTASARI WA MFUMO"], ["Inapakia orodha ya biashara...", "Loading business directory..."],
+  
+   ["Inapakia orodha ya biashara...", "Loading business directory..."],
   ["Hakuna biashara iliyopatikana", "No businesses found"],
   ["Biashara mpya zitaonekana hapa baada ya kusajiliwa.", "New businesses will appear here after registration."],
   ["BIASHARA ZILIZOPATIKANA", "BUSINESSES FOUND"], ["BIASHARA", "BUSINESSES"],
@@ -166,19 +166,19 @@ const SW_EN: Array<[string, string]> = [
   ["Usifute rekodi hizi kama fedha tayari zimepokelewa.", "Do not delete these records if payment has already been received."],
   ["Bei au stock ikibadilika", "If the price or inventory changes"],
   ["Mmiliki anapaswa kulinganisha risiti ya mteja na rekodi za server kabla ya kuchukua hatua.", "The owner should compare the customer's receipt with server records before taking action."],
-  ["Manual payment details supplied by the business owner.", "Maelezo ya malipo ya mkono yaliyotolewa na mmiliki wa biashara."],
-  ["Confirm the recipient and amount before sending.", "Thibitisha mpokeaji na kiasi kabla ya kutuma."],
-  ["Use this number for HaloPesa payments.", "Tumia namba hii kwa malipo ya HaloPesa."],
-  ["Use this number for M-Pesa payments.", "Tumia namba hii kwa malipo ya M-Pesa."],
-  ["IMPORTANT:", "MUHIMU:"], ["WELCOME BACK", "KARIBU TENA"],
-  ["Payment Instructions", "Maelekezo ya Malipo"], ["Offline Sync Review", "Ukaguzi wa Usawazishaji wa Offline"],
-  ["Returns & Refunds", "Marejesho na Marejesho ya Fedha"],
-  ["No PHOTO", "HAKUNA PICHA"], ["NO PHOTO", "HAKUNA PICHA"],
+  
+  
+  
+  
+   ["WELCOME BACK", "KARIBU TENA"],
+   
+  
+  
     
   ["Refresh business directory", "Sasisha orodha ya biashara"],
   ["Ukurasa huu unaonyesha rekodi halisi.", "This page displays live records."],
   ["Uptime haitabuniwa.", "Uptime will not be fabricated."],
-  ["Response:", "Majibu:"], ["Actor:", "Mtendaji:"], ["ID:", "Kitambulisho:"],
+  
   ["PRO hai", "Active PRO"],  
    
     
@@ -578,6 +578,17 @@ const EN_SW: Array<[string, string]> = [
   ["Member list (", "Orodha ya wanachama ("], ["Private documents (", "Nyaraka binafsi ("],
   ["All Products (", "Bidhaa Zote ("], ["My Cart (", "Kikapu Changu ("],
   ["Original debt:", "Deni la awali:"]
+
+  ["Manual payment details supplied by the business owner.", "Maelezo ya malipo ya mkono yaliyotolewa na mmiliki wa biashara."],
+  ["Confirm the recipient and amount before sending.", "Thibitisha mpokeaji na kiasi kabla ya kutuma."],
+  ["Use this number for HaloPesa payments.", "Tumia namba hii kwa malipo ya HaloPesa."],
+  ["Use this number for M-Pesa payments.", "Tumia namba hii kwa malipo ya M-Pesa."],
+  ["IMPORTANT:", "MUHIMU:"], ["Payment Instructions", "Maelekezo ya Malipo"],
+  ["Offline Sync Review", "Ukaguzi wa Usawazishaji wa Offline"],
+  ["Returns & Refunds", "Marejesho na Marejesho ya Fedha"],
+  ["NO PHOTO", "HAKUNA PICHA"], ["PLATFORM DIRECTORY", "ORODHA YA MFUMO"],
+  ["All Businesses", "Biashara Zote"], ["PLATFORM OVERVIEW", "MUHTASARI WA MFUMO"],
+  ["Response:", "Majibu:"], ["Actor:", "Mtendaji:"], ["ID:", "Kitambulisho:"]
 ];
 
 function translate(value: string, language: "sw" | "en") {
