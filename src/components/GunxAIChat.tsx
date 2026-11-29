@@ -116,7 +116,7 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
 }
 
 const s = StyleSheet.create({
-  launcher: { position: "absolute", right: 16, bottom: 18, zIndex: 20, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#0B1F4A", borderColor: "#D7B56D", borderWidth: 1.5, borderRadius: 24, paddingHorizontal: 17, paddingVertical: 12, elevation: 8 },
+  launcher: { position: Platform.OS === "web" ? ("fixed" as any) : "absolute", right: 16, bottom: 18, zIndex: 9999, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#0B1F4A", borderColor: "#D7B56D", borderWidth: 1.5, borderRadius: 24, paddingHorizontal: 17, paddingVertical: 12, elevation: 8 },
   launcherIcon: { color: "#D7B56D", fontSize: 19, fontWeight: "900" },
   launcherText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.4 },
   screen: { flex: 1, paddingTop: Platform.OS === "ios" ? 48 : 24 },
