@@ -1,7 +1,20 @@
 import React from "react";
 import { Text as NativeText, TextInput as NativeTextInput } from "react-native";
 import type { TextProps, TextInputProps } from "react-native";
-import { useShopContext } from "./AuthGate";
+let activeLanguage: "sw" | "en" = "sw";
+const languageListeners = new Set<() => void>();
+export function setGlobalLanguage(language: "sw" | "en") {
+  if (activeLanguage === language) return;
+  activeLanguage = language;
+  languageListeners.forEach(listener => listener());
+}
+export function useAppLanguage() {
+  return React.useSyncExternalStore(
+    listener => { languageListeners.add(listener); return () => languageListeners.delete(listener); },
+    () => activeLanguage,
+    () => activeLanguage
+  );
+}
 
 const SW_EN: Array<[string, string]> = [
   ["Karibu kwenye GUNX SMART BUSINESS", "Welcome to GUNX SMART BUSINESS"],
@@ -330,12 +343,12 @@ function translateChildren(children: React.ReactNode, language: "sw" | "en"): Re
 }
 
 export function LocalizedText(props: TextProps) {
-  const { language } = useShopContext();
+  const language = useAppLanguage();
   return <NativeText {...props}>{translateChildren(props.children, language)}</NativeText>;
 }
 
 export function LocalizedTextInput(props: TextInputProps) {
-  const { language } = useShopContext();
+  const language = useAppLanguage();
   const placeholder = typeof props.placeholder === "string" ? translate(props.placeholder, language) : props.placeholder;
   const accessibilityLabel = typeof props.accessibilityLabel === "string" ? translate(props.accessibilityLabel, language) : props.accessibilityLabel;
   return <NativeTextInput {...props} placeholder={placeholder} accessibilityLabel={accessibilityLabel} />;
