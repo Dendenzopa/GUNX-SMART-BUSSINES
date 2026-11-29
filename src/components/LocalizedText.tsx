@@ -667,7 +667,10 @@ const SW_EN: Array<[string, string]> = [
   ["Movements","Mienendo"],
   ["Users","Watumiaji"],
   ["settings","mipangilio"],
-  ["Dashboard access","Ufikiaji wa dashboard"]
+  ["Dashboard access","Ufikiaji wa dashboard"],
+  ["Cash (Taslimu)","Cash"],
+  ["M-Pesa / Simu","M-Pesa / Mobile money"],
+  ["Mkopo (Deni)","Credit (Debt)"]
 ];
 
 const EN_SW: Array<[string, string]> = [
@@ -1382,7 +1385,10 @@ const EN_SW: Array<[string, string]> = [
   ["Mienendo","Movements"],
   ["Watumiaji","Users"],
   ["mipangilio","settings"],
-  ["Ufikiaji wa dashboard","Dashboard access"]
+  ["Ufikiaji wa dashboard","Dashboard access"],
+  ["Cash","Cash (Taslimu)"],
+  ["M-Pesa / Mobile money","M-Pesa / Simu"],
+  ["Credit (Debt)","Mkopo (Deni)"]
 ];
 
 function translate(value: string, language: "sw" | "en") {
