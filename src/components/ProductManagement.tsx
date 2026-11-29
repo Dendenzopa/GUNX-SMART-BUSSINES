@@ -7,6 +7,7 @@ import type { Product } from "../domain/types";
 type Props = { shopId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en" };
 
 export default function ProductManagement({ shopId, onProductsChanged, darkMode = true, language = "sw" }: Props) {
+  const tr = (sw: string, en: string) => language === "sw" ? sw : en;
   const [items, setItems] = useState<Product[]>([]);
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
@@ -34,7 +35,7 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     setCanManage(isOwner || (!permissionResult.error && permissionResult.data === true));
     setCanViewCost(isOwner || (!costPermissionResult.error && costPermissionResult.data === true) || (!profitPermissionResult.error && profitPermissionResult.data === true));
     setBusy(false);
-    if (error) { setMessage("Bidhaa hazijapakiwa: " + error.message); return; }
+    if (error) { setMessage(tr("Bidhaa hazijapakiwa: ", "Products could not be loaded: ") + error.message); return; }
     setItems((data ?? []).map((p: any) => ({
       id: p.id, name: p.name, sku: p.sku ?? "", unit: p.unit,
       costPrice: Number(p.cost_price ?? 0), sellingPrice: Number(p.selling_price),
@@ -51,16 +52,16 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
   function startEdit(p: Product) {
     setEditing(p.id); setName(p.name); setSku(p.sku); setUnit(p.unit);
     setCost(String(p.costPrice)); setPrice(String(p.sellingPrice)); setReorder(String(p.reorderLevel));
-    setMessage("Unahariri " + p.name + ". Stock hubadilishwa kupitia Pokea stock.");
+    setMessage(tr("Unahariri ", "Editing ") + p.name + tr(". Stock hubadilishwa kupitia Pokea stock.", ". Stock is adjusted through Receive Stock."));
   }
 
   async function save() {
-    if (!supabase || !shopId) { setMessage("Ingia kwenye akaunti ya duka kwanza."); return; }
+    if (!supabase || !shopId) { setMessage(tr("Ingia kwenye akaunti ya duka kwanza.", "Sign in to the business account first.")); return; }
     const costValue = Number(cost), priceValue = Number(price), reorderValue = Number(reorder);
     if (name.trim().length < 2 || (canViewCost && (!Number.isFinite(costValue) || costValue < 0)) ||
         !Number.isFinite(priceValue) || priceValue < 0 ||
         !Number.isFinite(reorderValue) || reorderValue < 0 || !unit.trim()) {
-      setMessage("Jaza jina, unit, gharama, bei ya kuuza na kiwango cha tahadhari kwa usahihi."); return;
+      setMessage(tr("Jaza jina, unit, gharama, bei ya kuuza na kiwango cha tahadhari kwa usahihi.", "Enter a valid name, unit, cost, selling price, and reorder level.")); return;
     }
     setBusy(true); setMessage("");
     const payload: Record<string, unknown> = { name: name.trim(), sku: sku.trim() || null, unit: unit.trim(),
@@ -70,8 +71,8 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
       ? await supabase.from("products").update(payload).eq("id", editing).eq("shop_id", shopId)
       : await supabase.from("products").insert({ ...payload, shop_id: shopId, stock_quantity: 0 });
     setBusy(false);
-    if (result.error) { setMessage("Bidhaa haijahifadhiwa: " + result.error.message); return; }
-    setMessage(editing ? "Taarifa za bidhaa zimesasishwa." : "Bidhaa mpya imeongezwa. Stock inaanza sifuri.");
+    if (result.error) { setMessage(tr("Bidhaa haijahifadhiwa: ", "Product was not saved: ") + result.error.message); return; }
+    setMessage(editing ? tr("Taarifa za bidhaa zimesasishwa.", "Product details updated.") : tr("Bidhaa mpya imeongezwa. Stock inaanza sifuri.", "New product added. Stock starts at zero."));
     reset(); await load(); onProductsChanged();
   }
 
@@ -80,8 +81,8 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     setBusy(true);
     const { error } = await supabase.from("products").update({ active: false }).eq("id", p.id).eq("shop_id", shopId);
     setBusy(false);
-    if (error) { setMessage("Bidhaa haijaondolewa: " + error.message); return; }
-    setMessage(p.name + " imefichwa kwenye mauzo. Historia yake imehifadhiwa.");
+    if (error) { setMessage(tr("Bidhaa haijaondolewa: ", "Product could not be archived: ") + error.message); return; }
+    setMessage(p.name + tr(" imefichwa kwenye mauzo. Historia yake imehifadhiwa.", " was hidden from sales. Its history has been retained."));
     await load(); onProductsChanged();
   }
 
@@ -90,8 +91,8 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     setBusy(true);
     const { error } = await supabase.from("products").update({ active: true }).eq("id", p.id).eq("shop_id", shopId);
     setBusy(false);
-    if (error) { setMessage("Bidhaa haijarejeshwa: " + error.message); return; }
-    setMessage(p.name + " imerejeshwa kwenye bidhaa zinazouzwa.");
+    if (error) { setMessage(tr("Bidhaa haijarejeshwa: ", "Product could not be restored: ") + error.message); return; }
+    setMessage(p.name + tr(" imerejeshwa kwenye bidhaa zinazouzwa.", " was restored to active products."));
     await load(); onProductsChanged();
   }
 
@@ -99,14 +100,14 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Usimamizi wa bidhaa</Text>
     <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Ongeza bidhaa, hariri bei na taarifa, au ifiche bidhaa isiyouzwa. Stock inaongezwa kupitia sehemu ya Pokea stock.</Text>
     {canManage ? <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
-      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{editing ? "Hariri bidhaa" : "Ongeza bidhaa mpya"}</Text>
-      <TextInput value={name} onChangeText={setName} placeholder="Jina la bidhaa" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
+      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{editing ? tr("Hariri bidhaa", "Edit Product") : tr("Ongeza bidhaa mpya", "Add New Product")}</Text>
+      <TextInput value={name} onChangeText={setName} placeholder=tr("Jina la bidhaa", "Product name") placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
       <TextInput value={sku} onChangeText={setSku} placeholder="SKU / Barcode (hiari)" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
       <TextInput value={unit} onChangeText={setUnit} placeholder="Unit (mf. piece, kg, lita)" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
-      {canViewCost && <TextInput value={cost} onChangeText={setCost} placeholder="Bei ya kununua (TZS)" keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>}
-      <TextInput value={price} onChangeText={setPrice} placeholder="Bei ya kuuza (TZS)" keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
-      <TextInput value={reorder} onChangeText={setReorder} placeholder="Tahadhari ya stock" keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
-      <Pressable disabled={busy} onPress={save} style={s.button}><Text style={s.buttonText}>{busy ? "Inahifadhi..." : editing ? "Hifadhi mabadiliko" : "Ongeza bidhaa"}</Text></Pressable>
+      {canViewCost && <TextInput value={cost} onChangeText={setCost} placeholder=tr("Bei ya kununua (TZS)", "Purchase price (TZS)") keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>}
+      <TextInput value={price} onChangeText={setPrice} placeholder=tr("Bei ya kuuza (TZS)", "Selling price (TZS)") keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
+      <TextInput value={reorder} onChangeText={setReorder} placeholder=tr("Tahadhari ya stock", "Stock alert level") keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
+      <Pressable disabled={busy} onPress={save} style={s.button}><Text style={s.buttonText}>{busy ? tr("Inahifadhi...", "Saving...") : editing ? tr("Hifadhi mabadiliko", "Save Changes") : tr("Ongeza bidhaa", "Add Product")}</Text></Pressable>
       {editing && <Pressable onPress={reset} style={s.secondary}><Text style={s.buttonText}>Ghairi uhariri</Text></Pressable>}
       {!!message && <Text style={s.message}>{message}</Text>}
     </View> : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Kubadilisha katalogi, kuficha au kurejesha bidhaa kunaruhusiwa kwa Owner na Manager pekee. Stockkeeper anaweza kupokea stock kupitia sehemu ya Pokea stock.</Text>}
@@ -115,8 +116,8 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     {busy && <ActivityIndicator color="#43C99A"/>}
     {items.map(p => <View key={p.id} style={[s.item, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <View style={{flex:1}}>
-        <Text style={[s.name, !darkMode && { color: "#142D42" }]}>{p.name} {!p.active ? "(Imefichwa)" : ""}</Text>
-        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{p.sku || "Hakuna SKU"} · {p.unit} · Stock {p.stockQuantity}</Text>
+        <Text style={[s.name, !darkMode && { color: "#142D42" }]}>{p.name} {!p.active ? tr("(Imefichwa)", "(Hidden)") : ""}</Text>
+        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{p.sku || tr("Hakuna SKU", "No SKU")} · {p.unit} · Stock {p.stockQuantity}</Text>
         <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>{canViewCost ? `Gharama ${formatTZS(p.costPrice)} · ` : ""}Bei {formatTZS(p.sellingPrice)}</Text>
       </View>
       {canManage && <View style={s.actions}>
