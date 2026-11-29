@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as ImagePicker from "expo-image-picker";
 import type { Product, Sale, Expense, DebtEntry } from "../domain/types";
 import type { PendingSale } from "../services/offlineSales";
 import { supabase } from "../lib/supabase";
@@ -10,7 +8,6 @@ import { formatTZS } from "../domain/money";
 
 type Props = {
   darkMode: boolean;
-  onToggleTheme: () => void;
   shopId: string | null;
   sales: Sale[];
   products: Product[];
@@ -21,7 +18,7 @@ type Props = {
   pendingSales: PendingSale[];
   notice: string;
   online: boolean | null;
-  onNavigate: (screen: "POS" | "Stock" | "Staff" | "Reports" | "Debts" | "Expenses" | "Subscription") => void;
+  onNavigate: (screen: "POS" | "Stock" | "Staff" | "Reports" | "Debts" | "Expenses" | "Subscription" | "Settings") => void;
 };
 type HeroMediaType = "owner_photo" | "business_logo";
 type ChartSale = { id: string; createdAt: string; total: number; status: string };
@@ -62,7 +59,7 @@ function smoothLinePoints(points: Array<{ x: number; y: number }>) {
   return result;
 }
 
-export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId, sales, products, expenses, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
+export default function OwnerBusinessDashboard({ darkMode, shopId, sales, products, expenses, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
   const [businessName, setBusinessName] = useState("Biashara Yangu");
   const [ownerName, setOwnerName] = useState("Mmiliki wa Biashara");
   const [ownerEmail, setOwnerEmail] = useState("");
@@ -73,10 +70,7 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
   const [heroMediaType, setHeroMediaType] = useState<HeroMediaType | null>(null);
   const [heroMediaUrl, setHeroMediaUrl] = useState<string | null>(null);
   const [chartLiveSales, setChartLiveSales] = useState<ChartSale[]>([]);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [mediaBusy, setMediaBusy] = useState(false);
-  const mediaKey = "@gunx-owner-hero-media:" + (shopId ?? "local");
 
   useEffect(() => {
     let active = true;
@@ -93,10 +87,6 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
         if (session?.user) applyProfile(session.user);
         else if (active) { setOwnerName("Mmiliki wa Biashara"); setOwnerEmail(""); setGooglePhoto(null); }
       });
-      void AsyncStorage.getItem(mediaKey).then(raw => {
-        if (!active || !raw) return;
-        try { const saved = JSON.parse(raw); if (saved?.uri && (saved.type === "owner_photo" || saved.type === "business_logo")) { setHeroMediaUrl(saved.uri); setHeroMediaType(saved.type); } } catch {}
-      }).catch(() => {});
       if (shopId) {
         supabase.from("shops").select("name,hero_media_type,hero_media_url").eq("id", shopId).maybeSingle().then(({ data }) => {
           if (!active || !data) return;
@@ -111,7 +101,7 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
       return () => { active = false; authListener.subscription.unsubscribe(); };
     }
     return () => { active = false; };
-  }, [shopId, mediaKey]);
+  }, [shopId]);
 
   useEffect(() => {
     if (!supabase || !shopId) return;
@@ -223,64 +213,23 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
 
   const smoothCoords = smoothLinePoints(chartCoords);
 
-  const pickHeroMedia = async (type: HeroMediaType) => {
-    setMenuOpen(false);
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.85 });
-    if (result.canceled || !result.assets?.[0]) return;
-    const asset = result.assets[0];
-    setMediaBusy(true);
-    try {
-      let publicUrl = asset.uri;
-      if (supabase && shopId) {
-        const response = await fetch(asset.uri);
-        const blob = await response.blob();
-        const extension = (asset.mimeType?.split("/")[1] ?? "jpg").replace("jpeg", "jpg");
-        const { data: userResult, error: userError } = await supabase.auth.getUser();
-        if (userError || !userResult.user) throw new Error("Akaunti haijathibitishwa. Ingia tena kisha ujaribu.");
-        const path = shopId + "/" + userResult.user.id + "/branding/" + type + "-" + Date.now() + "." + extension;
-        const { error: uploadError } = await supabase.storage.from("business-assets").upload(path, blob, { contentType: asset.mimeType ?? "image/jpeg", cacheControl: "3600", upsert: false });
-        if (uploadError) throw uploadError;
-        publicUrl = supabase.storage.from("business-assets").getPublicUrl(path).data.publicUrl;
-        const { error: updateError } = await supabase.from("shops").update({ hero_media_type: type, hero_media_url: publicUrl }).eq("id", shopId);
-        if (updateError) throw updateError;
-      } else {
-        await AsyncStorage.setItem(mediaKey, JSON.stringify({ type, uri: publicUrl }));
-      }
-      setHeroMediaType(type);
-      setHeroMediaUrl(publicUrl);
-    } catch (error) {
-      console.warn("Unable to save business hero media", error);
-    } finally { setMediaBusy(false); }
-  };
-  const clearHeroMedia = async () => {
-    if (supabase && shopId) {
-      const { error } = await supabase.from("shops").update({ hero_media_type: null, hero_media_url: null }).eq("id", shopId);
-      if (error) return;
-    } else {
-      try { await AsyncStorage.removeItem(mediaKey); } catch {}
-    }
-    setHeroMediaType(null); setHeroMediaUrl(null); setMenuOpen(false);
-  };
-
   return <View style={[s.container,darkMode&&{backgroundColor:"#081522"}]}>
     <View style={[s.hero,darkMode&&{backgroundColor:"#081522"}]}>
       <View style={s.topBar}>
-        <Pressable accessibilityLabel="Fungua menyu ya mmiliki" onPress={() => setMenuOpen(true)} style={s.headerIcon}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Fungua mipangilio" onPress={() => onNavigate("Settings")} style={s.headerIcon}>
           <Text style={s.headerIconText}>☰</Text>
         </Pressable>
         <View style={s.topBarRight}>
-          <Pressable accessibilityRole="button" accessibilityLabel={darkMode?"Washa Light Mode":"Washa Dark Mode"} onPress={onToggleTheme} style={[s.headerIcon,darkMode&&{backgroundColor:"#173D36",borderColor:"#43C99A"}]}><Text style={[s.headerIconText,darkMode&&{color:"#75E0B8"}]}>{darkMode?"☀":"☾"}</Text></Pressable>
+          
           <Pressable accessibilityLabel="Arifa za biashara" onPress={() => setNotificationsOpen(true)} style={s.headerIcon}>
             <Text style={s.headerIconText}>♧</Text>{(lowStock.length > 0 || pendingSales.length > 0) && <View style={s.notificationDot} />}
           </Pressable>
         </View>
       </View>
       <View style={s.heroIdentity}>
-        <Pressable accessibilityLabel="Badili nembo ya biashara" onPress={() => void pickHeroMedia("business_logo")} style={s.singleLogoWrap}>
+        <View style={s.singleLogoWrap}>
           {heroMediaUrl && (heroMediaType === "business_logo" || heroMediaType === "owner_photo") ? <Image source={{ uri: heroMediaUrl }} resizeMode="contain" style={s.singleLogo} /> : <View style={s.logoEmpty}><Text style={s.logoCamera}>▣</Text><Text style={s.logoAdd}>ADD YOUR LOGO</Text><Text style={s.logoHint}>Bonyeza hapa kuweka nembo au picha ya biashara</Text></View> }
-        </Pressable>
+        </View>
         <Text numberOfLines={1} style={[s.businessName,darkMode&&{color:"#F4F7FA"}]}>{businessName}</Text>
         <View style={s.verifiedPill}><Text style={s.verifiedCheck}>✓</Text><Text style={s.verifiedText}>Biashara Yako</Text></View>
         <Text style={s.onlineText}>{online === false ? "● OFFLINE" : online === true ? "● ONLINE" : "● INAANGALIA MUUNGANISHO"}</Text>
@@ -409,19 +358,6 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
       {!!notice && <Text style={s.notice}>{notice}</Text>}
     </View>
 
-    <Modal visible={menuOpen} transparent animationType="slide" onRequestClose={() => setMenuOpen(false)}>
-      <Pressable style={s.modalBackdrop} onPress={() => setMenuOpen(false)}>
-        <Pressable style={[s.drawer,darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}]} onPress={() => {}}>
-          <View style={s.drawerHandle} /><View style={s.drawerHeader}><Text style={[s.drawerTitle,darkMode&&{color:"#F4F7FA"}]}>Menyu ya Mmiliki</Text><Pressable onPress={() => setMenuOpen(false)}><Text style={s.closeText}>✕</Text></Pressable></View>
-          <Text style={[s.drawerBusiness,darkMode&&{color:"#F4F7FA"}]}>{businessName}</Text><Text style={[s.drawerSection,darkMode&&{color:"#F4F7FA"}]}>NEMBO YA BIASHARA</Text>
-          
-          <Pressable style={s.drawerRow} disabled={mediaBusy} onPress={() => void pickHeroMedia("business_logo")}><Text style={[s.drawerRowText,darkMode&&{color:"#F4F7FA"}]}>Weka logo ya biashara</Text><Text style={s.drawerChevron}>›</Text></Pressable>
-          <Pressable style={s.drawerRow} disabled={mediaBusy} onPress={() => void pickHeroMedia("owner_photo")}><Text style={[s.drawerRowText,darkMode&&{color:"#F4F7FA"}]}>Weka picha ya mmiliki</Text><Text style={s.drawerChevron}>›</Text></Pressable>
-          {!!heroMediaUrl && <Pressable style={s.drawerRow} onPress={() => void clearHeroMedia()}><Text style={[s.drawerRowText,darkMode&&{color:"#F4F7FA"}]}>Ondoa logo/picha</Text><Text style={s.drawerChevron}>›</Text></Pressable>}
-          <Text style={s.drawerFoot}>{mediaBusy ? "Inahifadhi picha..." : "Picha huhifadhiwa kwenye mipangilio ya biashara."}</Text>
-        </Pressable>
-      </Pressable>
-    </Modal>
     <Modal visible={notificationsOpen} transparent animationType="fade" onRequestClose={() => setNotificationsOpen(false)}>
       <Pressable style={s.modalBackdrop} onPress={() => setNotificationsOpen(false)}>
         <Pressable style={[s.notificationPanel,darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}]} onPress={() => {}}>
