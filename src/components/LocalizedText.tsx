@@ -299,7 +299,7 @@ const SW_EN: Array<[string, string]> = [
   ["Mauzo yaliyohifadhiwa kwenye simu lakini bado hayajathibitishwa na server. Usifute rekodi hizi kama fedha tayari zimepokelewa.", "Sales saved on this device but not yet confirmed by the server. Do not delete these records if payment has already been received."],
   ["Bei au stock ikibadilika, app haibadilishi bei kimyakimya wala haifuti mauzo.", "If the price or inventory changes, the app will not silently change prices or delete sales."],
   ["Aina:", "Type:"], ["GUNX SMART BUSINESS · GLOBAL CONTROL", "GUNX SMART BUSINESS · GLOBAL CONTROL"],
-  ["Dashboards Zote", "All Dashboards"], ["PREVIEW", "PREVIEW"],
+  ["Dashboards Zote", "All Dashboards"], 
   ["GUNX SMART BUSINESS • Katalogi & Stoo", "GUNX SMART BUSINESS • Catalog & Inventory"],
   ["Stock in huhifadhiwa kupitia RPC salama ya biashara hii.", "Incoming stock is recorded through this business's secure RPC."],
   ["Hifadhi ni ya faragha", "Storage is private"], ["Mkataba wa ajira", "Employment contract"],
@@ -387,7 +387,7 @@ const SW_EN: Array<[string, string]> = [
   ["Kitambulisho", "Identity document"], ["Picha ya mfanyakazi", "Employee photo"],
   ["Barua ya serikali ya mtaa", "Local government letter"],
   ["Nyaraka za mdhamini", "Guarantor documents"], ["Mkataba wa ajira", "Employment contract"],
-  ["AU", "OR"], ["PREVIEW", "Preview"],
+  ["AU", "OR"], 
 
   ["Mauzo ya offline yamesawazishwa:", "Offline sales synced:"],
   ["Bei imebadilika. Mauzo yamesimamishwa kwa ukaguzi wa mmiliki; hakuna bei mpya iliyokubaliwa.", "Price changed. Sales have been paused for owner review; no new price was accepted."],
