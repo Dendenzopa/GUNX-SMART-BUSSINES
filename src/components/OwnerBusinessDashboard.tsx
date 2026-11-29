@@ -21,7 +21,7 @@ type Props = {
   pendingSales: PendingSale[];
   notice: string;
   online: boolean | null;
-  onNavigate: (screen: "POS" | "Stock" | "Staff" | "Reports" | "Debts" | "Expenses" | "Subscription") => void;
+  onNavigate: (screen: "POS" | "Stock" | "Staff" | "Reports" | "Debts" | "Expenses" | "Subscription" | "Account") => void;
 };
 type HeroMediaType = "owner_photo" | "business_logo";
 
@@ -351,12 +351,6 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
         {lowStock.slice(0, 3).map(item => <Text key={item.id} style={s.alertText}>{item.name} — {item.stockQuantity} {item.unit}</Text>)}
         <Pressable onPress={() => onNavigate("Stock")}><Text style={s.alertLink}>Fungua Stock →</Text></Pressable>
       </View>}
-      <View style={s.bottomNav}>
-        <Pressable onPress={() => onNavigate("POS")} style={[s.bottomNavItem, { backgroundColor: "#155EEF" }]}><Text style={s.bottomNavIcon}>🛒</Text><Text style={s.bottomNavLabel}>Mauzo (POS)</Text></Pressable>
-        <Pressable onPress={() => onNavigate("Stock")} style={[s.bottomNavItem, { backgroundColor: "#15803D" }]}><Text style={s.bottomNavIcon}>📦</Text><Text style={s.bottomNavLabel}>Stock</Text></Pressable>
-        <Pressable onPress={() => onNavigate("Staff")} style={[s.bottomNavItem, { backgroundColor: "#7C3AED" }]}><Text style={s.bottomNavIcon}>👥</Text><Text style={s.bottomNavLabel}>Wafanyakazi</Text></Pressable>
-        <Pressable onPress={() => onNavigate("Reports")} style={[s.bottomNavItem, { backgroundColor: "#D69E0B" }]}><Text style={s.bottomNavIcon}>📄</Text><Text style={s.bottomNavLabel}>Ripoti</Text></Pressable>
-      </View>
       <View style={[s.footer,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}><View style={s.footerCopy}><Text style={[s.footerName,darkMode&&{color:"#F4F7FA"}]}>{businessName}</Text><Text style={s.footerTag}>Smart Business Better Future</Text><Text style={s.footerPrivacy}>Your Business, Your Data, Your Privacy.</Text></View><Text style={s.footerValue}>{formatTZS(stockValue)}</Text></View>
       <View style={[s.goalCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
         <View style={s.goalHeading}><Text style={s.goalIcon}>◎</Text><Text style={[s.goalTitle,darkMode&&{color:"#F4F7FA"}]}>Malengo ya Biashara</Text></View>
@@ -387,6 +381,11 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
           <Pressable style={s.drawerRow} disabled={mediaBusy} onPress={() => void pickHeroMedia("business_logo")}><Text style={[s.drawerRowText,darkMode&&{color:"#F4F7FA"}]}>Weka logo ya biashara</Text><Text style={s.drawerChevron}>›</Text></Pressable>
           <Pressable style={s.drawerRow} disabled={mediaBusy} onPress={() => void pickHeroMedia("owner_photo")}><Text style={[s.drawerRowText,darkMode&&{color:"#F4F7FA"}]}>Weka picha ya mmiliki</Text><Text style={s.drawerChevron}>›</Text></Pressable>
           {!!heroMediaUrl && <Pressable style={s.drawerRow} onPress={() => void clearHeroMedia()}><Text style={[s.drawerRowText,darkMode&&{color:"#F4F7FA"}]}>Ondoa logo/picha</Text><Text style={s.drawerChevron}>›</Text></Pressable>}
+          <Text style={[s.drawerSection,darkMode&&{color:"#F4F7FA"}]}>AKAUNTI NA MIPANGILIO</Text>
+          <Pressable style={s.drawerRow} onPress={() => { setMenuOpen(false); onNavigate("Account"); }}>
+            <Text style={[s.drawerRowText,darkMode&&{color:"#F4F7FA"}]}>Mipangilio na Usalama</Text>
+            <Text style={s.drawerChevron}>›</Text>
+          </Pressable>
           <Text style={s.drawerFoot}>{mediaBusy ? "Inahifadhi picha..." : "Picha huhifadhiwa kwenye mipangilio ya biashara."}</Text>
         </Pressable>
       </Pressable>
