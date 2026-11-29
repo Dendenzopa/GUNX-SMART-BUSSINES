@@ -515,15 +515,14 @@ const EN_SW: Array<[string, string]> = [
   ["% versus yesterday", "% dhidi ya jana"], ["All Dashboards", "Dashboards Zote"],
   ["‹ Back to Super Admin", "‹ Rudi Super Admin"], ["Appearance", "Muonekano"],
   ["WELCOME", "KARIBU"], ["Welcome ", "Karibu "],
-  ["Thank you for choosing GUNX SMART BUSINESS", "Ahsante kwa kuchagua GUNX SMART BUSINESS"]
-];
-
+  ["Thank you for choosing GUNX SMART BUSINESS", "Ahsante kwa kuchagua GUNX SMART BUSINESS"],
   ["Stock", "Stoo"], ["Subscriptions", "Usajili"], ["PENDING", "INASUBIRI"],
   ["VERIFIED", "IMETHIBITISHWA"], ["REJECTED", "IMEKATALIWA"],
   ["ONLINE", "MTANDAONI"], ["OFFLINE", "BILA MTANDAO"], ["LOADING", "INAPAKIA"],
   ["CASHIER", "MHASIBU WA MAUZO"], ["MANAGER", "MENEJA"], ["STOCKKEEPER", "MSIMAMIZI WA STOO"],
   ["BUSINESS OWNER", "MMILIKI WA BIASHARA"], ["PLAN", "MPANGO"], ["SUBSCRIPTION", "USAJILI"],
-  ["MEMBERS", "WANACHAMA"],
+  ["MEMBERS", "WANACHAMA"]
+];
 
 function translate(value: string, language: "sw" | "en") {
   const pairs = language === "en" ? SW_EN : EN_SW;
