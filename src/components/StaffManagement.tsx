@@ -30,7 +30,6 @@ const roles: { id: Role; label: string; labelEn: string; detail: string; detailE
 export default function StaffManagement({ language = "sw", darkMode = true }: { language?: "sw" | "en"; darkMode?: boolean }) {
   const tr = (sw: string, en: string) => language === "sw" ? sw : en;
   const { shopId } = useShopContext();
-  const tr = (sw: string, en: string) => language === "sw" ? sw : en;
   const [members, setMembers] = useState<Member[]>([]);
   const [phone, setPhone] = useState("");
   const [inviteLink, setInviteLink] = useState("");
