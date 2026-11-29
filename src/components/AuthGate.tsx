@@ -318,6 +318,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }, [session?.user.id, inviteToken]);
 
   async function signOut() {
+    languageTouched.current = false;
     if (!supabase) return;
     setBusy(true);
     const { error } = await supabase.auth.signOut();
