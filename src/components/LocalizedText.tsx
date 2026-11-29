@@ -164,18 +164,18 @@ const SW_EN: Array<[string, string]> = [
   ["Imeshindikana kutoa ripoti", "Failed to generate report"],
   ["Mauzo yaliyohifadhiwa kwenye simu lakini bado hayajathibitishwa na server.", "Sales saved on this device but not yet confirmed by the server."],
   ["Usifute rekodi hizi kama fedha tayari zimepokelewa.", "Do not delete these records if payment has already been received."],
-  ["Bei au stock ikibadilika", "If the price or inventory changes"],
+  
   ["Mmiliki anapaswa kulinganisha risiti ya mteja na rekodi za server kabla ya kuchukua hatua.", "The owner should compare the customer's receipt with server records before taking action."],
   
   
   
   
-   ["WELCOME BACK", "KARIBU TENA"],
+   
    
   
   
     
-  ["Refresh business directory", "Sasisha orodha ya biashara"],
+  
   ["Ukurasa huu unaonyesha rekodi halisi.", "This page displays live records."],
   ["Uptime haitabuniwa.", "Uptime will not be fabricated."],
   
@@ -215,7 +215,7 @@ const SW_EN: Array<[string, string]> = [
   ["Hakuna muunganisho wa intaneti kwa sasa", "There is currently no internet connection"],
   ["Biashara yako iko tayari — hakuna tahadhari mpya", "Your business is ready — no new alerts"],
   ["Fungua Stock", "Open Inventory"], ["Smart Business Better Future", "Smart Business Better Future"],
-  ["Your Business, Your Data, Your Privacy.", "Biashara Yako, Data Zako, Faragha Yako."],
+  
   ["Anza Sasa", "Get Started"], ["Nyaraka binafsi", "Private documents"],
   ["Jaza taarifa sahihi za ajira. Kitambulisho kimoja kinatosha: NIDA au kadi ya mpiga kura.", "Enter accurate employment details. One ID is sufficient: NIDA or voter card."],
   ["Pakia picha zilizo wazi. Hifadhi ni ya faragha; Boss na Manager aliyepewa ruhusa maalumu pekee ndio wanaoweza kuona nyaraka zako.", "Upload clear photos. Storage is private; only the Boss and an authorized Manager can view your documents."],
@@ -313,8 +313,8 @@ const SW_EN: Array<[string, string]> = [
   ["Kwa sasa ukurasa huu ni wa kutazama na kutafuta. Kusimamisha au kufuta biashara kutahitaji status workflow, audit log na uthibitisho wa ziada wa kiusalama.", "This page is currently read-only and supports search. Suspending or deleting a business requires a status workflow, audit log and additional security confirmation."],
   ["Ukurasa huu unaonyesha rekodi halisi. Vitufe vya ku-verify/reject vitafunguliwa baada ya kuweka uthibitisho wa server-side na audit trail kwa kila hatua.", "This page displays live records. Verify/reject actions will be enabled after server-side verification and an audit trail are implemented for every action."],
   ["Meneja ••••. Chagua kazi anazoweza kufanya. Ruhusa ambazo hazijachaguliwa zitabaki zimefungwa.", "Manager ••••. Choose the tasks they can perform. Unselected permissions remain disabled."],
-  ["IMPORTANT: These are manual payment instructions only. App payment verification, automatic Pro activation and provider API callbacks are not connected yet. Never mark a payment as successful based only on a screenshot or customer message.", "MUHIMU: Haya ni maelekezo ya malipo ya mkono tu. Uthibitishaji wa malipo ndani ya app, uanzishaji wa Pro kiotomatiki na callbacks za mtoa huduma bado hazijaunganishwa. Usitie alama ya malipo kuwa yamefanikiwa kwa kutegemea picha ya skrini au ujumbe wa mteja pekee."],
-  ["Manual payment details supplied by the business owner. Confirm the recipient and amount before sending.", "Maelezo ya malipo ya mkono yaliyotolewa na mmiliki wa biashara. Thibitisha mpokeaji na kiasi kabla ya kutuma."],
+  
+  
   ["HaloPesa:", "HaloPesa:"], ["M-Pesa:", "M-Pesa:"],
   ["Haijasomwa — gusa kuweka imesomwa", "Unread — tap to mark as read"],
   ["Imesomwa", "Read"], ["Meneja", "Manager"], ["Bila mtandao", "Offline"],
@@ -335,7 +335,7 @@ const SW_EN: Array<[string, string]> = [
   ["Ruhusu GUNX kufikia picha zako ili ubadilishe picha ya wasifu.", "Allow GUNX to access your photos to change your profile picture."],
   ["Imeshindikana kufungua Gallery.", "Failed to open Gallery."],
   ["Akaunti au biashara haijaunganishwa.", "Account or business is not connected."],
-  ["Taarifa zako zimepakiwa.", "Your information has loaded."],
+  
   ["Hifadhi kwanza wasifu wako kabla ya kupakia nyaraka.", "Save your profile before uploading documents."],
   ["Ruhusu GUNX kufikia picha kwenye simu ili kuchagua nyaraka.", "Allow GUNX to access photos on your phone to choose documents."],
   ["Faili limezidi kiwango cha 10MB.", "The file exceeds the 10MB limit."],
@@ -707,7 +707,13 @@ const EN_SW: Array<[string, string]> = [
   ["Offline sales synced:", "Mauzo ya offline yamesawazishwa:"],
   ["These sales require owner review;", "Mauzo haya yanahitaji ukaguzi wa mmiliki;"],
   ["Server inventory is insufficient.", "Stock ya server haitoshi."],
-  ["No store is selected.", "Hakuna duka lililochaguliwa."]
+  ["No store is selected.", "Hakuna duka lililochaguliwa."],
+
+  ["WELCOME BACK", "KARIBU TENA"],
+  ["Refresh business directory", "Sasisha orodha ya biashara"],
+  ["Your Business, Your Data, Your Privacy.", "Biashara Yako, Data Zako, Faragha Yako."],
+  ["IMPORTANT: These are manual payment instructions only. App payment verification, automatic Pro activation and provider API callbacks are not connected yet. Never mark a payment as successful based only on a screenshot or customer message.", "MUHIMU: Haya ni maelekezo ya malipo ya mkono tu. Uthibitishaji wa malipo ndani ya app, uanzishaji wa Pro kiotomatiki na callbacks za mtoa huduma bado hazijaunganishwa. Usitie alama ya malipo kuwa yamefanikiwa kwa kutegemea picha ya skrini au ujumbe wa mteja pekee."],
+  ["Manual payment details supplied by the business owner. Confirm the recipient and amount before sending.", "Maelezo ya malipo ya mkono yaliyotolewa na mmiliki wa biashara. Thibitisha mpokeaji na kiasi kabla ya kutuma."]
 ];
 
 function translate(value: string, language: "sw" | "en") {
