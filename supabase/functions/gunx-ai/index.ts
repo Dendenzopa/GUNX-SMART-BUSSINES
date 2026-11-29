@@ -88,12 +88,13 @@ Deno.serve(async (req: Request) => {
   const now = new Date();
   const todayLocal = localParts(now, timeZone);
   const startLocalDate = new Date(Date.UTC(todayLocal.year, todayLocal.month - 1, todayLocal.day));
-  if (period === "7d") startLocalDate.setUTCDate(startLocalDate.getUTCDate() - 7);
-  if (period === "30d") startLocalDate.setUTCDate(startLocalDate.getUTCDate() - 30);
+  if (period === "7d") startLocalDate.setUTCDate(startLocalDate.getUTCDate() - 6);
+  if (period === "30d") startLocalDate.setUTCDate(startLocalDate.getUTCDate() - 29);
   const sinceDate = `${startLocalDate.getUTCFullYear()}-${String(startLocalDate.getUTCMonth() + 1).padStart(2, "0")}-${String(startLocalDate.getUTCDate()).padStart(2, "0")}`;
-  const since = period === "today"
-    ? localWallTimeToUtc(todayLocal.year, todayLocal.month, todayLocal.day, timeZone).toISOString()
-    : new Date(now.getTime() - (period === "7d" ? 7 : 30) * 24 * 60 * 60 * 1000).toISOString();
+  const since = localWallTimeToUtc(
+    startLocalDate.getUTCFullYear(), startLocalDate.getUTCMonth() + 1,
+    startLocalDate.getUTCDate(), timeZone,
+  ).toISOString();
 
   // All queries use the authenticated user's JWT and remain subject to RLS.
   // No customer names, phone numbers, or free-text notes are selected.
