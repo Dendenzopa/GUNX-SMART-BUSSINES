@@ -83,12 +83,12 @@ export default function SubscriptionManagement({ language = "sw", darkMode = tru
         <Text style={s.eyebrow}>{tr("MPANGO WA SASA", "CURRENT PLAN")}</Text>
         <Text style={[s.plan, !darkMode && { color: "#142D42" }]}>{subscription.plan_code.toUpperCase()}</Text>
         <Text style={[s.status, !darkMode && { color: "#087A5A" }]}>{statusText[subscription.status]}</Text>
-        {expiry && <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Tarehe ya mwisho ya usajili: {expiry}</Text>}
+        {expiry && <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Tarehe ya mwisho ya usajili: ", "Subscription expires: ")}{expiry}</Text>}
       </View>
       <View style={[s.card, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
         <Text style={[s.plan, !darkMode && { color: "#142D42" }]}>FREE</Text>
         <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>TZS 0</Text>
-        <Text style={[s.item, !darkMode && { color: "#334155" }]}>• Bidhaa hadi {subscription.plan_code === "free" ? subscription.product_limit ?? 50 : 50}</Text>
+        <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Bidhaa hadi ", "• Up to ")}{subscription.plan_code === "free" ? subscription.product_limit ?? 50 : 50}</Text>
         <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Mauzo 100 kwa mwezi", "• 100 sales per month")}</Text>
         <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Wateja wa deni hadi 10", "• Up to 10 debt customers")}</Text>
         <Text style={[s.item, !darkMode && { color: "#334155" }]}>{tr("• Ripoti za msingi", "• Basic reports")}</Text>
@@ -123,7 +123,7 @@ export default function SubscriptionManagement({ language = "sw", darkMode = tru
       <Pressable disabled={submitting} onPress={() => void submitPayment()} style={[s.submitButton, submitting && { opacity: 0.6 }]}><Text style={[s.refreshText, !darkMode && { color: "#142D42" }]}>{submitting ? tr("Inatuma ombi...", "Submitting request...") : tr("Wasilisha kumbukumbu ya malipo", "Submit Payment Reference")}</Text></Pressable>
       {!!paymentNotice && <Text style={[s.paymentNotice, !darkMode && { color: "#8A6512" }]}>{paymentNotice}</Text>}
     </View>
-    <Pressable onPress={() => void load()} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.refreshText, !darkMode && { color: "#142D42" }]}>↻ Sasisha hali ya usajili</Text></Pressable>
+    <Pressable onPress={() => void load()} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.refreshText, !darkMode && { color: "#142D42" }]}>{tr("↻ Sasisha hali ya usajili", "↻ Refresh Subscription Status")}</Text></Pressable>
     <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{notice}</Text>
   </View>;
 }
