@@ -2,7 +2,7 @@ name: GUNX SMART BUSINESS CI
 
 on:
   push:
-    branches: [main, master, feature/email-auth-recovery, feature/white-login-screen, feat/business-owner-dashboard-design]
+    branches: [main, master, feature/email-auth-recovery, feature/white-login-screen, feat/business-owner-dashboard-design, ui/interior-pages-premium-refresh]
   pull_request:
     branches: [main, master]
 
