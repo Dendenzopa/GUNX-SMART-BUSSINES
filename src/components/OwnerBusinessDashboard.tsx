@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Image, Modal StyleSheet, View } from "react-native";
+import { Image, Modal, StyleSheet, View } from "react-native";
 import { LocalizedText as Text, LocalizedTextInput as TextInput, LocalizedPressable as Pressable, useAppLanguage } from "./LocalizedText";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
