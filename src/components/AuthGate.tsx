@@ -25,10 +25,13 @@ function LockIcon() {
   return <View style={a.lockIconWrap}><View style={a.lockShackle}/><View style={a.lockBody}><View style={a.lockKeyhole}/></View></View>;
 }
 
-function ThemeToggle({ darkMode, onPress }: { darkMode: boolean; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={darkMode ? "Washa Light Mode" : "Washa Dark Mode"} onPress={onPress} style={[a.themeToggle, darkMode && { backgroundColor: "#173D36", borderColor: "#43C99A" }]}>
-    <Text style={[a.themeToggleText, darkMode && { color: "#75E0B8" }]}>{darkMode ? "☀ Light Mode" : "☾ Dark Mode"}</Text>
-  </Pressable>;
+function ThemeToggle({ darkMode, onPress, language, onLanguageChange }: { darkMode: boolean; onPress: () => void; language: "sw" | "en"; onLanguageChange: (language: "sw" | "en") => void }) {
+  return <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8, marginBottom: 10 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={language === "sw" ? "Switch language to English" : "Badili lugha kwenda Kiswahili"} onPress={() => onLanguageChange(language === "sw" ? "en" : "sw")} style={[a.themeToggle, { marginBottom: 0 }]}><Text style={a.themeToggleText}>{language === "sw" ? "SW" : "ENG"}</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={darkMode ? "Washa Light Mode" : "Washa Dark Mode"} onPress={onPress} style={[a.themeToggle, darkMode && { backgroundColor: "#173D36", borderColor: "#43C99A" }]}>
+      <Text style={[a.themeToggleText, darkMode && { color: "#75E0B8" }]}>{darkMode ? "☀ Light Mode" : "☾ Dark Mode"}</Text>
+    </Pressable>
+  </View>;
 }
 
 function normalizeEmployeePhone(value: string) {
@@ -493,7 +496,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   if (!session || mode === "reset") return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}>
     <ScrollView contentContainerStyle={a.authScroll} keyboardShouldPersistTaps="handled">
     <View style={a.authContent}>
-      <ThemeToggle darkMode={darkMode} onPress={toggleTheme}/>
+      <ThemeToggle darkMode={darkMode} onPress={toggleTheme} language={language} onLanguageChange={setLanguage}/>
       <Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={a.logoImage} resizeMode="contain"/>
       <Text style={[a.title, darkMode && { color: "#F4F7FA" }]}>{mode === "signup" ? "Fungua akaunti" : mode === "forgot" ? "Umesahau password?" : mode === "reset" ? "Weka password mpya" : "Ingia kwenye akaunti yako"}</Text>
       {mode === "login" && !phoneLogin && !inviteToken && <>
