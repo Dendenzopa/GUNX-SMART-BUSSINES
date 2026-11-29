@@ -552,7 +552,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
         <View key={platformText(section.heading, language)} style={s.moduleSection}>
           <Text style={[s.moduleSectionTitle,darkMode&&{color:"#F4F7FA"}]}>{platformText(section.heading, language)}</Text>
           <Text style={[s.moduleBody,darkMode&&{color:"#C1CED8"}]}>{platformText(section.body, language)}</Text>
-          {section.items.map(item => <View key={item} style={s.moduleItem}><Text style={s.moduleBullet}>✓</Text><Text style={[s.moduleItemText,darkMode&&{color:"#DCE6EF"}]}>{item}</Text></View>)}
+          {section.items.map(item => <View key={item} style={s.moduleItem}><Text style={s.moduleBullet}>✓</Text><Text style={[s.moduleItemText,darkMode&&{color:"#DCE6EF"}]}>{platformText(item, language)}</Text></View>)}
         </View>
       ))}
       <Pressable onPress={()=>void loadPage()} style={s.refresh}><Text style={s.refreshText}>{tr("↻  Sasisha taarifa", "↻ Refresh Information")}</Text></Pressable>
