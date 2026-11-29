@@ -30,6 +30,7 @@ const roles: { id: Role; label: string; labelEn: string; detail: string; detailE
 export default function StaffManagement({ language = "sw", darkMode = true }: { language?: "sw" | "en"; darkMode?: boolean }) {
   const tr = (sw: string, en: string) => language === "sw" ? sw : en;
   const { shopId } = useShopContext();
+  const tr = (sw: string, en: string) => language === "sw" ? sw : en;
   const [members, setMembers] = useState<Member[]>([]);
   const [phone, setPhone] = useState("");
   const [inviteLink, setInviteLink] = useState("");
@@ -39,19 +40,19 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
   const [permissions, setPermissions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState(tr("Inapakia wanachama wa duka...", "Loading business members..."));
+  const [notice, setNotice] = useState(tr(tr("Inapakia wanachama wa duka...", "Loading business members..."), "Loading business members..."));
 
   const load = useCallback(async () => {
-    if (!supabase || !shopId) { setLoading(false); setNotice(tr("Duka halijaunganishwa.", "Business is not connected.")); return; }
+    if (!supabase || !shopId) { setLoading(false); setNotice(tr(tr("Duka halijaunganishwa.", "Business is not connected."), "Business is not connected.")); return; }
     setLoading(true);
     const { data: auth } = await supabase.auth.getUser();
     const currentId = auth.user?.id;
     const { data, error } = await supabase.from("shop_members").select("user_id,role").eq("shop_id", shopId).order("role");
-    if (error) { setNotice(tr("Imeshindikana kupakia wafanyakazi: ", "Could not load staff: ") + error.message); setLoading(false); return; }
+    if (error) { setNotice(tr(tr("Imeshindikana kupakia wafanyakazi: ", "Could not load staff: "), "Could not load staff: ") + error.message); setLoading(false); return; }
     const rows = (data ?? []) as Member[];
     setMembers(rows);
     setOwner(Boolean(rows.find(row => row.user_id === currentId && row.role === "owner")));
-    setNotice(rows.length + tr(" wanachama kwenye duka hili.", " members in this business."));
+    setNotice(rows.length + tr(tr(" wanachama kwenye duka hili.", " members in this business."), " members in this business."));
     setLoading(false);
   }, [shopId, language]);
 
@@ -67,15 +68,15 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
 
   async function shareInvitation(link: string) {
     try {
-      await Share.share({ message: tr("Jiunge na biashara yangu kwenye GUNX SMART BUSINESS kupitia link hii: ", "Join my business on GUNX SMART BUSINESS using this link: ") + link });
+      await Share.share({ message: tr(tr("Jiunge na biashara yangu kwenye GUNX SMART BUSINESS kupitia link hii: ", "Join my business on GUNX SMART BUSINESS using this link: "), "Join my business on GUNX SMART BUSINESS using this link: ") + link });
     } catch {
-      setNotice(tr("Link ya mwaliko imetengenezwa. Nakili link iliyoonyeshwa hapa chini na umtumie mfanyakazi.", "Invitation link created. Copy the link below and send it to the employee."));
+      setNotice(tr(tr("Link ya mwaliko imetengenezwa. Nakili link iliyoonyeshwa hapa chini na umtumie mfanyakazi.", "Invitation link created. Copy the link below and send it to the employee."), "Invitation link created. Copy the link below and send it to the employee."));
     }
   }
 
   async function addMember() {
     const target = normalizeTanzaniaPhone(phone);
-    if (!target) { setNotice(tr("Weka namba sahihi ya Tanzania, mfano 07XXXXXXXX au +2557XXXXXXXX.", "Enter a valid Tanzania phone number, e.g. 07XXXXXXXX or +2557XXXXXXXX.")); return; }
+    if (!target) { setNotice(tr(tr("Weka namba sahihi ya Tanzania, mfano 07XXXXXXXX au +2557XXXXXXXX.", "Enter a valid Tanzania phone number, e.g. 07XXXXXXXX or +2557XXXXXXXX."), "Enter a valid Tanzania phone number, e.g. 07XXXXXXXX or +2557XXXXXXXX.")); return; }
     if (!supabase || !shopId || !owner) return;
     setBusy(true);
     const { data: token, error } = await supabase.rpc("create_shop_invitation", {
@@ -109,7 +110,7 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
     if (error) { setNotice(tr("Ruhusa hazijapakiwa: ", "Permissions could not be loaded: ") + error.message); return; }
     setPermissionTarget(member);
     setPermissions(Array.isArray(data) ? data : []);
-    setNotice(tr("Badilisha ruhusa za meneja kisha uhifadhi. Ruhusa ambazo hazijachaguliwa zitafungwa.", "Change the manager's permissions and save. Unselected permissions will be disabled."));
+    setNotice(tr(tr("Badilisha ruhusa za meneja kisha uhifadhi. Ruhusa ambazo hazijachaguliwa zitafungwa.", "Choose the manager permissions and save. Unselected permissions will be disabled."), "Change the manager's permissions and save. Unselected permissions will be disabled."));
   }
 
   function togglePermission(permission: string) {
@@ -129,7 +130,7 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
     setBusy(false);
     if (error) { setNotice(tr("Ruhusa hazijahifadhiwa: ", "Permissions were not saved: ") + error.message); return; }
     setPermissions([...next]);
-    setNotice(tr("Ruhusa za meneja zimehifadhiwa na kuanza kutumika.", "Manager permissions saved and are now active."));
+    setNotice(tr(tr("Ruhusa za meneja zimehifadhiwa na kuanza kutumika.", "Manager permissions have been saved and are now active."), "Manager permissions saved and are now active."));
     setPermissionTarget(null);
     await load();
   }
@@ -144,48 +145,48 @@ export default function StaffManagement({ language = "sw", darkMode = true }: { 
   }
 
   return <ScrollView style={{ backgroundColor: darkMode ? "#081522" : "#F8FAFC" }} contentContainerStyle={s.wrap}>
-    <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Wafanyakazi wa Duka</Text>
-    <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Alika wafanyakazi kwa namba ya simu. Kila mfanyakazi atakuwa na akaunti yake binafsi na ataingia kwa simu na password.</Text>
+    <Text style={[s.title, !darkMode && { color: "#142D42" }]}>{tr("Wafanyakazi wa Duka", "Staff Management")}</Text>
+    <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Alika wafanyakazi kwa namba ya simu. Kila mfanyakazi atakuwa na akaunti yake binafsi na ataingia kwa simu na password.", "Invite employees by phone number. Each employee has their own account and signs in using their phone number and password.")}</Text>
     {loading && <ActivityIndicator color="#43C99A" />}
-    {!owner && !loading && <Text style={[s.notice, !darkMode && { color: "#075E46", backgroundColor: "#E8F7F0" }]}>Akaunti hii haina ruhusa ya mmiliki. Unaweza kuona orodha tu; maamuzi ya ruhusa yanathibitishwa na database.</Text>}
+    {!owner && !loading && <Text style={[s.notice, !darkMode && { color: "#075E46", backgroundColor: "#E8F7F0" }]}>{tr("Akaunti hii haina ruhusa ya mmiliki. Unaweza kuona orodha tu; maamuzi ya ruhusa yanathibitishwa na database.", "This account does not have owner permissions. You can only view the list; permission changes are enforced by the database.")}</Text>}
     {owner && <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
-      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Ongeza mfanyakazi</Text>
-      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Ingiza namba ya simu ya mfanyakazi. Link ya mwaliko itatengenezwa ili umshirikishe.</Text>
+      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{tr("Ongeza mfanyakazi", "Add Employee")}</Text>
+      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Ingiza namba ya simu ya mfanyakazi. Link ya mwaliko itatengenezwa ili umshirikishe.", "Enter the employee’s phone number. An invitation link will be generated for you to share.")}</Text>
       <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07XXXXXXXX au +2557XXXXXXXX" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
-      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Chagua nafasi</Text>
+      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{tr("Chagua nafasi", "Choose a Role")}</Text>
       {roles.map(item => <Pressable key={item.id} onPress={() => setRole(item.id)} style={[s.role, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1" }, role === item.id && (darkMode ? s.selected : { backgroundColor: "#E8F7F0", borderColor: "#159A70" })]}>
         <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{(language === "sw" ? item.label : item.labelEn)} {role === item.id ? "✓" : ""}</Text><Text style={[s.copy, !darkMode && { color: "#526477" }]}>{language === "sw" ? item.detail : item.detailEn}</Text>
       </Pressable>)}
       <Pressable disabled={busy} onPress={addMember} style={s.button}><Text style={s.buttonText}>{busy ? tr("Inachakata...", "Processing...") : tr("＋ Ongeza mfanyakazi", "＋ Add Staff Member")}</Text></Pressable>
       {!!inviteLink && <View style={[s.inviteBox, !darkMode && { backgroundColor: "#F0FDF7", borderColor: "#A7DCC7" }]}>
-        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Link ya mwaliko (inaisha baada ya siku 7):</Text>
+        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Link ya mwaliko (inaisha baada ya siku 7):", "Invitation link (expires in 7 days):")}</Text>
         <Text selectable style={[s.inviteLink, !darkMode && { color: "#087A5A" }]}>{inviteLink}</Text>
-        <Pressable disabled={busy} onPress={() => void shareInvitation(inviteLink)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Shiriki tena link</Text></Pressable>
+        <Pressable disabled={busy} onPress={() => void shareInvitation(inviteLink)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>{tr("Shiriki tena link", "Share Link Again")}</Text></Pressable>
       </View>}
     </View>}
-    <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Orodha ya wanachama ({members.length})</Text>
+    <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{tr("Orodha ya wanachama", "Member List")} ({members.length})</Text>
     {members.map(member => <View key={member.user_id} style={[s.member, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
-      <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{member.role === "owner" ? tr("Mmiliki", "Owner") : (language === "sw" ? roles.find(r => r.id === member.role)?.label : roles.find(r => r.id === member.role)?.labelEn) ?? member.role}</Text>
-      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Utambulisho: ••••{member.user_id.slice(-6)}</Text>
+      <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{member.role === "owner" ? tr(tr("Mmiliki", "Owner"), "Owner") : (language === "sw" ? roles.find(r => r.id === member.role)?.label : roles.find(r => r.id === member.role)?.labelEn) ?? member.role}</Text>
+      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Utambulisho: ••••", "ID: ••••")}{member.user_id.slice(-6)}</Text>
       {owner && member.role !== "owner" && <View style={s.actions}>
         {roles.filter(r => r.id !== member.role).map(r => <Pressable key={r.id} disabled={busy} onPress={() => changeRole(member, r.id)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>{language === "sw" ? r.label : r.labelEn}</Text></Pressable>)}
-        {member.role === "manager" && <Pressable disabled={busy} onPress={() => void openPermissions(member)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ruhusa</Text></Pressable>}
-        <Pressable disabled={busy} onPress={() => remove(member)} style={[s.small, s.remove]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ondoa</Text></Pressable>
+        {member.role === "manager" && <Pressable disabled={busy} onPress={() => void openPermissions(member)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>{tr("Ruhusa", "Permissions")}</Text></Pressable>}
+        <Pressable disabled={busy} onPress={() => remove(member)} style={[s.small, s.remove]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>{tr("Ondoa", "Remove")}</Text></Pressable>
       </View>}
     </View>)}
     {owner && permissionTarget && <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
-      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Ruhusa za Meneja</Text>
+      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{tr("Ruhusa za Meneja", "Manager Permissions")}</Text>
       <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Meneja ••••{permissionTarget.user_id.slice(-6)}. Chagua kazi anazoweza kufanya. Bila ruhusa, taarifa na vitendo vinabaki vimefungwa.</Text>
       {permissionOptions.map(item => <Pressable key={item.id} disabled={busy} onPress={() => togglePermission(item.id)} style={[s.role, permissions.includes(item.id) && s.selected]}>
         <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{permissions.includes(item.id) ? "✓ " : "○ "}{language === "sw" ? item.label : item.labelEn}</Text>
         <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{language === "sw" ? item.detail : item.detailEn}</Text>
       </Pressable>)}
       <Pressable disabled={busy} onPress={() => void savePermissions()} style={s.button}><Text style={s.buttonText}>{busy ? tr("Inahifadhi...", "Saving...") : tr("Hifadhi ruhusa", "Save Permissions")}</Text></Pressable>
-      <Pressable disabled={busy} onPress={() => setPermissionTarget(null)} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ghairi</Text></Pressable>
+      <Pressable disabled={busy} onPress={() => setPermissionTarget(null)} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>{tr("Ghairi", "Cancel")}</Text></Pressable>
     </View>}
-    <Pressable onPress={() => void load()} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>↻ Sasisha orodha</Text></Pressable>
+    <Pressable onPress={() => void load()} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>{tr("↻ Sasisha orodha", "↻ Refresh List")}</Text></Pressable>
     <Text style={[s.notice, !darkMode && { color: "#075E46", backgroundColor: "#E8F7F0" }]}>{notice}</Text>
-    <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Usalama: kuongeza, kubadilisha nafasi na kuondoa wanachama hufanywa na RPC za database zinazokagua jukumu la mmiliki. Wafanyakazi hujiunga kwa namba ya simu iliyothibitishwa kwa SMS.</Text>
+    <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{tr("Usalama: kuongeza, kubadilisha nafasi na kuondoa wanachama hufanywa na RPC za database zinazokagua jukumu la mmiliki. Wafanyakazi hujiunga kwa namba ya simu iliyothibitishwa kwa SMS.", "Security: adding, changing roles, and removing members use database RPCs that verify owner privileges. Employees join using a phone number verified by SMS.")}</Text>
   </ScrollView>;
 }
 
