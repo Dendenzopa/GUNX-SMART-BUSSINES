@@ -723,7 +723,7 @@ const EN_SW: Array<[string, string]> = [
   ["Identity document", "Kitambulisho"], ["Employee photo", "Picha ya mfanyakazi"],
   ["Local government letter", "Barua ya serikali ya mtaa"],
   ["Guarantor documents", "Nyaraka za mdhamini"], ["Employment contract", "Mkataba wa ajira"],
-  ["OR", "AU"], ["Preview", "PREVIEW"]
+  ["OR", "AU"], ["PREVIEW", "MUONEKANO WA AWALI"]
 ];
 
 function translate(value: string, language: "sw" | "en") {
