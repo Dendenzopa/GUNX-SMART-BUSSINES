@@ -470,7 +470,17 @@ const SW_EN: Array<[string, string]> = [
   ["Ongeza bidhaa kwanza.", "Add a product first."],
   ["Takwimu hazijapatikana:", "Metrics are unavailable:"], [". Hakikisha akaunti imepewa Platform Admin.", ". Ensure the account has been granted Platform Admin access."],
   ["Badilisha lugha kwenda Kiswahili", "Switch language to Swahili"],
-  ["Badili lugha kwenda English", "Switch language to English"]
+  ["Badili lugha kwenda English", "Switch language to English"],
+
+  [" / mwezi", " / month"],
+  ["Imekamilika", "Completed"], ["Imerejeshwa", "Refunded"],
+  ["Imelipwa sehemu", "Partially paid"], ["Imebatilishwa", "Voided"],
+  ["Hizi ni namba za malipo ya mkono tu. Mfumo bado hauthibitishi miamala ya simu moja kwa moja. Usajili wa Pro utaanzishwa na msimamizi baada ya kuthibitisha malipo; kutuma pesa hakubadilishi mpango moja kwa moja.", "These are manual payment numbers only. The system does not yet verify mobile transactions automatically. Pro will be activated by an administrator after payment is verified; sending money does not automatically change your plan."],
+  ["Inakagua mpango wa duka...", "Checking store plan..."],
+  ["Unatumia mpango wa BURE", "You are using the FREE plan"],
+  ["Bei zote ni TZS.", "All prices are in TZS."],
+  ["Kushiriki faili hakupatikani kwenye kifaa hiki.", "File sharing is not available on this device."],
+  ["Hifadhi ya nyaraka haipatikani kwenye kifaa hiki.", "Document storage is not available on this device."]
 ];
 
 const EN_SW: Array<[string, string]> = [
@@ -887,7 +897,17 @@ const EN_SW: Array<[string, string]> = [
   ["Enter a valid inventory quantity.", "Weka kiasi sahihi cha stock."],
   ["The stock receiving service is not connected.", "Huduma ya kupokea stock haijaunganishwa."],
   ["Add a product first.", "Ongeza bidhaa kwanza."],
-  ["Ensure the account has been granted Platform Admin access.", "Hakikisha akaunti imepewa Platform Admin."]
+  ["Ensure the account has been granted Platform Admin access.", "Hakikisha akaunti imepewa Platform Admin."],
+
+  [" / month", " / mwezi"],
+  ["Completed", "Imekamilika"], ["Refunded", "Imerejeshwa"],
+  ["Partially paid", "Imelipwa sehemu"], ["Voided", "Imebatilishwa"],
+  ["These are manual payment numbers only. The system does not yet verify mobile transactions automatically. Pro will be activated by an administrator after payment is verified; sending money does not automatically change your plan.", "Hizi ni namba za malipo ya mkono tu. Mfumo bado hauthibitishi miamala ya simu moja kwa moja. Usajili wa Pro utaanzishwa na msimamizi baada ya kuthibitisha malipo; kutuma pesa hakubadilishi mpango moja kwa moja."],
+  ["Checking store plan...", "Inakagua mpango wa duka..."],
+  ["You are using the FREE plan", "Unatumia mpango wa BURE"],
+  ["All prices are in TZS.", "Bei zote ni TZS."],
+  ["File sharing is not available on this device.", "Kushiriki faili hakupatikani kwenye kifaa hiki."],
+  ["Document storage is not available on this device.", "Hifadhi ya nyaraka haipatikani kwenye kifaa hiki."]
 ];
 
 function translate(value: string, language: "sw" | "en") {
