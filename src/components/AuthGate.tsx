@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivityIndicator, AppState, Linking, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, View, Image } from "react-native";
 import { LocalizedText as Text, LocalizedTextInput as TextInput, useAppLanguage, setGlobalLanguage } from "./LocalizedText";
@@ -47,6 +47,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [darkMode, setDarkMode] = useState(true);
   const language = useAppLanguage();
+  const languageTouched = useRef(false);
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -100,12 +101,13 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     ]).then(([saved, fallback, profileLanguage]) => {
       if (!active) return;
       const preferred = saved ?? profileLanguage ?? fallback;
-      if (preferred === "sw" || preferred === "en") setGlobalLanguage(preferred);
+      if (!languageTouched.current && (preferred === "sw" || preferred === "en")) setGlobalLanguage(preferred);
     }).catch(() => {});
     return () => { active = false; };
   }, [session?.user.id]);
 
   const setLanguage = (next: AppLanguage) => {
+    languageTouched.current = true;
     setGlobalLanguage(next);
     const userId = session?.user.id;
     const key = userId ? "@gunx/interface-language:" + userId : "@gunx/interface-language";
