@@ -271,7 +271,7 @@ function Dashboard() {
   if(!expenseName.trim()||!Number.isFinite(amount)||amount<=0){setNotice(tr("Weka jina la gharama na kiasi sahihi.","Enter an expense name and a valid amount."));return;}
   if(supabaseConfigured&&isConnected===false){setNotice(tr("Gharama haijahifadhiwa. Unganisha mtandao ili iandikwe kwenye database.","Expense was not saved. Connect to the internet to save it to the database."));return;}
   if(supabaseConfigured){
-   if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
+   if(!supabase||!shopId){setNotice(tr("Hakuna duka lililounganishwa.","No business is connected."));return;}
    setCloudLoading(true);
    const {data,error}=await supabase.from("expenses").insert({shop_id:shopId,description:expenseName.trim(),category:"General",amount}).select("id,description,category,amount,expense_date,created_at").single();
    setCloudLoading(false);
@@ -342,29 +342,29 @@ function Dashboard() {
  async function refundSale(sale:Sale) {
   if(cloudLoading)return;
   const reason=refundReason.trim();
-  if(reason.length<3){setNotice("Andika sababu ya kurejesha bidhaa (angalau herufi 3).");return;}
-  if(sale.status!=="completed"||sale.amountPaid<sale.total){setNotice("Marejesho yanaruhusiwa kwa mauzo yaliyolipwa kikamilifu pekee.");return;}
-  if(!sale.lines.length){setNotice("Risiti haina bidhaa za kurejesha.");return;}
+  if(reason.length<3){setNotice(tr("Andika sababu ya kurejesha bidhaa (angalau herufi 3).","Enter a return reason (at least 3 characters)."));return;}
+  if(sale.status!=="completed"||sale.amountPaid<sale.total){setNotice(tr("Marejesho yanaruhusiwa kwa mauzo yaliyolipwa kikamilifu pekee.","Returns are allowed only for fully paid sales."));return;}
+  if(!sale.lines.length){setNotice(tr("Risiti haina bidhaa za kurejesha.","This receipt has no products eligible for return."));return;}
   const selected=sale.lines.map((line,index)=>({line,quantity:Number(refundQuantities[sale.id+":"+(line.id??line.productId+":"+index)]??"0")}))
    .filter(item=>Number.isFinite(item.quantity)&&item.quantity>0);
-  if(!selected.length){setNotice("Chagua bidhaa na kiasi cha kurejesha kwanza.");return;}
+  if(!selected.length){setNotice(tr("Chagua bidhaa na kiasi cha kurejesha kwanza.","Select products and return quantities first."));return;}
   for(const item of selected){
    const remaining=item.line.quantity-returnedQuantity(sale,item.line);
-   if(item.quantity>remaining){setNotice("Kiasi cha "+item.line.productName+" kinazidi kilichobaki kurejeshwa ("+remaining+").");return;}
+   if(item.quantity>remaining){setNotice(tr("Kiasi cha ","The quantity for ")+item.line.productName+tr(" kinazidi kilichobaki kurejeshwa ("," exceeds the remaining returnable quantity (")+remaining+").");return;}
   }
-  if(supabaseConfigured&&isConnected===false){setNotice("Refund haijafanyika. Unganisha mtandao ili kuthibitisha marejesho na stock.");return;}
+  if(supabaseConfigured&&isConnected===false){setNotice(tr("Refund haijafanyika. Unganisha mtandao ili kuthibitisha marejesho na stock.","Refund was not processed. Connect to the internet to confirm the return and stock update."));return;}
   if(supabaseConfigured){
-   if(selected.some(item=>!item.line.id)){setNotice("Taarifa za bidhaa za risiti hazijakamilika; refund salama haiwezekani.");return;}
+   if(selected.some(item=>!item.line.id)){setNotice(tr("Taarifa za bidhaa za risiti hazijakamilika; refund salama haiwezekani.","Receipt line details are incomplete; a safe refund cannot be processed."));return;}
    if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
    const key=refundKeys[sale.id]??makeIdempotencyKey();
    if(!refundKeys[sale.id])setRefundKeys(v=>({...v,[sale.id]:key}));
-   setCloudLoading(true);setNotice("Inathibitisha marejesho kwenye database...");
+   setCloudLoading(true);setNotice(tr("Inathibitisha marejesho kwenye database...","Confirming returns in the database..."));
    const {data,error}=await supabase.rpc("refund_sale",{
     p_shop_id:shopId,p_sale_id:sale.id,p_idempotency_key:key,p_reason:reason,p_refund_method:"cash",
     p_items:selected.map(item=>({sale_item_id:item.line.id,quantity:item.quantity}))
    });
    setCloudLoading(false);
-   if(error){setNotice("Refund haijakamilika: "+error.message);return;}
+   if(error){setNotice(tr("Refund haijakamilika: ","Refund was not completed: ")+error.message);return;}
    const refunded=Array.isArray(data)?Number(data[0]?.refund_total):Number(data?.refund_total);
    const record:RefundRecord={saleId:sale.id,amount:refunded,createdAt:new Date().toISOString(),returnedCost:selected.reduce((sum,item)=>sum+item.line.unitCost*item.quantity,0),items:selected.map(item=>({saleItemId:item.line.id!,quantity:item.quantity,returnedCost:item.line.unitCost*item.quantity}))};
    setRefunds(v=>[...v,record]);setRefundTotal(v=>v+refunded);
@@ -373,7 +373,7 @@ function Dashboard() {
    setRefundKeys(v=>{const next={...v};delete next[sale.id];return next;});
    setRefundQuantities(v=>{const next={...v};sale.lines.forEach((line,index)=>delete next[sale.id+":"+(line.id??line.productId+":"+index)]);return next;});
    setRefundReason("");void refreshProductsFromCloud();
-   setNotice("Refund ya "+selected.length+" aina ya bidhaa imehifadhiwa. Kiasi: "+formatTZS(refunded||0)+". Stock imesasishwa.");
+   setNotice(tr("Refund ya ","Refund for ")+selected.length+tr(" aina ya bidhaa imehifadhiwa. Kiasi: "," product types saved. Amount: ")+formatTZS(refunded||0)+tr(". Stock imesasishwa.",". Stock updated."));
    return;
   }
   const amount=selected.reduce((sum,item)=>sum+item.line.unitPrice*item.quantity,0);
@@ -384,21 +384,21 @@ function Dashboard() {
   const fullyReturned=sale.lines.every(line=>returnedQuantity(sale,line)+selected.filter(item=>item.line.id===line.id&&item.line.productId===line.productId).reduce((sum,item)=>sum+item.quantity,0)>=line.quantity);
   setSales(v=>v.map(item=>item.id===sale.id?{...item,status:fullyReturned?"refunded":"completed"}:item));
   setRefundQuantities(v=>{const next={...v};sale.lines.forEach((line,index)=>delete next[sale.id+":"+(line.id??line.productId+":"+index)]);return next;});
-  setRefundReason("");setNotice("Demo refund imehifadhiwa. Kiasi: "+formatTZS(amount)+". Stock imesasishwa.");
+  setRefundReason("");setNotice(tr("Demo refund imehifadhiwa. Kiasi: ","Demo refund saved. Amount: ")+formatTZS(amount)+tr(". Stock imesasishwa.",". Stock updated."));
  }
  async function retryPendingSale(key:string) {
-  if(!shopId){setNotice("Hakuna duka lililochaguliwa.");return;}
-  if(isConnected!==true){setNotice("Unganisha intaneti kabla ya kujaribu tena.");return;}
+  if(!shopId){setNotice(tr("Hakuna duka lililochaguliwa.","No business is selected."));return;}
+  if(isConnected!==true){setNotice(tr("Unganisha intaneti kabla ya kujaribu tena.","Connect to the internet before retrying."));return;}
   const item=pendingOutbox.find(entry=>entry.idempotencyKey===key);
-  if(!item||item.syncIssue==="PRICE_CHANGED"||item.syncIssue==="STOCK_CHANGED"){setNotice("Mauzo haya yanahitaji ukaguzi wa mmiliki; retry ya moja kwa moja imezuiwa.");return;}
+  if(!item||item.syncIssue==="PRICE_CHANGED"||item.syncIssue==="STOCK_CHANGED"){setNotice(tr("Mauzo haya yanahitaji ukaguzi wa mmiliki; retry ya moja kwa moja imezuiwa.","This sale requires owner review; automatic retry is blocked."));return;}
   const next=pendingOutbox.map(entry=>entry.idempotencyKey===key?{...entry,syncIssue:undefined}:entry);
   await writePendingSales(shopId,userId,effectiveRole,next);
   setPendingOutbox(next);
-  setNotice("Jaribio la kusawazisha limeanzishwa.");
+  setNotice(tr("Jaribio la kusawazisha limeanzishwa.","Sync retry has started."));
  }
  async function queueOfflineCheckout(key:string) {
-  if(!shopId){setNotice("Shop ID haipo; haiwezekani kuweka mauzo kwenye foleni.");return;}
-  if(!hasShopProductCache){setNotice("Hatujahifadhi orodha ya bidhaa ya duka hili kwenye simu. Unganisha intaneti kwanza ili kupakua bidhaa kabla ya kutumia POS offline.");return;}
+  if(!shopId){setNotice(tr("Shop ID haipo; haiwezekani kuweka mauzo kwenye foleni.","Shop ID is missing; the sale cannot be queued."));return;}
+  if(!hasShopProductCache){setNotice(tr("Hatujahifadhi orodha ya bidhaa ya duka hili kwenye simu. Unganisha intaneti kwanza ili kupakua bidhaa kabla ya kutumia POS offline.","This business product list is not saved on this device. Connect to the internet to download products before using offline POS."));return;}
   const lines=cart.map(line=>{const p=products.find(item=>item.id===line.productId);if(!p)throw new Error("Bidhaa haipo kwenye orodha ya ndani.");if(line.quantity>p.stockQuantity)throw new Error("Stock ya "+p.name+" haitoshi kulingana na cache ya mwisho.");return {productId:p.id,productName:p.name,quantity:line.quantity,unitPrice:p.sellingPrice,unitCost:p.costPrice,lineTotal:p.sellingPrice*line.quantity};});
   const total=lines.reduce((sum,line)=>sum+line.lineTotal,0);
   const sale:Sale={id:"pending-"+key,receiptNumber:"PENDING-"+key.slice(0,8).toUpperCase(),createdAt:new Date().toISOString(),lines,subtotal:total,discount:0,total,amountPaid:total,balance:0,paymentMethod:"cash",status:"pending_sync"};
@@ -408,7 +408,7 @@ function Dashboard() {
   setPendingOutbox(next);setSales(current=>[sale,...current]);
   setProducts(current=>current.map(p=>{const line=cart.find(x=>x.productId===p.id);return line?{...p,stockQuantity:Math.max(0,p.stockQuantity-line.quantity)}:p;}));
   setCart([]);setPendingCheckoutKey(null);
-  setNotice("Mauzo yamehifadhiwa kwenye simu bila mtandao. Yatasawazishwa mtandao utakaporudi; bado hayajathibitishwa na server.");
+  setNotice(tr("Mauzo yamehifadhiwa kwenye simu bila mtandao. Yatasawazishwa mtandao utakaporudi; bado hayajathibitishwa na server.","Sale saved on this device while offline. It will sync when the connection returns; it is not yet confirmed by the server."));
   resetToHome();
  }
  async function checkout() {
@@ -430,7 +430,7 @@ function Dashboard() {
    finally { setCloudLoading(false); }
    return;
   }
-  if(!cart.length){setNotice("Add a product before checkout.");return;}
+  if(!cart.length){setNotice(tr("Ongeza bidhaa kabla ya kulipia.","Add a product before checkout."));return;}
   const lines=cart.map(x=>{const p=products.find(y=>y.id===x.productId)!;return {productId:p.id,productName:p.name,quantity:x.quantity,unitPrice:p.sellingPrice,unitCost:p.costPrice,lineTotal:p.sellingPrice*x.quantity};});
   const total=lines.reduce((a,x)=>a+x.lineTotal,0);
   const sale:Sale={id:"local-"+Date.now(),receiptNumber:"DEMO-"+String(sales.length+1).padStart(4,"0"),createdAt:new Date().toISOString(),lines,subtotal:total,discount:0,total,amountPaid:total,balance:0,paymentMethod:"cash",status:"completed"};
