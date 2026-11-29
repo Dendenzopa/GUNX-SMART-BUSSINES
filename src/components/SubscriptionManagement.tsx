@@ -119,7 +119,7 @@ export default function SubscriptionManagement({ language = "sw", darkMode = tru
       <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>{tr("Transaction ID / kumbukumbu ya muamala *", "Transaction ID / payment reference *")}</Text>
       <TextInput value={reference} onChangeText={setReference} autoCapitalize="characters" placeholder={tr("Mfano: ABC123XYZ", "Example: ABC123XYZ")} placeholderTextColor="#71869A" style={[s.field, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]} />
       <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>{tr("Namba ya simu iliyotuma (hiari)", "Payer phone number (optional)")}</Text>
-      <TextInput value={payerPhone} onChangeText={setPayerPhone} keyboardType="phone-pad" placeholder="07XXXXXXXX" placeholderTextColor="#71869A" style={[s.field, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]} />
+      <TextInput value={payerPhone} onChangeText={setPayerPhone} keyboardType="phone-pad" placeholder={tr("07XXXXXXXX", "07XXXXXXXX")} placeholderTextColor="#71869A" style={[s.field, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]} />
       <Pressable disabled={submitting} onPress={() => void submitPayment()} style={[s.submitButton, submitting && { opacity: 0.6 }]}><Text style={[s.refreshText, !darkMode && { color: "#142D42" }]}>{submitting ? tr("Inatuma ombi...", "Submitting request...") : tr("Wasilisha kumbukumbu ya malipo", "Submit Payment Reference")}</Text></Pressable>
       {!!paymentNotice && <Text style={[s.paymentNotice, !darkMode && { color: "#8A6512" }]}>{paymentNotice}</Text>}
     </View>
