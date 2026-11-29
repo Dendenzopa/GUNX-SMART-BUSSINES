@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { LocalizedText as Text, LocalizedTextInput as TextInput, useAppLanguage } from "./LocalizedText";
+import { LocalizedText as Text, LocalizedTextInput as TextInput, LocalizedPressable as Pressable, useAppLanguage } from "./LocalizedText";
 import type { Sale, Expense } from "../domain/types";
 import type { RefundRecord } from "../domain/money";
 import { formatTZS } from "../domain/money";
