@@ -72,7 +72,6 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
   const [periodMenu, setPeriodMenu] = useState(false);
   const [heroMediaType, setHeroMediaType] = useState<HeroMediaType | null>(null);
   const [heroMediaUrl, setHeroMediaUrl] = useState<string | null>(null);
-  const [chartLiveSales, setChartLiveSales] = useState<ChartSale[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
@@ -113,43 +112,12 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
     return () => { active = false; };
   }, [shopId, mediaKey]);
 
-  useEffect(() => {
-    if (!supabase || !shopId) return;
-    let active = true;
-    const loadChartSales = async () => {
-      const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
-      const pageSize = 500;
-      const rows: any[] = [];
-      let offset = 0;
-      while (active) {
-        const { data, error } = await supabase!.from("sales")
-          .select("id,created_at,total,status")
-          .eq("shop_id", shopId)
-          .gte("created_at", since)
-          .order("created_at", { ascending: false })
-          .range(offset, offset + pageSize - 1);
-        if (!active || error || !data) return;
-        rows.push(...data);
-        if (data.length < pageSize) break;
-        offset += pageSize;
-      }
-      if (active) setChartLiveSales(rows.map((row: any) => ({
-        id: row.id, createdAt: row.created_at, total: Number(row.total), status: row.status
-      })));
-    };
-    void loadChartSales();
-    const channel = supabase.channel("owner-sales-chart-" + shopId)
-      .on("postgres_changes", { event: "*", schema: "public", table: "sales", filter: "shop_id=eq." + shopId }, () => { void loadChartSales(); })
-      .subscribe();
-    return () => { active = false; void supabase!.removeChannel(channel); };
-  }, [shopId]);
-
-  const chartSales = useMemo(() => {
-    const merged = new Map<string, ChartSale>();
-    sales.forEach(item => merged.set(item.id, { id: item.id, createdAt: item.createdAt, total: item.total, status: item.status }));
-    chartLiveSales.forEach(item => merged.set(item.id, item));
-    return refundsLoaded ? Array.from(merged.values()).filter(item => item.status !== "pending_sync" && item.status !== "voided") : [];
-  }, [sales, chartLiveSales, refundsLoaded]);
+  // Use the role-gated get_shop_sales result supplied by App; do not bypass it with a direct table read.
+  const chartSales = useMemo(() => refundsLoaded
+    ? sales.filter(item => item.status !== "pending_sync" && item.status !== "voided").map(item => ({
+        id: item.id, createdAt: item.createdAt, total: item.total, status: item.status
+      }))
+    : [], [sales, refundsLoaded]);
 
   const now = new Date();
   const todayStart = new Date(now);
@@ -172,10 +140,13 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
     const date = new Date(item.createdAt);
     return date >= chartCurrentStart && date <= now;
   });
-  const currentPeriodBusinessSales = sales.filter(item => { const date = new Date(item.createdAt); return date >= chartCurrentStart && date <= now; });
+  const currentPeriodBusinessSales = sales.filter(item => {
+    const date = new Date(item.createdAt);
+    return date >= chartCurrentStart && date <= now && item.status !== "pending_sync" && item.status !== "voided";
+  });
   const currentPeriodExpenses = expenses.filter(item => { const date = new Date(item.expenseDate ?? item.createdAt); return date >= chartCurrentStart && date <= now; });
   const currentPeriodRefunds = refunds.filter(item => { const date = new Date(item.createdAt); return date >= chartCurrentStart && date <= now; });
-  const currentPeriodProfit = refundsLoaded && currentPeriodBusinessSales.length > 0
+  const currentPeriodProfit = refundsLoaded && (currentPeriodBusinessSales.length > 0 || currentPeriodExpenses.length > 0 || currentPeriodRefunds.length > 0)
     ? netProfit(currentPeriodBusinessSales, currentPeriodExpenses, currentPeriodRefunds)
     : null;
   const previousPeriodSales = chartSales.filter(item => {
@@ -219,11 +190,53 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
       return { label: start.toLocaleDateString("sw-TZ", { weekday: "short" }), amount };
     });
   }, [chartSales, period, now, refunds, refundsLoaded]);
-  const chartMax = Math.max(1, ...chartPoints.map(point => point.amount));
+
+  // Daily profit uses the same confirmed sale cost snapshots, expenses and refund-cost records as reports.
+  // If any required cost/refund data is incomplete, that point remains null instead of becoming a guessed zero.
+  const profitChartPoints = useMemo(() => chartPoints.map((point, index) => {
+    const start = new Date(todayStart);
+    if (period === "Leo") start.setHours(index * 4, 0, 0, 0);
+    else start.setDate(start.getDate() - (6 - index));
+    const end = new Date(start);
+    if (period === "Leo") end.setHours(end.getHours() + 4);
+    else end.setDate(end.getDate() + 1);
+    const bucketSales = sales.filter(item => {
+      const date = new Date(item.createdAt);
+      return date >= start && date < end && item.status !== "pending_sync" && item.status !== "voided";
+    });
+    const bucketExpenses = expenses.filter(item => {
+      const date = new Date(item.expenseDate ?? item.createdAt);
+      return date >= start && date < end;
+    });
+    const bucketRefunds = refunds.filter(item => {
+      const date = new Date(item.createdAt);
+      return date >= start && date < end;
+    });
+    const hasFinancialData = bucketSales.length > 0 || bucketExpenses.length > 0 || bucketRefunds.length > 0;
+    return {
+      label: point.label,
+      amount: refundsLoaded && hasFinancialData ? netProfit(bucketSales, bucketExpenses, bucketRefunds) : null,
+    };
+  }), [chartPoints, sales, expenses, refunds, refundsLoaded, period, todayStart]);
+
+  const chartValues = [
+    ...chartPoints.map(point => point.amount),
+    ...profitChartPoints.map(point => point.amount).filter((value): value is number => value !== null),
+  ];
+  const chartMin = Math.min(0, ...chartValues);
+  const chartMax = Math.max(1, ...chartValues);
+  const chartRange = Math.max(1, chartMax - chartMin);
+  const yForValue = (value: number) => 91 - ((value - chartMin) / chartRange) * 68;
   const chartCoords = chartPoints.map((point, index) => ({
     x: 7 + index * (126 / Math.max(1, chartPoints.length - 1)),
-    y: 91 - (point.amount / chartMax) * 68,
+    y: yForValue(point.amount),
   }));
+  const profitChartCoords: Array<{ x: number; y: number } | null> = profitChartPoints.map((point, index) =>
+    point.amount === null ? null : {
+      x: 7 + index * (126 / Math.max(1, profitChartPoints.length - 1)),
+      y: yForValue(point.amount),
+    }
+  );
   const peakIndex = chartPoints.reduce((best, point, index) =>
     point.amount > chartPoints[best].amount ? index : best, 0);
 
@@ -345,14 +358,20 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
             {(["Leo", "Wiki"] as const).map(option => <Pressable key={option} onPress={() => { setPeriod(option); setPeriodMenu(false); }} style={s.periodOption}><Text style={s.periodOptionText}>{option}</Text></Pressable>)}
           </View>}
           <Text numberOfLines={1} style={[s.chartTotal,darkMode&&{color:"#F4F7FA"}]}>{refundsLoaded ? formatTZS(chartTotal) : "Inapakia"}</Text>
-          <View style={s.chartLegend}><Text style={[s.chartSubLabel,darkMode&&{color:"#F4F7FA"}]}>Mauzo {period.toLowerCase()}</Text><Text style={[s.trendPill, { color: chartColor }]}>{trendLabel}</Text></View>
+          <View style={s.chartLegend}>
+            <View style={s.chartSeriesLegend}>
+              <View style={[s.legendDot,{backgroundColor:"#2563EB"}]}/><Text style={[s.chartSubLabel,darkMode&&{color:"#F4F7FA"}]}>Mauzo</Text>
+              <View style={[s.legendDot,{backgroundColor:"#159A70"}]}/><Text style={[s.chartSubLabel,darkMode&&{color:"#F4F7FA"}]}>Faida</Text>
+            </View>
+            <Text style={[s.trendPill, { color: chartColor }]}>{trendLabel}</Text>
+          </View>
           <View style={s.chartPlot}>
-            {currentPeriodSales.length === 0 ? <View style={s.chartEmpty}><Text style={[s.chartEmptyTitle,darkMode&&{color:"#F4F7FA"}]}>Hakuna mauzo katika kipindi hiki</Text><Text style={s.chartEmptyHint}>Grafu itaonekana baada ya mauzo halisi kuthibitishwa.</Text></View> : <>
+            {currentPeriodSales.length === 0 && currentPeriodExpenses.length === 0 && currentPeriodRefunds.length === 0 ? <View style={s.chartEmpty}><Text style={[s.chartEmptyTitle,darkMode&&{color:"#F4F7FA"}]}>Hakuna taarifa za fedha katika kipindi hiki</Text><Text style={s.chartEmptyHint}>Grafu ya mauzo na faida itaonekana baada ya data halisi kuthibitishwa.</Text></View> : <>
             <View style={[s.chartGridLine, { top: 22 }]} /><View style={[s.chartGridLine, { top: 57 }]} />
-            <View style={s.chartYAxis}><Text style={s.axisSmall}>{formatTZS(chartMax)}</Text><Text style={s.axisSmall}>0</Text></View>
+            <View style={s.chartYAxis}><Text style={s.axisSmall}>{formatTZS(chartMax)}</Text><Text style={s.axisSmall}>{chartMin < 0 ? formatTZS(chartMin) : "0"}</Text></View>
             {chartPoints.map((point, index) => {
               const coord = chartCoords[index];
-              const barHeight = Math.max(2, (point.amount / chartMax) * 70);
+              const barHeight = Math.max(2, (Math.max(0, point.amount) / chartMax) * 70);
               return <View key={"fill-" + point.label} style={[s.areaColumn, { left: coord.x - 5, height: barHeight, backgroundColor: chartColor }]} />;
             })}
             {smoothCoords.slice(1).map((point, index) => {
@@ -362,10 +381,17 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
             })}
             {chartCoords.map((point, index) => <View key={"dot-" + index} style={[s.chartDot, { left: point.x - 3.5, top: point.y - 3.5, borderColor: chartColor }]} />)}
             <View style={[s.chartCallout, { left: Math.min(92, Math.max(4, chartCoords[peakIndex].x - 20)), borderColor: chartColor }]}><Text style={[s.chartCalloutText, { color: chartColor }]}>{formatTZS(chartPoints[peakIndex].amount)}</Text></View>
+            {profitChartCoords.slice(1).map((point, index) => {
+              const previous = profitChartCoords[index];
+              if (!point || !previous) return null;
+              const dx = point.x - previous.x; const dy = point.y - previous.y;
+              return <View key={"profit-line-" + index} style={[s.lineSegment, { left: previous.x, top: previous.y, width: Math.sqrt(dx * dx + dy * dy), backgroundColor: "#159A70", transform: [{ rotate: Math.atan2(dy, dx) * 180 / Math.PI + "deg" }] }]} />;
+            })}
+            {profitChartCoords.map((point, index) => point ? <View key={"profit-dot-" + index} style={[s.chartDot, { left: point.x - 3.5, top: point.y - 3.5, borderColor: "#159A70" }]} /> : null)}
             </>}
           </View>
           <View style={s.chartAxis}>{chartPoints.map(point => <Text key={point.label} style={s.axisText}>{period === "Leo" ? point.label.slice(0, 2) : point.label.slice(0, 3)}</Text>)}</View>
-          <Text style={s.chartFoot}>Hujisasisha mauzo yanapoingia · Ulinganisho wa kipindi kilichopita</Text>
+          <Text style={s.chartFoot}>Mauzo na faida ya kipindi · Faida huonyeshwa pale gharama na refunds zinapothibitishwa</Text>
         </View>
 
         <View style={[s.quickCard, s.splitCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
@@ -538,6 +564,8 @@ const s = StyleSheet.create({
   periodOptionText: { color: "#0B1F4A", fontSize: 10, fontWeight: "800" },
   chartTotal: { color: "#0B1F4A", fontSize: 13, fontWeight: "900", marginTop: 8 },
   chartLegend: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 3, marginTop: 2 },
+  chartSeriesLegend: { flexDirection: "row", alignItems: "center", gap: 4 },
+  legendDot: { width: 7, height: 7, borderRadius: 4 },
   chartSubLabel: { color: "#64748B", fontSize: 8 },
   trendPill: { fontSize: 7, fontWeight: "900" },
   chartEmpty: { flex: 1, minHeight: 125, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
