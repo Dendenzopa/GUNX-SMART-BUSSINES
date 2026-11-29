@@ -32,10 +32,11 @@
    - `supabase/migrations/20261125004226_revoke_direct_trigger_function_execution.sql`
    - `supabase/migrations/0023_owner_dashboard_branding.sql`
 3. Copy `.env.example` to `.env.local` and set the Supabase project URL and anon/publishable key.
-4. Deploy the staff invitation Edge Function: `supabase functions deploy invite-staff` (keep JWT verification enabled).
-5. Deploy the trusted Pro activation Edge Function: `supabase functions deploy activate-pro --no-verify-jwt`. This endpoint uses its own `x-gunx-admin-token` check; generate a long random secret and set it with `supabase secrets set GUNX_PRO_ADMIN_TOKEN=...`.
-6. Ensure Edge Function secrets include `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Never put either the service-role key or `GUNX_PRO_ADMIN_TOKEN` in the mobile app, website bundle or repository.
-7. Ensure the staff invitation Edge Function environment has the platform-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`.
+4. Deploy GUNX AI for the Boss dashboard: `supabase functions deploy gunx-ai` (keep JWT verification enabled). Add `OPENAI_API_KEY` with `supabase secrets set OPENAI_API_KEY=...`; never place this key in the app or repository. The function verifies shop ownership server-side, reads only tenant-scoped aggregates using the caller JWT/RLS, and is read-only. It uses each shop's timezone and currency, excludes non-final sales from its calculations, and adjusts estimated margin for item-level refunds.
+5. Deploy the staff invitation Edge Function: `supabase functions deploy invite-staff` (keep JWT verification enabled).
+6. Deploy the trusted Pro activation Edge Function: `supabase functions deploy activate-pro --no-verify-jwt`. This endpoint uses its own `x-gunx-admin-token` check; generate a long random secret and set it with `supabase secrets set GUNX_PRO_ADMIN_TOKEN=...`.
+7. Ensure Edge Function secrets include `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Never put either the service-role key or `GUNX_PRO_ADMIN_TOKEN` in the mobile app, website bundle or repository.
+8. Ensure the staff invitation Edge Function environment has the platform-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`.
 8. Install dependencies with `npm install`, then run `npx expo start`.
 
 ## Security
