@@ -93,7 +93,7 @@ function Dashboard() {
  const [productCategory,setProductCategory]=useState("Zote");
  const [showCategoryMenu,setShowCategoryMenu]=useState(false);
  const [productView,setProductView]=useState<"all"|"mine">("all");
- const [notice,setNotice]=useState(supabaseConfigured ? "Imeunganishwa na huduma za duka; data hupakiwa kutoka Supabase." : "Taarifa za mfano zinaonyeshwa kwenye hali ya majaribio.");
+ const [notice,setNotice]=useState(supabaseConfigured ? "Imeunganishwa na huduma za duka; data hupakiwa kutoka Supabase." : "Karibu kwenye GUNX SMART BUSINESS.");
  const [cloudLoading,setCloudLoading]=useState(false);
  const [pendingCheckoutKey,setPendingCheckoutKey]=useState<string | null>(null);
  const [isConnected,setIsConnected]=useState<boolean | null>(null);
