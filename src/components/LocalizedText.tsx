@@ -36,7 +36,7 @@ const SW_EN: Array<[string, string]> = [
   ["Madeni", "Debts"], ["Gharama", "Expenses"], ["Marejesho", "Returns"],
   ["Malipo", "Payments"], ["Ripoti", "Reports"], ["Bidhaa", "Products"],
   ["Mauzo", "Sales"], ["Mapato", "Revenue"], ["Faida", "Profit"],
-  ["Stock", "Inventory"], ["Hifadhi", "Save"], ["Futa", "Delete"],
+   ["Hifadhi", "Save"], ["Futa", "Delete"],
   ["Hariri", "Edit"], ["Tafuta", "Search"], ["Ongeza", "Add"],
   ["Thibitisha", "Confirm"], ["Ghairi", "Cancel"], ["Rudi", "Back"],
   ["Inapakia", "Loading"], ["Inahifadhi", "Saving"], ["Imeshindwa", "Failed"],
@@ -57,7 +57,7 @@ const SW_EN: Array<[string, string]> = [
   ["TAFUTA", "SEARCH"], ["HIFADHI MABADILIKO", "SAVE CHANGES"],
   ["Mmiliki wa Biashara", "Business Owner"], ["Biashara Yangu", "My Business"],
   ["Super Admin", "Super Admin"], ["Washa Light Mode", "Enable Light Mode"],
-  ["Washa Dark Mode", "Enable Dark Mode"]
+  ["Washa Dark Mode", "Enable Dark Mode"],
 
   ["WEKA NEMBO", "ADD YOUR LOGO"], ["Biashara Yako", "Your Business"],
   ["Mauzo ya Leo", "Today's Sales"], ["Stock Kuu", "Main Inventory"],
@@ -133,7 +133,7 @@ const SW_EN: Array<[string, string]> = [
   ["Vipimo vya afya vilivyorekodiwa", "Recorded Health Checks"],
   ["Uptime haitabuniwa.", "Uptime will not be fabricated."],
   ["‹ Rudi Platform Overview", "‹ Back to Platform Overview"],
-  ["‹ Rudi Dashboard", "‹ Back to Dashboard"]
+  ["‹ Rudi Dashboard", "‹ Back to Dashboard"],
 
   ["Tafuta bidhaa kwa jina au SKU...", "Search products by name or SKU..."],
   ["Bidhaa zote za biashara yako. Tafuta kwa jina au SKU, kisha chagua kundi.", "All products in your business. Search by name or SKU, then choose a category."],
@@ -174,16 +174,16 @@ const SW_EN: Array<[string, string]> = [
   ["Payment Instructions", "Maelekezo ya Malipo"], ["Offline Sync Review", "Ukaguzi wa Usawazishaji wa Offline"],
   ["Returns & Refunds", "Marejesho na Marejesho ya Fedha"],
   ["No PHOTO", "HAKUNA PICHA"], ["NO PHOTO", "HAKUNA PICHA"],
-  ["PLAN", "MPANGO"], ["SUBSCRIPTION", "USALAMA"], ["MEMBERS", "WANACHAMA"],
+    
   ["Refresh business directory", "Sasisha orodha ya biashara"],
   ["Ukurasa huu unaonyesha rekodi halisi.", "This page displays live records."],
   ["Uptime haitabuniwa.", "Uptime will not be fabricated."],
   ["Response:", "Majibu:"], ["Actor:", "Mtendaji:"], ["ID:", "Kitambulisho:"],
-  ["PRO hai", "Active PRO"], ["Subscriptions", "Usajili"], ["PENDING", "INASUBIRI"],
-  ["VERIFIED", "IMETHIBITISHWA"], ["REJECTED", "IMEKATALIWA"],
-  ["ONLINE", "MTANDAONI"], ["OFFLINE", "BILA MTANDAO"], ["LOADING", "INAPAKIA"],
-  ["CASHIER", "MHASIBU WA MAUZO"], ["MANAGER", "MENEJA"], ["STOCKKEEPER", "MSIMAMIZI WA STOO"],
-  ["BUSINESS OWNER", "MMILIKI WA BIASHARA"]
+  ["PRO hai", "Active PRO"],  
+   
+    
+    
+  
 
   ["Orodha ya biashara zilizosajiliwa kwenye GUNX SMART BUSINESS. Taarifa hizi zinapatikana kwa akaunti ya Super Admin pekee.", "Directory of businesses registered on GUNX SMART BUSINESS. This information is available only to Super Admin."],
   ["Inaonyesha hadi biashara 100 kwa ukurasa.", "Showing up to 100 businesses per page."],
@@ -264,7 +264,7 @@ const SW_EN: Array<[string, string]> = [
   ["Inathibitisha ruhusa za akaunti...", "Verifying account permissions..."],
   ["Imeshindikana kuthibitisha akaunti", "Failed to verify account"],
   ["Kwa usalama, dashboard haijafunguliwa kwa sababu role ya akaunti haijathibitishwa. Jaribu tena ukiwa na intaneti.", "For security, the dashboard is locked because the account role could not be verified. Try again while online."],
-  ["JARIBU TENA", "TRY AGAIN"], ["Karibu", "Welcome"], ["Ahsante kwa kuchagua GUNX SMART BUSINESS", "Thank you for choosing GUNX SMART BUSINESS"]
+  ["JARIBU TENA", "TRY AGAIN"], ["Karibu", "Welcome"], ["Ahsante kwa kuchagua GUNX SMART BUSINESS", "Thank you for choosing GUNX SMART BUSINESS"],
 
   ["Bidhaa Zote (", "All Products ("], ["▦ Kategoria:", "▦ Category:"], ["· Stock", "· Inventory"],
   ["Kikapu Changu (", "My Cart ("], ["Jumla:", "Total:"], ["Deni la awali:", "Original debt:"],
@@ -320,7 +320,7 @@ const EN_SW: Array<[string, string]> = [
   ["Business name", "Jina la biashara"], ["Account", "Akaunti"],
   ["Information", "Taarifa"], ["Overview", "Muhtasari"],
   ["No products found", "Hakuna bidhaa zilizopatikana"],
-  ["No sales are waiting to sync.", "Hakuna mauzo yanayosubiri kusawazishwa."]
+  ["No sales are waiting to sync.", "Hakuna mauzo yanayosubiri kusawazishwa."],
 
   ["ADD YOUR LOGO", "WEKA NEMBO"], ["Your Business", "Biashara Yako"],
   ["Today's Sales", "Mauzo ya Leo"], ["Main Inventory", "Stock Kuu"],
@@ -387,7 +387,7 @@ const EN_SW: Array<[string, string]> = [
   ["Audit Trail", "Audit trail"], ["Saved Notifications", "Arifa zilizohifadhiwa"],
   ["Recorded Health Checks", "Vipimo vya afya vilivyorekodiwa"],
   ["‹ Back to Platform Overview", "‹ Rudi Platform Overview"],
-  ["‹ Back to Dashboard", "‹ Rudi Dashboard"]
+  ["‹ Back to Dashboard", "‹ Rudi Dashboard"],
 
   ["Search products by name or SKU...", "Tafuta bidhaa kwa jina au SKU..."],
   ["All products in your business. Search by name or SKU, then choose a category.", "Bidhaa zote za biashara yako. Tafuta kwa jina au SKU, kisha chagua kundi."],
@@ -426,7 +426,7 @@ const EN_SW: Array<[string, string]> = [
   ["IMEKATALIWA", "REJECTED"], ["MTANDAONI", "ONLINE"], ["BILA MTANDAO", "OFFLINE"],
   ["INAPAKIA", "LOADING"], ["MHASIBU WA MAUZO", "CASHIER"],
   ["MENEJA", "MANAGER"], ["MSIMAMIZI WA STOO", "STOCKKEEPER"],
-  ["MMILIKI WA BIASHARA", "BUSINESS OWNER"]
+  ["MMILIKI WA BIASHARA", "BUSINESS OWNER"],
 
   ["Directory of businesses registered on GUNX SMART BUSINESS. This information is available only to Super Admin.", "Orodha ya biashara zilizosajiliwa kwenye GUNX SMART BUSINESS. Taarifa hizi zinapatikana kwa akaunti ya Super Admin pekee."],
   ["Showing up to 100 businesses per page.", "Inaonyesha hadi biashara 100 kwa ukurasa."],
@@ -493,7 +493,7 @@ const EN_SW: Array<[string, string]> = [
   ["Failed to verify account", "Imeshindikana kuthibitisha akaunti"],
   ["For security, the dashboard is locked because the account role could not be verified. Try again while online.", "Kwa usalama, dashboard haijafunguliwa kwa sababu role ya akaunti haijathibitishwa. Jaribu tena ukiwa na intaneti."],
   ["TRY AGAIN", "JARIBU TENA"], ["Welcome", "Karibu"],
-  ["Thank you for choosing GUNX SMART BUSINESS", "Ahsante kwa kuchagua GUNX SMART BUSINESS"]
+  ["Thank you for choosing GUNX SMART BUSINESS", "Ahsante kwa kuchagua GUNX SMART BUSINESS"],
 
   ["All Products (", "Bidhaa Zote ("], ["▦ Category:", "▦ Kategoria:"], ["· Inventory", "· Stock"],
   ["My Cart (", "Kikapu Changu ("], ["Total:", "Jumla:"], ["Original debt:", "Deni la awali:"],
@@ -517,6 +517,13 @@ const EN_SW: Array<[string, string]> = [
   ["WELCOME", "KARIBU"], ["Welcome ", "Karibu "],
   ["Thank you for choosing GUNX SMART BUSINESS", "Ahsante kwa kuchagua GUNX SMART BUSINESS"]
 ];
+
+  ["Stock", "Stoo"], ["Subscriptions", "Usajili"], ["PENDING", "INASUBIRI"],
+  ["VERIFIED", "IMETHIBITISHWA"], ["REJECTED", "IMEKATALIWA"],
+  ["ONLINE", "MTANDAONI"], ["OFFLINE", "BILA MTANDAO"], ["LOADING", "INAPAKIA"],
+  ["CASHIER", "MHASIBU WA MAUZO"], ["MANAGER", "MENEJA"], ["STOCKKEEPER", "MSIMAMIZI WA STOO"],
+  ["BUSINESS OWNER", "MMILIKI WA BIASHARA"], ["PLAN", "MPANGO"], ["SUBSCRIPTION", "USAJILI"],
+  ["MEMBERS", "WANACHAMA"],
 
 function translate(value: string, language: "sw" | "en") {
   const pairs = language === "en" ? SW_EN : EN_SW;
