@@ -22,7 +22,7 @@ const statusText: Record<Subscription["status"], string> = {
   cancelled: "Usajili wa PRO umesitishwa",
 };
 
-export default function SubscriptionManagement({ darkMode = true }: { darkMode?: boolean }) {
+export default function SubscriptionManagement({ language = "sw", darkMode = true }: { language?: "sw" | "en"; darkMode?: boolean }) {
   const { shopId } = useShopContext();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [loading, setLoading] = useState(true);
