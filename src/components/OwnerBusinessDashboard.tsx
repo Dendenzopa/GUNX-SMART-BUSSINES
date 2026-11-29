@@ -6,7 +6,7 @@ import type { Product, Sale, Expense, DebtEntry } from "../domain/types";
 import type { PendingSale } from "../services/offlineSales";
 import { supabase } from "../lib/supabase";
 import type { RefundRecord } from "../domain/money";
-import { formatTZS } from "../domain/money";
+import { formatTZS, netProfit } from "../domain/money";
 
 type Props = {
   darkMode: boolean;
@@ -172,6 +172,12 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
     const date = new Date(item.createdAt);
     return date >= chartCurrentStart && date <= now;
   });
+  const currentPeriodBusinessSales = sales.filter(item => { const date = new Date(item.createdAt); return date >= chartCurrentStart && date <= now; });
+  const currentPeriodExpenses = expenses.filter(item => { const date = new Date(item.expenseDate ?? item.createdAt); return date >= chartCurrentStart && date <= now; });
+  const currentPeriodRefunds = refunds.filter(item => { const date = new Date(item.createdAt); return date >= chartCurrentStart && date <= now; });
+  const currentPeriodProfit = refundsLoaded && currentPeriodBusinessSales.length > 0
+    ? netProfit(currentPeriodBusinessSales, currentPeriodExpenses, currentPeriodRefunds)
+    : null;
   const previousPeriodSales = chartSales.filter(item => {
     const date = new Date(item.createdAt);
     return date >= chartPreviousStart && date < chartPreviousEnd;
@@ -319,6 +325,8 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
         <View style={s.summaryHeading}><Text style={s.summaryIcon}>▥</Text><Text style={[s.summaryTitle,darkMode&&{color:"#F4F7FA"}]}>Muhtasari wa Biashara</Text><Text style={s.summaryPeriod}>Leo</Text></View>
         <View style={s.summaryGrid}>
           <View style={[s.summaryTile,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={s.summaryTileIcon}>🛒</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Mauzo ya Leo</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{refundsLoaded ? formatTZS(todaySales.reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(todayStart, new Date(now.getTime() + 1))) : "Inapakia"}</Text></View>
+          <View style={[s.summaryTile,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={s.summaryTileIcon}>📈</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Faida Halisi (makadirio)</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{!refundsLoaded ? "Inapakia" : currentPeriodProfit === null ? "—" : formatTZS(currentPeriodProfit)}</Text></View>
+          <View style={[s.summaryTile,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={s.summaryTileIcon}>👥</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Wafanyakazi</Text><Text style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{staffCount === null ? "—" : staffCount}</Text></View>
           <View style={s.summaryTile}><Text style={s.summaryTileIcon}>📦</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Bidhaa Hai</Text><Text style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{activeProducts}</Text></View>
           <View style={s.summaryTile}><Text style={s.summaryTileIcon}>👛</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Madeni</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(debts.reduce((sum, item) => sum + item.balance, 0))}</Text></View>
           <View style={s.summaryTile}><Text style={s.summaryTileIcon}>💰</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Thamani ya Stock</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(stockValue)}</Text></View>
@@ -339,6 +347,7 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
           <Text numberOfLines={1} style={[s.chartTotal,darkMode&&{color:"#F4F7FA"}]}>{refundsLoaded ? formatTZS(chartTotal) : "Inapakia"}</Text>
           <View style={s.chartLegend}><Text style={[s.chartSubLabel,darkMode&&{color:"#F4F7FA"}]}>Mauzo {period.toLowerCase()}</Text><Text style={[s.trendPill, { color: chartColor }]}>{trendLabel}</Text></View>
           <View style={s.chartPlot}>
+            {currentPeriodSales.length === 0 ? <View style={s.chartEmpty}><Text style={[s.chartEmptyTitle,darkMode&&{color:"#F4F7FA"}]}>Hakuna mauzo katika kipindi hiki</Text><Text style={s.chartEmptyHint}>Grafu itaonekana baada ya mauzo halisi kuthibitishwa.</Text></View> : <>
             <View style={[s.chartGridLine, { top: 22 }]} /><View style={[s.chartGridLine, { top: 57 }]} />
             <View style={s.chartYAxis}><Text style={s.axisSmall}>{formatTZS(chartMax)}</Text><Text style={s.axisSmall}>0</Text></View>
             {chartPoints.map((point, index) => {
@@ -353,6 +362,7 @@ export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId
             })}
             {chartCoords.map((point, index) => <View key={"dot-" + index} style={[s.chartDot, { left: point.x - 3.5, top: point.y - 3.5, borderColor: chartColor }]} />)}
             <View style={[s.chartCallout, { left: Math.min(92, Math.max(4, chartCoords[peakIndex].x - 20)), borderColor: chartColor }]}><Text style={[s.chartCalloutText, { color: chartColor }]}>{formatTZS(chartPoints[peakIndex].amount)}</Text></View>
+            </>}
           </View>
           <View style={s.chartAxis}>{chartPoints.map(point => <Text key={point.label} style={s.axisText}>{period === "Leo" ? point.label.slice(0, 2) : point.label.slice(0, 3)}</Text>)}</View>
           <Text style={s.chartFoot}>Hujisasisha mauzo yanapoingia · Ulinganisho wa kipindi kilichopita</Text>
@@ -530,6 +540,9 @@ const s = StyleSheet.create({
   chartLegend: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 3, marginTop: 2 },
   chartSubLabel: { color: "#64748B", fontSize: 8 },
   trendPill: { fontSize: 7, fontWeight: "900" },
+  chartEmpty: { flex: 1, minHeight: 125, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
+  chartEmptyTitle: { color: "#142D42", fontSize: 13, fontWeight: "900", textAlign: "center" },
+  chartEmptyHint: { color: "#8194A5", fontSize: 11, textAlign: "center", marginTop: 6 },
   chartPlot: { height: 105, marginTop: 7, position: "relative", overflow: "hidden" },
   chartGridLine: { position: "absolute", left: 0, right: 0, borderTopWidth: 1, borderColor: "#E8EEF5", borderStyle: "dashed" },
   chartYAxis: { position: "absolute", left: 0, top: 0, bottom: 0, justifyContent: "space-between", zIndex: 3 },
