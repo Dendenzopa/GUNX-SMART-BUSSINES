@@ -9,6 +9,7 @@ import type { RefundRecord } from "../domain/money";
 import { formatTZS, netProfit } from "../domain/money";
 
 type Props = {
+  language?: "sw" | "en";
   darkMode: boolean;
   onToggleTheme: () => void;
   shopId: string | null;
@@ -61,7 +62,7 @@ function smoothLinePoints(points: Array<{ x: number; y: number }>) {
   return result;
 }
 
-export default function OwnerBusinessDashboard({ darkMode, onToggleTheme, shopId, sales, products, expenses, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
+export default function OwnerBusinessDashboard({ language = "sw", darkMode, onToggleTheme, shopId, sales, products, expenses, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
   const [businessName, setBusinessName] = useState("Biashara Yangu");
   const [ownerName, setOwnerName] = useState("Mmiliki wa Biashara");
   const [ownerEmail, setOwnerEmail] = useState("");
