@@ -98,8 +98,8 @@ function BusinessDirectory({ onBack, darkMode, language }: { onBack: () => void;
   return (
     <View style={[s.directory,darkMode&&{backgroundColor:"#081522"}]}>
       <Pressable onPress={onBack} style={s.backButton}><Text style={s.backText}>{tr("‹  Rudi Platform Overview", "‹  Back to Platform Overview")}</Text></Pressable>
-      <Text style={s.sectionEyebrow}>{tr("PLATFORM DIRECTORY", "PLATFORM DIRECTORY")}</Text>
-      <Text style={s.sectionTitle}>{tr("All Businesses", "All Businesses")}</Text>
+      <Text style={s.sectionEyebrow}>{tr("ORODHA YA JUKWAA", "PLATFORM DIRECTORY")}</Text>
+      <Text style={s.sectionTitle}>{tr("Biashara Zote", "All Businesses")}</Text>
       <Text style={s.sectionCopy}>{tr("Orodha ya biashara zilizosajiliwa kwenye GUNX SMART BUSINESS. Taarifa hizi zinapatikana kwa akaunti ya Super Admin pekee.", "List of businesses registered on GUNX SMART BUSINESS. This information is available to Super Admin accounts only.")}</Text>
       <View style={s.searchRow}>
         <TextInput
@@ -448,7 +448,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
       <Pressable onPress={onBack} style={s.backButton}><Text style={s.backText}>{tr("‹  Rudi Dashboard", "‹  Back to Dashboard")}</Text></Pressable>
       <View style={[s.moduleHero,darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}]}>
         <View style={s.moduleHeroIcon}><Text style={s.moduleHeroIconText}>{page.icon}</Text></View>
-        <Text style={s.moduleEyebrow}>GUNX SMART BUSINESS · SUPER ADMIN</Text>
+        <Text style={s.moduleEyebrow}>GUNX SMART BUSINESS · {tr("MSIMAMIZI MKUU", "SUPER ADMIN")}</Text>
         <Text style={[s.moduleTitle,darkMode&&{color:"#F4F7FA"}]}>{platformText(page.title, language)}</Text>
         <Text style={[s.moduleSubtitle,darkMode&&{color:"#C1CED8"}]}>{platformText(page.subtitle, language)}</Text>
       </View>
@@ -527,7 +527,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode, language, onLanguage
         {notifications.map(item=><Pressable key={item.id} onPress={()=>!item.read_at&&void markRead(item.id)} style={s.dataCard}>
           <View style={s.dataMetaRow}><Text style={s.dataTitle}>{item.title}</Text><Text style={[s.statusPill,item.severity==="critical"?s.statusBad:item.severity==="warning"?s.statusPending:s.statusGood]}>{item.severity.toUpperCase()}</Text></View>
           <Text style={s.dataSub}>{item.message}</Text>
-          <Text style={s.dataSub}>{new Date(item.created_at).toLocaleString("sw-TZ")} · {item.read_at?tr("Imesomwa", "Read"):tr("Haijasomwa — gusa kuweka imesomwa", "Unread — tap to mark as read")}</Text>
+          <Text style={s.dataSub}>{new Date(item.created_at).toLocaleString(language === "sw" ? "sw-TZ" : "en-GB")} · {item.read_at?tr("Imesomwa", "Read"):tr("Haijasomwa — gusa kuweka imesomwa", "Unread — tap to mark as read")}</Text>
         </Pressable>)}
         {!busy&&notifications.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>{tr("Hakuna arifa zilizohifadhiwa bado", "No notifications saved yet")}</Text></View>}
       </>}
@@ -665,7 +665,7 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
         </Pressable>
         <View style={s.brandBlock}>
           <Image
-            accessibilityLabel="GUNX SMART BUSINESS official logo"
+            accessibilityLabel={tr("Nembo rasmi ya GUNX SMART BUSINESS", "GUNX SMART BUSINESS official logo")}
             source={GUNX_OFFICIAL_LOGO}
             style={s.brandLogo}
             resizeMode="contain"
@@ -703,7 +703,7 @@ export default function PlatformOwnerDashboard({ language = "sw", onLanguageChan
             <View style={s.welcomeCopy}>
               <Text style={s.welcome}>{tr("Karibu Tena!", "Welcome Back!")}</Text>
               <Text style={s.profileName}>{accountName}</Text>
-              <View style={s.ownerBadge}><View style={s.ownerDot}/><Text style={s.ownerText}>SUPER ADMIN</Text></View>
+              <View style={s.ownerBadge}><View style={s.ownerDot}/><Text style={s.ownerText}>{tr("MSIMAMIZI MKUU", "SUPER ADMIN")}</Text></View>
             </View>
           </View>
 
