@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import { SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, View, Pressable, TextInput, Image, BackHandler } from "react-native";
-import { demoProducts, demoSales, demoExpenses } from "./src/data/demoData";
 import type { RefundRecord } from "./src/domain/money";
 import { countSales, formatTZS, netProfit, totalSales } from "./src/domain/money";
 import { allocateDiscountedLineAmounts, calculateCumulativeLineRefund } from "./src/domain/refundAllocation";
@@ -65,14 +64,14 @@ function Dashboard() {
  useEffect(()=>{const subscription=BackHandler.addEventListener("hardwareBackPress",()=>goBack());return ()=>subscription.remove();},[showMore,isPlatformAdmin,visibleScreens.join("|")]);
  useEffect(()=>{if(!visibleScreens.includes(screen)){screenHistory.current=[];screenRef.current="Home";resetToHome();}},[screen,shopRole,isPlatformAdmin,visibleScreens.join("|")]);
  useEffect(()=>{if(isPlatformAdmin){screenHistory.current=[];screenRef.current="Owner";setScreen("Owner");}},[isPlatformAdmin]);
- const [products,setProducts]=useState<Product[]>(supabaseConfigured ? [] : demoProducts);
- const [sales,setSales]=useState<Sale[]>(supabaseConfigured ? [] : demoSales);
+ const [products,setProducts]=useState<Product[]>([]);
+ const [sales,setSales]=useState<Sale[]>([]);
  const [refundTotal,setRefundTotal]=useState(0);
  const [refunds,setRefunds]=useState<RefundRecord[]>([]);
- const [refundsLoaded,setRefundsLoaded]=useState(!supabaseConfigured);
+ const [refundsLoaded,setRefundsLoaded]=useState(false);
  const [reportRange,setReportRange]=useState<"today"|"7d"|"30d"|"year"|"all">("30d");
- const [expenses,setExpenses]=useState<Expense[]>(supabaseConfigured ? [] : demoExpenses);
- const [debts,setDebts]=useState<DebtEntry[]>(supabaseConfigured ? [] : [{id:"d1",customerId:"c1",customerName:"Asha M.",saleId:"s-debt-1",originalAmount:12000,amountPaid:2000,balance:10000,createdAt:new Date().toISOString()}]);
+ const [expenses,setExpenses]=useState<Expense[]>([]);
+ const [debts,setDebts]=useState<DebtEntry[]>([]);
  const [expenseName,setExpenseName]=useState("");
  const [expenseAmount,setExpenseAmount]=useState("");
  const [debtorName,setDebtorName]=useState("");
@@ -83,7 +82,7 @@ function Dashboard() {
  const [refundKeys,setRefundKeys]=useState<Record<string,string>>({});
  const [refundQuantities,setRefundQuantities]=useState<Record<string,string>>({});
  const [cart,setCart]=useState<CartLine[]>([]);
- const [notice,setNotice]=useState(supabaseConfigured ? "Imeunganishwa na huduma za duka; data hupakiwa kutoka Supabase." : "DEMO MODE — changes are temporary and reset when the app restarts.");
+ const [notice,setNotice]=useState(supabaseConfigured ? "Imeunganishwa na huduma za duka; data hupakiwa kutoka Supabase." : "Huduma za Supabase hazijaunganishwa. Taarifa za biashara hazitaonyeshwa mpaka muunganisho uthibitishwe.");
  const [cloudLoading,setCloudLoading]=useState(false);
  const [pendingCheckoutKey,setPendingCheckoutKey]=useState<string | null>(null);
  const [isConnected,setIsConnected]=useState<boolean | null>(null);
