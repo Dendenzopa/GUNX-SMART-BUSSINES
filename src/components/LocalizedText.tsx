@@ -623,7 +623,7 @@ const EN_SW: Array<[string, string]> = [
   ["Your information has been uploaded.", "Taarifa zako zimepakiwa."],
   ["Identity documents", "Nyaraka za utambulisho"], ["Local government letter", "Barua ya serikali ya mtaa"],
   ["Phone invitation", "Mwaliko wa simu"], ["Subscription status", "Hali ya usajili"],
-  ["Choose role", "Chagua role"], ["Service status", "Hali ya huduma"],
+   ["Service status", "Hali ya huduma"],
 
   ["If price or inventory changes, the app will not silently change prices or delete sales. The owner should compare the customer's receipt with server records before taking action.", "Bei au stock ikibadilika, app haibadilishi bei kimyakimya wala haifuti mauzo. Mmiliki anapaswa kulinganisha risiti ya mteja na rekodi za server kabla ya kuchukua hatua."],
   ["This page is currently read-only and supports search. Suspending or deleting a business requires a status workflow, audit log and additional security confirmation.", "Kwa sasa ukurasa huu ni wa kutazama na kutafuta. Kusimamisha au kufuta biashara kutahitaji status workflow, audit log na uthibitisho wa ziada wa kiusalama."],
