@@ -287,7 +287,7 @@ function Dashboard() {
   if(!debtorName.trim()||!Number.isFinite(amount)||amount<=0){setNotice(tr("Weka jina la mteja na deni sahihi.","Enter a customer name and a valid debt amount."));return;}
   if(supabaseConfigured&&isConnected===false){setNotice(tr("Deni halijahifadhiwa. Unganisha mtandao ili kuepuka deni kurudiwa.","Debt was not saved. Connect to the internet to avoid duplicate records."));return;}
   if(supabaseConfigured){
-   if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
+   if(!supabase||!shopId){setNotice(tr("Hakuna duka lililounganishwa.","No business is connected."));return;}
    setCloudLoading(true);
    const {data,error}=await supabase.rpc("create_manual_debt",{p_shop_id:shopId,p_customer_name:debtorName.trim(),p_amount:amount,p_description:null});
    setCloudLoading(false);
@@ -355,7 +355,7 @@ function Dashboard() {
   if(supabaseConfigured&&isConnected===false){setNotice(tr("Refund haijafanyika. Unganisha mtandao ili kuthibitisha marejesho na stock.","Refund was not processed. Connect to the internet to confirm the return and stock update."));return;}
   if(supabaseConfigured){
    if(selected.some(item=>!item.line.id)){setNotice(tr("Taarifa za bidhaa za risiti hazijakamilika; refund salama haiwezekani.","Receipt line details are incomplete; a safe refund cannot be processed."));return;}
-   if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
+   if(!supabase||!shopId){setNotice(tr("Hakuna duka lililounganishwa.","No business is connected."));return;}
    const key=refundKeys[sale.id]??makeIdempotencyKey();
    if(!refundKeys[sale.id])setRefundKeys(v=>({...v,[sale.id]:key}));
    setCloudLoading(true);setNotice(tr("Inathibitisha marejesho kwenye database...","Confirming returns in the database..."));
