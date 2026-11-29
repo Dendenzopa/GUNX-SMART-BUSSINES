@@ -8,7 +8,8 @@ import { supabase, supabaseConfigured } from "../lib/supabase";
 import { registerAppInstallation, recordSignedInActivity } from "../services/appAnalytics";
 
 type ShopRole = "owner" | "manager" | "cashier" | "stockkeeper";
-const ShopContext = createContext<{ shopId: string | null; isPlatformAdmin: boolean; userId: string | null; shopRole: ShopRole | null; darkMode: boolean; toggleTheme: () => void; signOut: () => Promise<void> }>({ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, darkMode: true, toggleTheme: () => {}, signOut: async () => {} });
+type AppLanguage = "sw" | "en";
+const ShopContext = createContext<{ shopId: string | null; isPlatformAdmin: boolean; userId: string | null; shopRole: ShopRole | null; darkMode: boolean; toggleTheme: () => void; language: AppLanguage; setLanguage: (language: AppLanguage) => void; signOut: () => Promise<void> }>({ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, darkMode: true, toggleTheme: () => {}, language: "sw", setLanguage: () => {}, signOut: async () => {} });
 export function useShopContext() { return useContext(ShopContext); }
 
 const AUTH_REDIRECT_URL = "gunxsmartbusiness://auth/callback";
@@ -41,6 +42,7 @@ function normalizeEmployeePhone(value: string) {
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [darkMode, setDarkMode] = useState(true);
+  const [language, setLanguageState] = useState<AppLanguage>("sw");
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -82,6 +84,33 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     });
     return () => { active = false; };
   }, [session?.user.id]);
+
+  useEffect(() => {
+    let active = true;
+    const userId = session?.user.id;
+    const userKey = userId ? "@gunx/interface-language:" + userId : "@gunx/interface-language";
+    void Promise.all([
+      AsyncStorage.getItem(userKey),
+      AsyncStorage.getItem("@gunx/interface-language"),
+      Promise.resolve(session?.user.user_metadata?.preferred_language ?? null)
+    ]).then(([saved, fallback, profileLanguage]) => {
+      if (!active) return;
+      const preferred = saved ?? profileLanguage ?? fallback;
+      if (preferred === "sw" || preferred === "en") setLanguageState(preferred);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [session?.user.id]);
+
+  const setLanguage = (next: AppLanguage) => {
+    setLanguageState(next);
+    const userId = session?.user.id;
+    const key = userId ? "@gunx/interface-language:" + userId : "@gunx/interface-language";
+    void AsyncStorage.setItem(key, next).catch(() => {});
+    void AsyncStorage.setItem("@gunx/interface-language", next).catch(() => {});
+    if (supabase && userId) {
+      void supabase.auth.updateUser({ data: { preferred_language: next } }).catch(() => {});
+    }
+  };
 
   const toggleTheme = () => {
     setDarkMode(current => {
@@ -459,7 +488,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     setMessage("");
   }
 
-  if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, darkMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
+  if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, darkMode, toggleTheme, language, setLanguage, signOut }}>{children}</ShopContext.Provider>;
   if (loading) return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}><ActivityIndicator color="#43C99A" size="large"/></SafeAreaView>;
   if (!session || mode === "reset") return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}>
     <ScrollView contentContainerStyle={a.authScroll} keyboardShouldPersistTaps="handled">
@@ -536,7 +565,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       </View>
     </ScrollView>
   </SafeAreaView>;
-  return <ShopContext.Provider value={{ shopId, isPlatformAdmin, userId: session.user.id, shopRole, darkMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
+  return <ShopContext.Provider value={{ shopId, isPlatformAdmin, userId: session.user.id, shopRole, darkMode, toggleTheme, language, setLanguage, signOut }}>{children}</ShopContext.Provider>;
 }
 
 const a = StyleSheet.create({
