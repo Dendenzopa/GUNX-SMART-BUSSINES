@@ -305,9 +305,28 @@ begin
    'si');
   if position('s.branch_id IS NOT NULL' in v_def)=0 then raise exception 'Could not branch-scope get_shop_sales'; end if;
   execute v_def;
+
+  -- A selected-branch sales reader for the Reports screen; preserve the same
+  -- cost privacy and cashier-own-sale rules as get_shop_sales.
+  v_def:=pg_get_functiondef('public.get_shop_sales(uuid,uuid)'::regprocedure);
+  v_def:=replace(v_def,
+    'FUNCTION public.get_shop_sales(p_shop_id uuid, p_sale_id uuid DEFAULT NULL::uuid)',
+    'FUNCTION public.get_branch_sales(p_shop_id uuid, p_branch_id uuid, p_sale_id uuid DEFAULT NULL::uuid)');
+  v_def:=replace(v_def,'WHERE s.shop_id=p_shop_id','WHERE s.shop_id=p_shop_id AND s.branch_id=p_branch_id');
+  v_def:=replace(v_def,E'BEGIN\n',
+    E'BEGIN\n  IF auth.uid() IS NULL OR NOT public.has_branch_access(p_shop_id,p_branch_id) THEN\n    RAISE EXCEPTION ''Not authorized for this branch'' USING ERRCODE=''42501'';\n  END IF;\n');
+  if position('FUNCTION public.get_branch_sales(' in v_def)=0
+     or position('s.branch_id=p_branch_id' in v_def)=0
+     or position('Not authorized for this branch' in v_def)=0 then
+    raise exception 'Could not create selected-branch sales reader';
+  end if;
+  execute v_def;
  end if;
 end;
 $branch_sales_reader$;
+
+revoke all on function public.get_branch_sales(uuid,uuid,uuid) from public,anon;
+grant execute on function public.get_branch_sales(uuid,uuid,uuid) to authenticated;
 
 comment on column public.sales.branch_id is 'Branch where the sale was completed; null is retained only for pre-branch historical sales.';
 comment on function public.checkout_sale_in_branch(uuid,uuid,uuid,jsonb,text,numeric,uuid,numeric) is
