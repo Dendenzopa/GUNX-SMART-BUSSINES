@@ -167,7 +167,7 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
   Subscriptions: {
     icon: "🛡️", title: "Vifurushi na Usajili",
     subtitle: "Dhibiti mipango ya Free na Pro, muda wa usajili na uthibitishaji wa malipo.",
-    status: "Muhtasari unaonyesha biashara, provider, kiasi, status na tarehe ya ombi pekee. Kuthibitisha au kukataa malipo kutahitaji utaratibu salama wa uhakiki na audit trail.",
+    status: "Muhtasari unaonyesha biashara, mtoa huduma, kiasi, hali na tarehe ya ombi pekee. Kuthibitisha au kukataa malipo kutahitaji ukaguzi salama na kumbukumbu ya kila hatua.",
     sections: [
       { heading: "Mipango ya huduma", body: "Muhtasari wa vifurushi vinavyotumika kwenye GUNX SMART BUSINESS.", items: ["FREE — matumizi ya msingi kulingana na mipaka ya mpango", "PRO — huduma za ziada kwa usajili unaotumika", "Usajili ulioisha muda hurudi Free bila kufuta data ya biashara"] },
       { heading: "Uthibitishaji wa malipo", body: "Malipo ya Pro yanahitaji kuhakikiwa kabla ya kuwasha huduma.", items: ["M-Pesa, HaloPesa, Mixx, Airtel Money au Benki", "Kiasi kinachotarajiwa: TZS 5,000", "Hali za ombi: Pending, Verified au Rejected"] }
