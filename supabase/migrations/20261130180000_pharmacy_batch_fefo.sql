@@ -75,6 +75,35 @@ create table if not exists public.pharmacy_batches(
  foreign key(shop_id,product_id) references public.products(shop_id,id) on delete restrict,
  foreign key(shop_id,receipt_id) references public.pharmacy_batch_receipts(shop_id,id) on delete restrict
 );
+alter table public.pharmacy_batches add column if not exists quantity_adjustment numeric(14,3) not null default 0;
+alter table public.pharmacy_batches drop constraint if exists pharmacy_batches_quantity_remaining_check;
+alter table public.pharmacy_batches add constraint pharmacy_batches_quantity_remaining_check
+ check(quantity_remaining>=0 and quantity_remaining<=quantity_received+quantity_adjustment
+   and quantity_received+quantity_adjustment>=0);
+
+alter table public.pharmacy_batch_receipts drop constraint if exists pharmacy_batch_receipts_receipt_type_check;
+alter table public.pharmacy_batch_receipts add constraint pharmacy_batch_receipts_receipt_type_check
+ check(receipt_type in ('supplier_receive','opening_balance','adjustment'));
+
+alter table public.pharmacy_batch_movements drop constraint if exists pharmacy_batch_movements_movement_type_check;
+alter table public.pharmacy_batch_movements add constraint pharmacy_batch_movements_movement_type_check
+ check(movement_type in ('receive','opening','dispense','adjust_in','adjust_out'));
+alter table public.pharmacy_batch_movements drop constraint if exists pharmacy_batch_movements_sign_check;
+alter table public.pharmacy_batch_movements add constraint pharmacy_batch_movements_sign_check check(
+ (movement_type in ('receive','opening','adjust_in') and quantity_change>0)
+ or (movement_type in ('dispense','adjust_out') and quantity_change<0)
+);
+
+alter table public.branch_stock_movements drop constraint if exists branch_stock_movements_movement_type_check;
+alter table public.branch_stock_movements add constraint branch_stock_movements_movement_type_check
+ check(movement_type in ('transfer_out','transfer_in','receive_in','sale_out','pharmacy_receive_in','pharmacy_opening_in','pharmacy_dispense_out','pharmacy_adjust_in','pharmacy_adjust_out'));
+alter table public.branch_stock_movements drop constraint if exists branch_stock_movements_sign_check;
+alter table public.branch_stock_movements add constraint branch_stock_movements_sign_check check(
+ (movement_type='transfer_out' and quantity_change<0)
+ or (movement_type in ('transfer_in','receive_in','pharmacy_receive_in','pharmacy_opening_in','pharmacy_adjust_in') and quantity_change>0)
+ or (movement_type in ('sale_out','pharmacy_dispense_out','pharmacy_adjust_out') and quantity_change<0)
+);
+
 create index if not exists pharmacy_batches_fefo_idx
  on public.pharmacy_batches(shop_id,branch_id,product_id,expiry_date,received_at,id)
  where quantity_remaining>0;
@@ -409,6 +438,69 @@ end;
 $pharmacy_opening$;
 revoke all on function public.record_pharmacy_opening_batch(uuid,uuid,uuid,text,date,numeric,numeric,uuid,text) from public,anon;
 grant execute on function public.record_pharmacy_opening_batch(uuid,uuid,uuid,text,date,numeric,numeric,uuid,text) to authenticated;
+
+create or replace function public.adjust_pharmacy_batch_stock(
+ p_shop_id uuid,p_branch_id uuid,p_batch_id uuid,p_quantity_change numeric,
+ p_reason text,p_idempotency_key uuid
+)
+returns uuid
+language plpgsql security definer set search_path=public,pg_temp
+as $pharmacy_adjust$
+declare
+ v_user uuid:=auth.uid();v_mode text;v_receipt uuid;v_old_hash text;v_hash text;
+ v_product_id uuid;v_quantity numeric;v_cost numeric;v_new_quantity numeric;
+begin
+ if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ select business_mode into v_mode from public.shops where id=p_shop_id;
+ if v_mode is distinct from 'pharmacy' then raise exception 'Pharmacy Mode is required'; end if;
+ if not public.has_pharmacy_permission(p_shop_id,'pharmacy.stock.adjust') then
+  raise exception 'Pharmacy stock adjustment permission required' using errcode='42501';
+ end if;
+ if not public.has_branch_access(p_shop_id,p_branch_id) then raise exception 'Not assigned to this branch' using errcode='42501'; end if;
+ if p_quantity_change is null or p_quantity_change=0 or abs(p_quantity_change)>100000000
+  or p_reason is null or length(trim(p_reason))<3 or length(trim(p_reason))>300 or p_idempotency_key is null then
+  raise exception 'Adjustment quantity, reason and idempotency key are required';
+ end if;
+ perform 1 from public.branches b where b.shop_id=p_shop_id and b.id=p_branch_id and b.active for update;
+ if not found then raise exception 'Branch not found or inactive'; end if;
+ select product_id,quantity_remaining,unit_cost into v_product_id,v_quantity,v_cost
+ from public.pharmacy_batches where shop_id=p_shop_id and branch_id=p_branch_id and id=p_batch_id for update;
+ if not found then raise exception 'Pharmacy batch not found in this branch'; end if;
+ v_new_quantity:=v_quantity+p_quantity_change;
+ if v_new_quantity<0 then raise exception 'Batch adjustment would create negative quantity'; end if;
+ v_hash:=md5(jsonb_build_object('branch',p_branch_id,'batch',p_batch_id,'change',p_quantity_change,'reason',trim(p_reason))::text);
+ insert into public.pharmacy_batch_receipts(shop_id,branch_id,receipt_type,idempotency_key,request_hash,note,created_by)
+ values(p_shop_id,p_branch_id,'adjustment',p_idempotency_key,v_hash,left(trim(p_reason),500),v_user)
+ on conflict(shop_id,idempotency_key) do nothing returning id into v_receipt;
+ if v_receipt is null then
+  select id,request_hash into v_receipt,v_old_hash from public.pharmacy_batch_receipts
+  where shop_id=p_shop_id and idempotency_key=p_idempotency_key for update;
+  if v_old_hash is distinct from v_hash then raise exception 'Idempotency key reused with different batch adjustment'; end if;
+  return v_receipt;
+ end if;
+ perform 1 from public.branch_stock bs where bs.shop_id=p_shop_id and bs.branch_id=p_branch_id and bs.product_id=v_product_id for update;
+ if not found then raise exception 'Branch stock balance missing for batch product'; end if;
+ update public.pharmacy_batches set quantity_remaining=v_new_quantity,
+  quantity_adjustment=quantity_adjustment+p_quantity_change
+ where id=p_batch_id;
+ update public.branch_stock set quantity=quantity+p_quantity_change,updated_at=now()
+ where shop_id=p_shop_id and branch_id=p_branch_id and product_id=v_product_id;
+ update public.products set stock_quantity=stock_quantity+p_quantity_change
+ where shop_id=p_shop_id and id=v_product_id and stock_quantity+p_quantity_change>=0;
+ if not found then raise exception 'Adjustment would make aggregate product stock negative'; end if;
+ insert into public.pharmacy_batch_movements(shop_id,branch_id,product_id,batch_id,receipt_id,movement_type,quantity_change,unit_cost_snapshot,note,created_by)
+ values(p_shop_id,p_branch_id,v_product_id,p_batch_id,v_receipt,
+  case when p_quantity_change>0 then 'adjust_in' else 'adjust_out' end,
+  p_quantity_change,v_cost,left(trim(p_reason),500),v_user);
+ insert into public.branch_stock_movements(shop_id,branch_id,product_id,pharmacy_receipt_id,movement_type,quantity_change,created_by)
+ values(p_shop_id,p_branch_id,v_product_id,v_receipt,
+  case when p_quantity_change>0 then 'pharmacy_adjust_in' else 'pharmacy_adjust_out' end,
+  p_quantity_change,v_user);
+ return v_receipt;
+end;
+$pharmacy_adjust$;
+revoke all on function public.adjust_pharmacy_batch_stock(uuid,uuid,uuid,numeric,text,uuid) from public,anon;
+grant execute on function public.adjust_pharmacy_batch_stock(uuid,uuid,uuid,numeric,text,uuid) to authenticated;
 
 create or replace function public.get_pharmacy_expiry_alerts(p_shop_id uuid,p_branch_id uuid,p_days integer default 30)
 returns table(product_id uuid,product_name text,batch_id uuid,batch_number text,expiry_date date,
