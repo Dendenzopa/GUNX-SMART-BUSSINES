@@ -17,17 +17,17 @@ GRANT SELECT ON public.debts,public.debt_payments TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.create_manual_debt(
  p_shop_id uuid,p_customer_name text,p_amount numeric,p_description text DEFAULT NULL
-) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
 DECLARE cid uuid;did uuid;
 BEGIN
  INSERT INTO public.customers(shop_id,name) VALUES(p_shop_id,p_customer_name) RETURNING id INTO cid;
  INSERT INTO public.debts(id,shop_id,customer_id,description,original_amount,balance,created_by)
  VALUES('33333333-3333-4333-8333-333333333333',p_shop_id,cid,p_description,p_amount,p_amount,auth.uid()) RETURNING id INTO did;
  RETURN did;
-END $;
+END $$;
 CREATE OR REPLACE FUNCTION public.record_debt_payment(
  p_debt_id uuid,p_amount numeric,p_method text DEFAULT 'cash',p_note text DEFAULT NULL
-) RETURNS numeric LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $
+) RETURNS numeric LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
 DECLARE d public.debts%rowtype;new_balance numeric;
 BEGIN
  SELECT * INTO d FROM public.debts WHERE id=p_debt_id FOR UPDATE;
@@ -36,7 +36,7 @@ BEGIN
  VALUES(d.shop_id,d.id,p_amount,p_method,p_note,auth.uid());
  UPDATE public.debts SET balance=new_balance WHERE id=d.id;
  RETURN new_balance;
-END $;
+END $$;
 
 
 CREATE TABLE public.expenses(
