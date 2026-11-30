@@ -5,10 +5,10 @@ import { supabase } from "../lib/supabase";
 import { formatTZS } from "../domain/money";
 import type { Product } from "../domain/types";
 
-type Props = { shopId: string | null; onProductsChanged: () => void; darkMode?: boolean };
+type Props = { shopId: string | null; onProductsChanged: () => void; darkMode?: boolean; businessMode?: "general_business" | "pharmacy" };
 type SelectedImage = { uri: string; mimeType?: string | null };
 
-export default function ProductManagement({ shopId, onProductsChanged, darkMode = true }: Props) {
+export default function ProductManagement({ shopId, onProductsChanged, darkMode = true, businessMode = "general_business" }: Props) {
   const [items, setItems] = useState<Product[]>([]);
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
@@ -174,9 +174,9 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
   return <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: darkMode ? "#081522" : "#F8FAFC" }} contentContainerStyle={s.content}>
     <View style={s.intro}>
       <View style={s.introCopy}>
-        <Text style={[s.eyebrow, !darkMode && { color: "#087A5A" }]}>GUNX CATALOGUE</Text>
-        <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Usimamizi wa bidhaa</Text>
-        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Jenga katalogi safi yenye picha, bei na taarifa sahihi za kila bidhaa.</Text>
+        <Text style={[s.eyebrow, !darkMode && { color: "#087A5A" }]}>{businessMode === "pharmacy" ? "GUNX PHARMACY CATALOGUE" : "GUNX CATALOGUE"}</Text>
+        <Text style={[s.title, !darkMode && { color: "#142D42" }]}>{businessMode === "pharmacy" ? "Usimamizi wa dawa" : "Usimamizi wa bidhaa"}</Text>
+        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{businessMode === "pharmacy" ? "Katalogi ya dawa. Hatua za batch, expiry na FEFO zitawezeshwa baada ya migration salama ya pharmacy." : "Jenga katalogi safi yenye picha, bei na taarifa sahihi za kila bidhaa."}</Text>
       </View>
       <View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View>
     </View>
