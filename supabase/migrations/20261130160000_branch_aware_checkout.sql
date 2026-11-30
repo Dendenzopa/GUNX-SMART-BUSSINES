@@ -179,7 +179,7 @@ begin
   end if;
 
   v_def:=regexp_replace(v_def,
-    $pattern$insert into public\.checkout_requests\(shop_id, idempotency_key, sale_id\)\s+values\(p_shop_id, p_idempotency_key, v_sale_id\);$pattern$,
+    $pattern$insert into public\.checkout_requests\(shop_id\s*,\s*idempotency_key\s*,\s*sale_id\)\s+values\s*\(\s*p_shop_id\s*,\s*p_idempotency_key\s*,\s*v_sale_id\s*\);$pattern$,
     $replacement$insert into public.checkout_requests(shop_id, idempotency_key, sale_id, branch_id)
   values(p_shop_id, p_idempotency_key, v_sale_id, p_branch_id);$replacement$,
     's');
