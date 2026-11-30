@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import LocalizedText from "./LocalizedText";
+const Text = LocalizedText;
 import * as ImagePicker from "expo-image-picker";
 import { supabase } from "../lib/supabase";
 import { formatTZS } from "../domain/money";
