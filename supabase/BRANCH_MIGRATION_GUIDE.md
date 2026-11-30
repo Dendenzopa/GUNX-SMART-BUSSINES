@@ -25,7 +25,8 @@ Apply exactly in this order:
 
 Apply `0032_branch_low_stock_alerts.sql` only after migrations `0024` through `0031` and their app/RLS dependencies have been reconciled and tested in a disposable database.
 
-- Creates one active alert event per product and branch when stock crosses from above its reorder threshold to at-or-below it.
+- Creates one active alert event per product and branch when stock crosses from above its reorder threshold to at-or-below it; it also handles newly seeded low-stock rows and backfills already-low balances when first installed.
+- Owners and authorized managers can configure a separate reorder threshold for each product at each branch through `set_branch_stock_reorder_level`; setting zero disables alerts for that product/location.
 - Resolves the active alert when stock is replenished above the threshold or the threshold is disabled (set to zero). A later downward crossing creates a new event.
 - Always addresses the Boss; managers and stockkeepers receive alerts only when explicitly assigned to the affected branch.
 - Exposes recipient-scoped read and mark-as-read RPCs. It does not grant direct client writes to alert or recipient tables.
