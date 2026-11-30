@@ -123,7 +123,8 @@ function Dashboard() {
  const [stockInAmount,setStockInAmount]=useState("1");
  const [openingCash,setOpeningCash]=useState("0");
  const [countedCash,setCountedCash]=useState("");
- const [dailyCloseSummary,setDailyCloseSummary]=useState<any>(null);\n const [branchCloseHistory,setBranchCloseHistory]=useState<any[]>([]);
+ const [dailyCloseSummary,setDailyCloseSummary]=useState<any>(null);
+ const [branchCloseHistory,setBranchCloseHistory]=useState<any[]>([]);
  const [dailyCloseBusy,setDailyCloseBusy]=useState(false);
  const [dailyCloseKey,setDailyCloseKey]=useState<string|null>(null);
  const [pharmacyProductId,setPharmacyProductId]=useState("");
