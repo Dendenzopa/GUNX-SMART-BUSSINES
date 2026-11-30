@@ -84,8 +84,14 @@ begin
     return new;
   end if;
 
-  -- A threshold of zero means alerts are intentionally disabled for this item/location.
+  -- A threshold of zero disables alerts and resolves any existing active event.
   if new.reorder_level <= 0 then
+    update public.branch_stock_alerts
+    set status = 'resolved', resolved_at = now()
+    where shop_id = new.shop_id
+      and branch_id = new.branch_id
+      and product_id = new.product_id
+      and status = 'active';
     return new;
   end if;
 
