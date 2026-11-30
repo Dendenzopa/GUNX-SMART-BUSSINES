@@ -46,7 +46,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     const { data: auth } = await supabase.auth.getUser();
     const currentId = auth.user?.id;
     const { data, error } = await supabase.from("shop_members").select("user_id,role").eq("shop_id", shopId).order("role");
-    if (error) { setNotice("Imeshindikana kupakia wafanyakazi: " + error.message); setLoading(false); return; }
+    if (error) { setNotice("Imeshindikana kupakia wafanyakazi. Tafadhali jaribu tena."); setLoading(false); return; }
     const rows = (data ?? []) as Member[];
     setMembers(rows);
     setOwner(Boolean(rows.find(row => row.user_id === currentId && row.role === "owner")));
@@ -81,7 +81,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
       p_shop_id: shopId, p_phone_e164: target, p_role: role
     });
     setBusy(false);
-    if (error || !token) { setNotice("Mwaliko haukutengenezwa: " + (error?.message ?? "Jaribu tena.")); return; }
+    if (error || !token) { setNotice("Mwaliko haukutengenezwa. Tafadhali jaribu tena."); return; }
     const link = Platform.OS === "web" && typeof window !== "undefined"
       ? window.location.origin + "/?invite=" + encodeURIComponent(String(token))
       : "gunxsmartbusiness://auth/callback?invite=" + encodeURIComponent(String(token));
@@ -96,7 +96,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     setBusy(true);
     const { error } = await supabase.rpc("update_shop_member_role", { p_shop_id: shopId, p_user_id: member.user_id, p_role: nextRole });
     setBusy(false);
-    setNotice(error ? "Jukumu halijabadilishwa: " + error.message : "Jukumu limebadilishwa.");
+    setNotice(error ? "Jukumu halijabadilishwa. Tafadhali jaribu tena." : "Jukumu limebadilishwa.");
     await load();
   }
 
@@ -105,7 +105,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     setBusy(true);
     const { data, error } = await supabase.rpc("get_shop_member_permissions", { p_shop_id: shopId, p_user_id: member.user_id });
     setBusy(false);
-    if (error) { setNotice("Ruhusa hazijapakiwa: " + error.message); return; }
+    if (error) { setNotice("Ruhusa hazijapakiwa. Tafadhali jaribu tena."); return; }
     setPermissionTarget(member);
     setPermissions(Array.isArray(data) ? data : []);
     setNotice("Badilisha ruhusa za meneja kisha uhifadhi. Ruhusa ambazo hazijachaguliwa zitafungwa.");
@@ -126,7 +126,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
       p_shop_id: shopId, p_user_id: permissionTarget.user_id, p_permissions: [...next]
     });
     setBusy(false);
-    if (error) { setNotice("Ruhusa hazijahifadhiwa: " + error.message); return; }
+    if (error) { setNotice("Ruhusa hazijahifadhiwa. Tafadhali jaribu tena."); return; }
     setPermissions([...next]);
     setNotice("Ruhusa za meneja zimehifadhiwa na kuanza kutumika.");
     setPermissionTarget(null);
@@ -138,7 +138,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     setBusy(true);
     const { error } = await supabase.rpc("remove_shop_member", { p_shop_id: shopId, p_user_id: member.user_id });
     setBusy(false);
-    setNotice(error ? "Mfanyakazi hajaondolewa: " + error.message : "Mfanyakazi ameondolewa kwenye duka.");
+    setNotice(error ? "Mfanyakazi hajaondolewa. Tafadhali jaribu tena." : "Mfanyakazi ameondolewa kwenye duka.");
     await load();
   }
 
@@ -146,7 +146,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Wafanyakazi wa Duka</Text>
     <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Alika wafanyakazi kwa namba ya simu. Kila mfanyakazi atakuwa na akaunti yake binafsi na ataingia kwa simu na password.</Text>
     {loading && <ActivityIndicator color="#43C99A" />}
-    {!owner && !loading && <Text style={[s.notice, !darkMode && { color: "#075E46", backgroundColor: "#E8F7F0" }]}>Akaunti hii haina ruhusa ya mmiliki. Unaweza kuona orodha tu; maamuzi ya ruhusa yanathibitishwa na database.</Text>}
+    {!owner && !loading && <Text style={[s.notice, !darkMode && { color: "#075E46", backgroundColor: "#E8F7F0" }]}>Akaunti hii haina ruhusa ya mmiliki. Unaweza kuona orodha ya wafanyakazi tu.</Text>}
     {owner && <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Ongeza mfanyakazi</Text>
       <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Ingiza namba ya simu ya mfanyakazi. Link ya mwaliko itatengenezwa ili umshirikishe.</Text>
@@ -184,7 +184,6 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     </View>}
     <Pressable onPress={() => void load()} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>↻ Sasisha orodha</Text></Pressable>
     <Text style={[s.notice, !darkMode && { color: "#075E46", backgroundColor: "#E8F7F0" }]}>{notice}</Text>
-    <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Usalama: kuongeza, kubadilisha nafasi na kuondoa wanachama hufanywa na RPC za database zinazokagua jukumu la mmiliki. Wafanyakazi hujiunga kwa namba ya simu iliyothibitishwa kwa SMS.</Text>
   </ScrollView>;
 }
 
