@@ -393,7 +393,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
       </>}
 
       {moduleKey==="Security" && <>
-        <Text style={s.dataSectionTitle}>Audit trail · Matukio 50 ya mwisho</Text>
+        <Text style={s.dataSectionTitle}>Kumbukumbu za Usalama · Matukio 50 ya mwisho</Text>
         {audit.map(item=><View key={item.id} style={s.dataCard}>
           <Text style={s.dataTitle}>{item.action}</Text>
           <Text style={s.dataSub}>Aina: {item.target_type} · ID: {item.target_id||"—"}</Text>
