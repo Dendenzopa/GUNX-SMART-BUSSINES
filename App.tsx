@@ -226,7 +226,7 @@ function Dashboard() {
     try{
      if(!item.branchId)throw new Error("BRANCH_REQUIRED: mauzo ya zamani offline hayana tawi lililothibitishwa; yahakikiwe na Boss.");
       const result=await submitCheckout({shopId:item.shopId,branchId:item.branchId,idempotencyKey:item.idempotencyKey,items:item.items,paymentMethod:"cash",expectedTotal:item.sale.total});
-     const {data:confirmedSales}=await client.rpc("get_shop_sales",{p_shop_id:shopId,p_sale_id:result.saleId});
+     const {data:confirmedSales}=await client.rpc("get_branch_sales",{p_shop_id:shopId,p_branch_id:activeBranchId,p_sale_id:result.saleId});
      const confirmedSale=confirmedSales?.[0] ?? null;
      setSales(current=>current.map(sale=>sale.id===item.sale.id?(confirmedSale?{
       id:confirmedSale.id,receiptNumber:confirmedSale.receipt_number,createdAt:confirmedSale.created_at,
@@ -273,7 +273,7 @@ function Dashboard() {
     setCloudLoading(false);
    });
   Promise.all([
-   supabase.rpc("get_shop_sales",{p_shop_id:shopId}),
+   supabase.rpc("get_branch_sales",{p_shop_id:shopId,p_branch_id:activeBranchId}),
    supabase.from("expenses").select("id,description,category,amount,expense_date,created_at").eq("shop_id",shopId).eq("branch_id",activeBranchId).order("created_at",{ascending:false}),
    supabase.from("debts").select("id,customer_id,description,original_amount,balance,created_at,customers(name)").eq("shop_id",shopId).order("created_at",{ascending:false}),
    supabase.from("sale_refunds").select("sale_id,refund_total,created_at,sale_refund_items(sale_item_id,quantity)").eq("shop_id",shopId)
