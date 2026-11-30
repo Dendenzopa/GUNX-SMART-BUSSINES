@@ -111,7 +111,7 @@ begin
    v_line:=round(v_product.selling_price*v_item.quantity,2);
    insert into public.sale_items(sale_id,product_id,product_name_snapshot,quantity,unit_price,unit_cost_snapshot,line_total)
    values(v_sale_id,v_product.id,v_product.name,v_item.quantity,v_product.selling_price,v_product.cost_price,v_line);
-   update public.products set stock_quantity=stock_quantity-v_item.quantity where id=v_product.id;
+   update public.products set stock_quantity = stock_quantity - v_item.quantity where id = v_product.id;
    insert into public.stock_movements(shop_id, product_id, movement_type, quantity_change, reference_id, created_by)
    values(p_shop_id, v_product.id, 'sale', -v_item.quantity, v_sale_id, auth.uid());
  end loop;
