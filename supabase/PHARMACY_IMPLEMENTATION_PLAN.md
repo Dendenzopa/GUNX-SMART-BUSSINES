@@ -214,3 +214,22 @@ GitHub PR metadata confirms the existing branch chain:
 The latest inspected PR states are all OPEN and Draft. CI snapshot for the inspected head commits: PR #12 passed, PR #13 passed, PR #56 passed; PR #57 had no workflow run returned for head `4dead01860537d9d4cc6f78d77671d3da989fe73`. These are per-head snapshots, not proof of an integrated build.
 
 The branch chain confirms that the current pharmacy PR is not yet stacked on the branch-aware POS implementation. The safe next integration target is a new, explicitly reviewed integration branch containing the verified prerequisite history, rather than retargeting PR #57 directly. Do not mark PR #57 ready, merge any of these draft PRs, or deploy on the strength of the individual CI results alone.
+
+
+### 12.5 Extended prerequisite and mergeability audit (2026-11-30)
+
+The dependency audit was extended upstream beyond PR #12. Current GitHub PR metadata confirms:
+- PR #7: email confirmation and password recovery; head `feature/email-auth-recovery`, open and draft.
+- PR #9: phone login; based on `feature/email-auth-recovery`, open and draft.
+- PR #10: role-aware dashboards; based on `feature/platform-owner-analytics`, open and draft.
+- PR #11: product-cost privacy; based on `feature/role-aware-dashboards`, open and draft.
+- PR #12: branch schema; based on the exact PR #11 head `4047b6cbb91da7ae1d39c770cef9bbd8def05119`, open and draft.
+- PR #13: branch-aware operations; based on the PR #12 head, open and draft.
+- PR #56: business modes; based directly on `main`, open and draft.
+- PR #57: Pharmacy dashboard/POS integration; based on the PR #56 head, open and draft.
+
+PR #9 explicitly requires the email-auth recovery base. PR #10 requires the platform-owner analytics base. PR #11 requires role-aware dashboards. PR #12 explicitly depends on PR #11. PR #13 stacks on PR #12. This means the branch feature chain is not an isolated pair of PRs; it inherits authentication, platform-owner analytics, role authorization and product-cost privacy changes.
+
+Fresh compare snapshots show `feature/email-auth-recovery`, `feature/platform-owner-analytics`, `feature/role-aware-dashboards`, and `feature/protect-product-cost-data` are each diverged from `main` by 26 commits behind their common ancestor. PRs #7, #8, #9 and #10 currently report `mergeable=false`; PRs #11, #12 and #13 report `mergeable=true` at the time inspected. PR #56 is 20 commits ahead of `main` with no behind commits; PR #57 is 12 commits ahead of PR #56 with no behind commits. PR #13's head CI run and PR #56's head CI run completed successfully; PR #57's inspected head returned no PR-triggered workflow run. Individual CI success does not validate a combined integration.
+
+**Merge gate:** Do not merge PR #12/#13 ahead of their prerequisite history, and do not merge PR #56/#57 as if they already include branch-aware stock operations. First reconcile the conflicting/diverged authentication and role/dashboard prerequisite history, then integrate the branch chain with business modes in a dedicated reviewed integration branch. Re-run CI on the exact resulting head, test the ordered migration chain on disposable/staging Supabase, and run RLS/checkout/FEFO acceptance tests. Only then merge the approved PR sequence. No merge, Production migration, or Production deployment was performed during this audit.
