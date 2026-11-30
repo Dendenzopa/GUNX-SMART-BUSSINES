@@ -2,16 +2,10 @@
 -- Run from the repository root with psql -v ON_ERROR_STOP=1 -f scripts/test-business-mode-postgres.sql.
 
 create schema auth;
-do $
-begin
-  if not exists (select 1 from pg_roles where rolname = 'anon') then
-    create role anon nologin;
-  end if;
-  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
-    create role authenticated nologin;
-  end if;
-end;
-$;
+select 'create role anon nologin'
+where not exists (select 1 from pg_roles where rolname = 'anon') \gexec
+select 'create role authenticated nologin'
+where not exists (select 1 from pg_roles where rolname = 'authenticated') \gexec
 
 create or replace function auth.uid()
 returns uuid
