@@ -14,4 +14,8 @@ assert.match(sql, /get_my_branch_stock_alerts/);
 assert.match(sql, /mark_branch_stock_alert_read/);
 assert.match(sql, /has_branch_access\(shop_id, branch_id\)/);
 assert.match(sql, /revoke all on public\.branch_stock_alert_recipients from public, anon, authenticated/i);
+assert.match(app, /get_my_branch_stock_alerts/);
+assert.match(app, /mark_branch_stock_alert_read/);
+assert.match(app, /Vibration\\.vibrate\\(\\[0,900,300,900,300,900\\]\\)/);
+assert.match(app, /STOCK INAKARIBIA KUISHA/);
 console.log("Branch low-stock alert event, deduplication, re-arm and recipient isolation checks passed.");
