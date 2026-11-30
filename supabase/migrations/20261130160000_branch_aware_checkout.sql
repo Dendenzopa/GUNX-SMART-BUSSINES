@@ -7,16 +7,30 @@ alter table public.sales add constraint sales_branch_fk
   foreign key(shop_id,branch_id) references public.branches(shop_id,id) on delete restrict;
 create unique index if not exists sales_shop_id_id_unique on public.sales(shop_id,id);
 create index if not exists sales_shop_branch_created_idx on public.sales(shop_id,branch_id,created_at desc);
+update public.sales s
+set branch_id=b.id
+from public.branches b
+where b.shop_id=s.shop_id and b.is_primary and s.branch_id is null;
+
 
 alter table public.checkout_requests add column if not exists branch_id uuid;
 alter table public.checkout_requests add constraint checkout_requests_branch_fk
   foreign key(shop_id,branch_id) references public.branches(shop_id,id) on delete restrict;
+update public.checkout_requests cr
+set branch_id=s.branch_id
+from public.sales s
+where s.shop_id=cr.shop_id and s.id=cr.sale_id and cr.branch_id is null;
+
 
 alter table public.stock_movements add column if not exists branch_id uuid;
 alter table public.stock_movements add constraint stock_movements_branch_fk
   foreign key(shop_id,branch_id) references public.branches(shop_id,id) on delete restrict;
 create index if not exists stock_movements_shop_branch_created_idx
   on public.stock_movements(shop_id,branch_id,created_at desc);
+update public.stock_movements sm
+set branch_id=b.id
+from public.branches b
+where b.shop_id=sm.shop_id and b.is_primary and sm.branch_id is null;
 
 -- Existing employees and newly accepted invitations start on the primary branch.
 -- Boss can subsequently assign additional branches through the owner workflow.
