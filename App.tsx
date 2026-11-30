@@ -361,8 +361,8 @@ function Dashboard() {
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Dar_es_Salaam"});
   const available=new Map<string,number>();
   for(const batch of pharmacyBatches){if(batch.expiry_date>=today&&Number(batch.quantity_remaining)>0)available.set(batch.product_id,(available.get(batch.product_id)??0)+Number(batch.quantity_remaining));}
-  setProducts(current=>current.map(product=>({...product,stockQuantity:available.get(product.id)??0})));
- },[businessMode,pharmacyBatches]);
+  setProducts(current=>{const next=current.map(product=>({...product,stockQuantity:available.get(product.id)??0}));return next.every((product,index)=>product.stockQuantity===current[index]?.stockQuantity)?current:next;});
+ },[businessMode,pharmacyBatches,products]);
 
  useEffect(()=>{if(!pharmacyProductId&&products.length)setPharmacyProductId(products[0].id);},[products,pharmacyProductId]);
  async function savePharmacyProductDetails(){
