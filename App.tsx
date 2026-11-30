@@ -9,7 +9,7 @@ import { allocateDiscountedLineAmounts, calculateCumulativeLineRefund } from "./
 import type { Product, Sale, Expense, DebtEntry } from "./src/domain/types";
 import AuthGate, { useShopContext } from "./src/components/AuthGate";
 import { supabase, supabaseConfigured } from "./src/lib/supabase";
-import { submitCheckout } from "./src/services/checkout";
+import { submitCheckout, submitPharmacyCheckout } from "./src/services/checkout";
 import { readPendingSales, writePendingSales, readCachedProducts, writeCachedProducts, readCachedBusinessSnapshot, writeCachedBusinessSnapshot, type PendingSale } from "./src/services/offlineSales";
 import { exportBusinessReportPdf, exportBusinessReportCsv } from "./src/services/reportExports";
 import StaffManagement from "./src/components/StaffManagement";
@@ -482,6 +482,7 @@ function Dashboard() {
   setNotice("Jaribio la kusawazisha limeanzishwa.");
  }
  async function queueOfflineCheckout(key:string) {
+   if(businessMode==="pharmacy"){setNotice("Pharmacy dispensing haiwezi kufanyika offline. Unganisha mtandao ili FEFO ihakikiwe server.");return;}
   if(businessMode==="pharmacy"){setNotice("Pharmacy Mode: mauzo ya dawa hayawezi kuwekwa offline. Subiri huduma salama ya batch na FEFO iwe tayari.");return;}
   if(!shopId||!activeBranchId){setNotice("Chagua tawi lililoruhusiwa kabla ya kuweka mauzo offline.");return;}
   if(!hasShopProductCache){setNotice("Hatujahifadhi orodha ya bidhaa ya duka hili kwenye simu. Unganisha intaneti kwanza ili kupakua bidhaa kabla ya kutumia POS offline.");return;}
@@ -511,7 +512,8 @@ function Dashboard() {
    if(!pendingCheckoutKey) setPendingCheckoutKey(key);
    setCloudLoading(true);setNotice("Inatuma mauzo salama kwenye database...");
    try {
-    const result=await submitCheckout({shopId,branchId:activeBranchId,idempotencyKey:key,items:cart.map(x=>({product_id:x.productId,quantity:x.quantity})),paymentMethod:"cash"});
+     const submit=businessMode==="pharmacy"?submitPharmacyCheckout:submitCheckout;
+     const result=await submit({shopId,branchId:activeBranchId,idempotencyKey:key,items:cart.map(x=>({product_id:x.productId,quantity:x.quantity})),paymentMethod:"cash"});
     setCart([]);setPendingCheckoutKey(null);
     await refreshProductsFromCloud();
     setNotice("Mauzo yamehifadhiwa: "+result.receiptNumber+" · "+formatTZS(result.total));
