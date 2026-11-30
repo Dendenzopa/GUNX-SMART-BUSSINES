@@ -72,6 +72,15 @@ alter table public.branch_stock_movements
 alter table public.branch_stock_movements
   add constraint branch_stock_movements_movement_type_check
   check(movement_type in ('transfer_out','transfer_in','receive_in','sale_out'));
+-- Keep the ledger sign invariant aligned with the movement types now emitted by checkout.
+alter table public.branch_stock_movements
+  drop constraint if exists branch_stock_movements_sign_check;
+alter table public.branch_stock_movements
+  add constraint branch_stock_movements_sign_check
+  check (
+    (movement_type in ('transfer_out','sale_out') and quantity_change < 0)
+    or (movement_type in ('transfer_in','receive_in') and quantity_change > 0)
+  );
 alter table public.branch_stock_movements
   drop constraint if exists branch_stock_movements_reference_check;
 alter table public.branch_stock_movements
