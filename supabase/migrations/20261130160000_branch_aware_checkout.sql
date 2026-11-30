@@ -151,9 +151,10 @@ begin
   if position('Insufficient branch stock for' in v_def)=0 then raise exception 'Could not replace shop-wide stock guard'; end if;
 
   v_def:=regexp_replace(v_def,
-    $pattern$insert into public\.sales\(shop_id, receipt_number, customer_id, status, subtotal, discount, total, amount_paid, created_by\)\s+values\(p_shop_id, v_receipt, p_customer_id, v_status, v_total, 0, v_total, v_paid, auth\.uid\(\)\);$pattern$,
+    $pattern$insert into public\.sales\(shop_id, receipt_number, customer_id, status, subtotal, discount, total, amount_paid, created_by\)\s+values\s*\(\s*p_shop_id\s*,\s*v_receipt\s*,\s*p_customer_id\s*,\s*v_status\s*,\s*v_total\s*,\s*0\s*,\s*v_total\s*,\s*v_paid\s*,\s*auth\.uid\(\)\s*\)\s+returning id into v_sale_id;$pattern$,
     $replacement$insert into public.sales(shop_id, branch_id, receipt_number, customer_id, status, subtotal, discount, total, amount_paid, created_by)
-  values(p_shop_id, p_branch_id, v_receipt, p_customer_id, v_status, v_total, 0, v_total, v_paid, auth.uid());$replacement$,
+  values(p_shop_id, p_branch_id, v_receipt, p_customer_id, v_status, v_total, 0, v_total, v_paid, auth.uid())
+  returning id into v_sale_id;$replacement$,
     's');
   if position('insert into public.sales(shop_id, branch_id' in v_def)=0 then raise exception 'Sales insert contract drifted'; end if;
 
