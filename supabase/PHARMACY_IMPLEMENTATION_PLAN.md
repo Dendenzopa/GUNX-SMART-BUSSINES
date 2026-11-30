@@ -202,3 +202,15 @@ Consequently, do not simply change PR #57's base to the branch-operations branch
 This is a release-blocking integration dependency, not a reason to bypass the branch-aware stock design.
 
 The prerequisite base `feature/protect-product-cost-data` (PR #12's target) was also compared with `main`: it is diverged, 50 commits ahead and 26 behind from the common ancestor. This confirms that the integration work starts earlier than PR #12; the full prerequisite chain must be audited rather than treating PR #12 as an isolated branch feature.
+
+### 12.4 Confirmed PR dependency chain and CI snapshot (2026-11-30)
+
+GitHub PR metadata confirms the existing branch chain:
+- PR #12: `feature/branch-schema-foundation` → `feature/protect-product-cost-data`.
+- PR #13: `feature/complete-branch-operations` → `feature/branch-schema-foundation`.
+- PR #56: `feature/business-modes-pharmacy` → `main`.
+- PR #57: `feature/pharmacy-mode-dashboard-integration` → `feature/business-modes-pharmacy`.
+
+The latest inspected PR states are all OPEN and Draft. CI snapshot for the inspected head commits: PR #12 passed, PR #13 passed, PR #56 passed; PR #57 had no workflow run returned for head `4dead01860537d9d4cc6f78d77671d3da989fe73`. These are per-head snapshots, not proof of an integrated build.
+
+The branch chain confirms that the current pharmacy PR is not yet stacked on the branch-aware POS implementation. The safe next integration target is a new, explicitly reviewed integration branch containing the verified prerequisite history, rather than retargeting PR #57 directly. Do not mark PR #57 ready, merge any of these draft PRs, or deploy on the strength of the individual CI results alone.
