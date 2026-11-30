@@ -33,6 +33,15 @@ alter table public.branch_stock_movements
   add constraint branch_stock_movements_movement_type_check
   check(movement_type in ('transfer_out','transfer_in','receive_in'));
 alter table public.branch_stock_movements
+  drop constraint if exists branch_stock_movements_sign_check;
+alter table public.branch_stock_movements
+  add constraint branch_stock_movements_sign_check
+  check (
+    (movement_type='transfer_out' and quantity_change < 0)
+    or (movement_type in ('transfer_in','receive_in') and quantity_change > 0)
+    or (movement_type='sale_out' and quantity_change < 0)
+  );
+alter table public.branch_stock_movements
   add constraint branch_stock_movements_receipt_fk
   foreign key(shop_id,receipt_id)
   references public.branch_stock_receipts(shop_id,id) on delete restrict;
