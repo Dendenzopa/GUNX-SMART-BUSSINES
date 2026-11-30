@@ -257,9 +257,10 @@ function Dashboard() {
   if (isPlatformAdmin || !supabaseConfigured || !supabase || !shopId || !activeBranchId || (effectiveRole !== "owner" && effectiveRole !== "manager")) return;
   let active = true;
   setCloudLoading(true);
-  Promise.all([readCachedBusinessSnapshot(shopId,userId,effectiveRole,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):""),readPendingSales(shopId,userId,effectiveRole)]).then(([snapshot,pending])=>{
+  Promise.all([readCachedBusinessSnapshot(shopId,userId,effectiveRole,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"",activeBranchId??""),readPendingSales(shopId,userId,effectiveRole)]).then(([snapshot,pending])=>{
    if(!active||!snapshot)return;
-   setSales([...pending.map(item=>({...item.sale})),...snapshot.sales.filter(sale=>!pending.some(item=>item.sale.id===sale.id))]);
+   const branchPending=pending.filter(item=>item.branchId===activeBranchId);
+   setSales([...branchPending.map(item=>({...item.sale})),...snapshot.sales.filter(sale=>!branchPending.some(item=>item.sale.id===sale.id))]);
    setExpenses(snapshot.expenses);
    setDebts(snapshot.debts);
    setRefundTotal(snapshot.refundTotal);
@@ -297,13 +298,14 @@ function Dashboard() {
    }):null;
    const [pending]=await Promise.all([readPendingSales(shopId,userId,effectiveRole)]);
    if(!active)return;
-   if(mappedSales)setSales([...pending.map(item=>({...item.sale})),...mappedSales.filter(sale=>!pending.some(item=>item.sale.id===sale.id))]);
+   const branchPending=pending.filter(item=>item.branchId===activeBranchId);
+   if(mappedSales)setSales([...branchPending.map(item=>({...item.sale})),...mappedSales.filter(sale=>!branchPending.some(item=>item.sale.id===sale.id))]);
    if(mappedExpenses)setExpenses(mappedExpenses);
    if(mappedDebts)setDebts(mappedDebts);
    if(mappedRefunds!==null)setRefundTotal(mappedRefunds);
    if(mappedRefundRecords!==null){setRefunds(mappedRefundRecords);setRefundsLoaded(true);}else setRefundsLoaded(false);
    if(mappedSales&&mappedExpenses&&mappedDebts&&mappedRefunds!==null){
-    await writeCachedBusinessSnapshot(shopId,userId,effectiveRole,{sales:mappedSales,expenses:mappedExpenses,debts:mappedDebts,refundTotal:mappedRefunds,cachedAt:new Date().toISOString()},effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"");
+    await writeCachedBusinessSnapshot(shopId,userId,effectiveRole,{sales:mappedSales,expenses:mappedExpenses,debts:mappedDebts,refundTotal:mappedRefunds,cachedAt:new Date().toISOString()},effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"",activeBranchId);
    }
   });
   return () => { active = false; };
