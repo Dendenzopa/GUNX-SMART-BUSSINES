@@ -20,6 +20,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: TypeScript check
         run: npm run typecheck
+      - name: Branch low-stock alert authorization and deduplication checks
+        run: npm run test:branch-low-stock-alerts
       - name: Prepare splash logo as PNG
         run: |
           sudo apt-get update
