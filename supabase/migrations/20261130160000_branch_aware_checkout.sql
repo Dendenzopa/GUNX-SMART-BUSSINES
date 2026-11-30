@@ -123,7 +123,7 @@ begin
   end if;
 
   v_def:=regexp_replace(v_def,
-    $pattern$if v_product\.stock_quantity < v_item\.quantity then\s+raise exception 'Insufficient stock for %', v_product\.name;\s+end if;$pattern$,
+    $pattern$if v_product\.stock_quantity\s*<\s*v_item\.quantity then\s+raise exception 'Insufficient stock for %'\s*,\s*v_product\.name;\s+end if;$pattern$,
     $replacement$insert into public.branch_stock(shop_id,branch_id,product_id,quantity,reorder_level)
       values(p_shop_id,p_branch_id,v_product.id,0,v_product.reorder_level)
       on conflict(branch_id,product_id) do nothing;
