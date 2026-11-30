@@ -36,6 +36,7 @@ alter table public.branch_stock_movements
   drop constraint if exists branch_stock_movements_sign_check;
 alter table public.branch_stock_movements
   add constraint branch_stock_movements_sign_check
+  -- Preserve negative sale_out entries for the branch-aware POS ledger.
   check (
     (movement_type='transfer_out' and quantity_change < 0)
     or (movement_type in ('transfer_in','receive_in') and quantity_change > 0)
