@@ -119,6 +119,6 @@ BEGIN
   RAISE EXCEPTION 'Cross-tenant transfer unexpectedly succeeded';
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
-END $;
+END $cross_tenant$;
 RESET ROLE;
 SELECT 'Atomic branch transfer, idempotency, audit ledger, manager permission and tenant isolation passed.' AS result;
