@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Image, Modal, Pressable, StyleSheet, View } from "react-native";
+import { Image, Modal, Pressable as NativePressable, StyleSheet, View } from "react-native";
+import LocalizedPressable from "./LocalizedPressable";
+const Pressable = LocalizedPressable;
 import LocalizedText from "./LocalizedText";
 const Text = LocalizedText;
 import type { Product, Sale, Expense, DebtEntry } from "../domain/types";
