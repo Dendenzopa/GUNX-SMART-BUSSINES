@@ -94,6 +94,12 @@ BEGIN
  difference:=(summary->>'cash_difference')::numeric;
  IF expected<>3300 OR difference<>0 THEN RAISE EXCEPTION 'Expected cash/difference mismatch: %, %',expected,difference; END IF;
  BEGIN
+  PERFORM public.record_branch_debt_payment(debt_id,50,'cash','after close');
+  RAISE EXCEPTION 'Debt repayment after close unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Debt repayment after close unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+ BEGIN
   PERFORM public.create_branch_expense('00000000-0000-0000-0000-000000000001',b1,
    'Late expense','Operations',10,'cash','after close',null);
   RAISE EXCEPTION 'Expense after daily close unexpectedly succeeded';
