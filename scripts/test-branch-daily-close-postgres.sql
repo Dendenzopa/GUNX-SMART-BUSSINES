@@ -124,6 +124,9 @@ END $daily_close$;
 RESET ROLE;
 
 -- Manager is assigned only to branch two; the branch one close must not be visible.
+INSERT INTO public.shop_member_permissions(shop_id,user_id,permission)
+VALUES('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','debts.manage')
+ON CONFLICT DO NOTHING;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
 SET ROLE authenticated;
 DO $branch_privacy$
