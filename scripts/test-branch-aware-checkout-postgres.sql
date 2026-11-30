@@ -188,7 +188,7 @@ BEGIN
    AND conname='branch_stock_movements_sign_check';
  IF v_constraint IS NULL
     OR position('sale_out' in v_constraint)=0
-    OR position('< 0' in v_constraint)=0 THEN
+    OR position('quantity_change < (0)::numeric' in v_constraint)=0 THEN
    RAISE EXCEPTION 'Sale-out negative quantity rule missing from sign constraint: %',v_constraint;
  END IF;
  IF qty<>22 OR aggregate<>22 OR ledger<>1 THEN RAISE EXCEPTION 'Branch checkout stock/ledger mismatch: %, %, %',qty,aggregate,ledger; END IF;
