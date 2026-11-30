@@ -20,8 +20,10 @@ async function initializeLanguage() {
   if (!initialization) {
     initialization = AsyncStorage.getItem(STORAGE_KEY)
       .then(value => {
-        if (value === "sw" || value === "en") currentLanguage = value;
-        initialized = true;
+        if (!initialized) {
+          if (value === "sw" || value === "en") currentLanguage = value;
+          initialized = true;
+        }
         listeners.forEach(listener => listener(currentLanguage));
       })
       .catch(() => {
