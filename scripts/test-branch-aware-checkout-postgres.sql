@@ -161,7 +161,7 @@ WHERE shop_id='00000000-0000-0000-0000-000000000001'
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
 DO $owner_checkout$
-DECLARE b1 uuid;b2 uuid;rid uuid;sid uuid;again uuid;qty numeric;aggregate numeric;ledger integer;wrong_branch boolean;
+DECLARE b1 uuid;b2 uuid;rid uuid;sid uuid;again uuid;qty numeric;aggregate numeric;ledger integer;wrong_branch boolean;visible integer;
 BEGIN
  SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
  SELECT id INTO b2 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND code='BR2';
@@ -179,6 +179,10 @@ BEGIN
  SELECT count(*) INTO ledger FROM public.branch_stock_movements WHERE sale_id=sid AND movement_type='sale_out';
  IF qty<>22 OR aggregate<>22 OR ledger<>1 THEN RAISE EXCEPTION 'Branch checkout stock/ledger mismatch: %, %, %',qty,aggregate,ledger; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.sales WHERE id=sid AND branch_id=b1) THEN RAISE EXCEPTION 'Sale branch attribution missing'; END IF;
+ SELECT count(*) INTO visible FROM public.get_branch_sales('00000000-0000-0000-0000-000000000001',b1,NULL);
+ IF visible<>1 THEN RAISE EXCEPTION 'Selected branch report should return exactly one sale'; END IF;
+ SELECT count(*) INTO visible FROM public.get_branch_sales('00000000-0000-0000-0000-000000000001',b2,NULL);
+ IF visible<>0 THEN RAISE EXCEPTION 'Secondary branch report leaked a primary-branch sale'; END IF;
  BEGIN
   PERFORM public.checkout_sale_in_branch('00000000-0000-0000-0000-000000000001',b2,
    '11111111-1111-4111-8111-111111111111','[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,'cash',1000,NULL,1000);
@@ -204,6 +208,11 @@ DECLARE b1 uuid;b2 uuid;sid uuid;qty numeric;
 BEGIN
  SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
  SELECT id INTO b2 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND code='BR2';
+ BEGIN
+  PERFORM * FROM public.get_branch_sales('00000000-0000-0000-0000-000000000001',b1,NULL);
+  RAISE EXCEPTION 'Manager read an unassigned branch sales report';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
  PERFORM public.receive_branch_stock('00000000-0000-0000-0000-000000000001',b2,
  '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":6}]'::jsonb,'recv-branch2-01','branch stock');
  SELECT sale_id INTO sid FROM public.checkout_sale_in_branch(
