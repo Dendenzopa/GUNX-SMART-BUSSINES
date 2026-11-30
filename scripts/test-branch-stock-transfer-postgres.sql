@@ -59,6 +59,8 @@ BEGIN
  VALUES ('00000000-0000-0000-0000-000000000001',b2,auth.uid(),auth.uid()),
         ('00000000-0000-0000-0000-000000000001',b1,'10000000-0000-0000-0000-000000000002',auth.uid()),
         ('00000000-0000-0000-0000-000000000001',b2,'10000000-0000-0000-0000-000000000002',auth.uid());
+ INSERT INTO public.shop_member_permissions(shop_id,user_id,permission)
+ VALUES('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','stock.manage');
  tid:=public.transfer_branch_stock('00000000-0000-0000-0000-000000000001',b1,b2,
  '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":7}]'::jsonb,
  'test-transfer-0001','initial test');
@@ -93,8 +95,6 @@ DECLARE b1 uuid;b2 uuid;
 BEGIN
  SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
  SELECT id INTO b2 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND code='BR2';
- INSERT INTO public.shop_member_permissions(shop_id,user_id,permission)
- VALUES('00000000-0000-0000-0000-000000000001',auth.uid(),'stock.manage');
  PERFORM public.transfer_branch_stock('00000000-0000-0000-0000-000000000001',b2,b1,
   '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":2}]'::jsonb,
   'manager-transfer-0001','manager authorized');
