@@ -184,7 +184,7 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
   },
   Security: {
     icon: "🔐", title: "Mlinzi wa Usalama",
-    subtitle: "Ufuatiliaji wa uingiaji, ruhusa, matukio na usalama wa tenant.",
+    subtitle: "Ufuatiliaji wa usalama wa akaunti na biashara.",
     status: "Taarifa za usalama na shughuli za akaunti zitaonekana hapa zinapopatikana.",
     sections: [
       { heading: "Ulinzi wa data", body: "Msingi wa usalama unaotumika kwenye mfumo.", items: ["Taarifa za kila biashara zinalindwa", "Kila mtumiaji huona taarifa anazoruhusiwa", "Mabadiliko muhimu hufuatiliwa"] },
@@ -194,7 +194,7 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
   Reports: {
     icon: "📄", title: "Ripoti za Jukwaa",
     subtitle: "Ukuaji wa biashara, watumiaji, usajili, matumizi na mapato.",
-    status: "Takwimu za biashara na watumiaji zinapatikana kupitia get_platform_metrics. Ripoti za mapato halisi na matumizi ya jukwaa zitaonyesha data baada ya ledger ya mapato kuunganishwa.",
+    status: "Takwimu za biashara na watumiaji huonekana hapa. Mapato yataonyeshwa baada ya malipo kuthibitishwa.",
     sections: [
       { heading: "Ripoti zinazolengwa", body: "Ripoti za jumla za jukwaa kwa mmiliki wa GUNX.", items: ["Ukuaji wa biashara zilizosajiliwa", "Watumiaji wapya na watumiaji hai", "Idadi ya installations kwa siku 7 na siku 30", "Muhtasari wa usajili wa Free na Pro"] },
       { heading: "Ripoti za fedha", body: "Mapato yatahesabiwa kutokana na malipo yaliyothibitishwa pekee.", items: ["Mapato ya Pro yaliyothibitishwa", "Malipo yanayosubiri uhakiki", "Marejesho na marekebisho ya fedha", "Export ya PDF na CSV baada ya ledger kuunganishwa"] }
@@ -203,7 +203,7 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
   Revenue: {
     icon: "📈", title: "Mapato ya Jukwaa",
     subtitle: "Mapato ya usajili wa GUNX PRO na malipo yaliyothibitishwa.",
-    status: "Mapato halisi bado hayajaunganishwa na ledger ya platform. Mfumo hautachukulia maombi ya malipo yanayosubiri kuwa mapato yaliyopokelewa.",
+    status: "Mapato yataonyeshwa baada ya malipo kuthibitishwa. Maombi ya malipo yanayosubiri hayahesabiwi kama mapato.",
     sections: [
       { heading: "Vyanzo vya mapato", body: "Mapato ya jukwaa yatatokana na huduma za kulipia.", items: ["Usajili wa GUNX PRO", "Malipo yaliyothibitishwa tu", "Muhtasari wa provider na malipo yaliyothibitishwa; transaction reference kamili haionyeshwi"] },
       { heading: "Udhibiti wa fedha", body: "Kila uthibitisho au marekebisho lazima yawe na kumbukumbu.", items: ["Jumla ya mapato kwa siku, mwezi na mwaka", "Malipo yanayosubiri na yaliyokataliwa", "Historia ya uthibitishaji wa malipo"] }
@@ -212,7 +212,7 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
   Health: {
     icon: "🛡️", title: "Afya na Ufanisi wa Mfumo",
     subtitle: "Hali ya huduma na upatikanaji wa jukwaa.",
-    status: "Asilimia ya uptime haiwezi kuonyeshwa bila health-check monitoring yenye vipimo vya muda. Namba ya kubuni haitaonyeshwa.",
+    status: "Hali ya upatikanaji wa huduma itaonekana hapa taarifa zinapopatikana.",
     sections: [
       { heading: "Vipimo vya ufuatiliaji", body: "Taarifa za upatikanaji na utendaji wa huduma.", items: ["Upatikanaji wa huduma", "Muda wa majibu", "Matatizo ya huduma", "Historia ya upatikanaji"] },
       { heading: "Matukio ya mfumo", body: "Matukio yatapangwa kwa kiwango cha athari.", items: ["Operational", "Warning", "Critical", "Resolved"] }
@@ -220,17 +220,17 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
   },
   Account: {
     icon: "♙", title: "Akaunti ya Super Admin",
-    subtitle: "Wasifu wa mmiliki na mamlaka ya usimamizi wa jukwaa.",
+    subtitle: "Wasifu wa mmiliki na usimamizi wa jukwaa.",
     status: "Akaunti ya msimamizi imetambuliwa. Mipangilio ya ziada itaonekana hapa itakapopatikana.",
     sections: [
-      { heading: "Mamlaka ya akaunti", body: "Super Admin ana uwezo wa kusimamia jukwaa zima, si tenant moja tu.", items: ["Muhtasari wa idadi ya biashara na hali za usajili", "Watumiaji na majukumu ya jukwaa bila data binafsi za tenant", "Usajili, mipango na malipo", "Ripoti na usalama wa mfumo"] },
+      { heading: "Mamlaka ya akaunti", body: "Super Admin husimamia huduma nzima ya GUNX.", items: ["Muhtasari wa idadi ya biashara na hali za usajili", "Watumiaji na majukumu ya jukwaa bila data binafsi za tenant", "Usajili, mipango na malipo", "Ripoti na usalama wa mfumo"] },
       { heading: "Usalama wa akaunti", body: "Vitendo nyeti vitahitaji uthibitisho wa ziada.", items: ["Uthibitishaji wa akaunti", "Usimamizi wa session na vifaa", "Historia ya mabadiliko ya akaunti"] }
     ]
   },
   Notifications: {
     icon: "🔔", title: "Kituo cha Arifa",
     subtitle: "Arifa muhimu za biashara, usajili, malipo na afya ya mfumo.",
-    status: "Huduma ya kuhifadhi na kusambaza arifa bado haijaunganishwa. Kituo hiki hakitaonyesha arifa za kubuni.",
+    status: "Arifa zitaonekana hapa zinapopatikana.",
     sections: [
       { heading: "Aina za arifa", body: "Arifa zitapangwa kwa umuhimu na chanzo.", items: ["Maombi mapya ya usajili wa Pro", "Biashara au watumiaji wapya", "Tahadhari za usalama", "Matatizo ya huduma"] },
       { heading: "Udhibiti wa arifa", body: "Super Admin ataweza kuchuja na kufuatilia arifa.", items: ["Zote", "Hazijasomwa", "Muhimu", "Zilizofungwa"] }
