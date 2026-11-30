@@ -97,6 +97,18 @@ BEGIN
  EXCEPTION WHEN raise_exception THEN
   IF SQLERRM='Expired stock was incorrectly available for dispensing' THEN RAISE; END IF;
  END;
+ -- One pack of 10 base units must be normalized before server price/stock checks.
+ PERFORM public.receive_pharmacy_batch(
+  '00000000-0000-0000-0000-000000000002',b,'20000000-0000-0000-0000-000000000002',
+  'BATCH-C',(now() at time zone 'Africa/Dar_es_Salaam')::date+40,20,900,'Supplier Two',
+  '77777777-7777-4777-8777-777777777774','third batch');
+ SELECT sale_id INTO sid FROM public.checkout_pharmacy_sale_in_branch(
+  '00000000-0000-0000-0000-000000000002',b,'88888888-8888-4888-8888-888888888883',
+  '[{"product_id":"20000000-0000-0000-0000-000000000002","quantity":1,"unit":"strip"}]'::jsonb,
+  'cash',15000,NULL,15000);
+ IF NOT EXISTS(SELECT 1 FROM public.sale_items WHERE sale_id=sid AND quantity=10 AND unit_cost_snapshot=890) THEN
+  RAISE EXCEPTION 'Pack-to-base-unit conversion or weighted batch cost snapshot failed';
+ END IF;
 END $fefo$;
 RESET ROLE;
 
