@@ -362,7 +362,6 @@ function Dashboard() {
    const {data:row,error:loadError}=await supabase.from("expenses").select("id,description,category,amount,expense_date,created_at").eq("id",data).maybeSingle();
    if(loadError||!row){setNotice("Gharama imehifadhiwa lakini haikuweza kupakiwa kwenye orodha.");return;}
    setExpenses(v=>[{id:row.id,description:row.description,category:row.category,amount:Number(row.amount),expenseDate:row.expense_date,createdAt:row.created_at},...v]);
-   setExpenses(v=>[{id:data.id,description:data.description,category:data.category,amount:Number(data.amount),expenseDate:data.expense_date,createdAt:data.created_at},...v]);
    setExpenseName("");setExpenseAmount("");setNotice("Gharama imehifadhiwa kwenye database.");return;
   }
   const createdAt=new Date().toISOString();setExpenses(v=>[{id:"local-exp-"+Date.now(),description:expenseName.trim(),category:"General",amount,expenseDate:localDateKey(new Date()),createdAt},...v]);
