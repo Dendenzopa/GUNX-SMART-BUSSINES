@@ -16,7 +16,8 @@
     "test:platform-privacy-migration": "node scripts/test-platform-privacy-migration.mjs",
     "test:product-media-migration": "node scripts/test-product-media-migration.mjs",
     "test:account-recovery": "node scripts/test-account-recovery.mjs",
-    "test:auth-role-rls": "node scripts/test-auth-role-rls-contract.mjs"
+    "test:auth-role-rls": "node scripts/test-auth-role-rls-contract.mjs",
+    "test:business-mode-migration": "node scripts/test-business-mode-migration.mjs"
   },
   "dependencies": {
     "expo": "~54.0.0",
