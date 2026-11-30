@@ -21,8 +21,8 @@ CREATE OR REPLACE FUNCTION public.create_manual_debt(
 DECLARE cid uuid;did uuid;
 BEGIN
  INSERT INTO public.customers(shop_id,name) VALUES(p_shop_id,p_customer_name) RETURNING id INTO cid;
- INSERT INTO public.debts(shop_id,customer_id,description,original_amount,balance,created_by)
- VALUES(p_shop_id,cid,p_description,p_amount,p_amount,auth.uid()) RETURNING id INTO did;
+ INSERT INTO public.debts(id,shop_id,customer_id,description,original_amount,balance,created_by)
+ VALUES('33333333-3333-4333-8333-333333333333',p_shop_id,cid,p_description,p_amount,p_amount,auth.uid()) RETURNING id INTO did;
  RETURN did;
 END $;
 CREATE OR REPLACE FUNCTION public.record_debt_payment(
@@ -64,9 +64,15 @@ GRANT SELECT ON public.sale_refunds,public.sale_refund_items TO authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
 DO $daily_close$
-DECLARE b1 uuid;close_id uuid;again uuid;summary jsonb;gross numeric;cash numeric;expenses numeric;expected numeric;difference numeric;
+DECLARE b1 uuid;close_id uuid;again uuid;summary jsonb;gross numeric;cash numeric;expenses numeric;expected numeric;difference numeric;debt_id uuid;debt_balance numeric;
 BEGIN
  SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
+ debt_id:=public.create_branch_manual_debt('00000000-0000-0000-0000-000000000001',b1,'Branch Customer',1000,'Manual credit');
+ IF NOT EXISTS(SELECT 1 FROM public.debts WHERE id=debt_id AND branch_id=b1) THEN
+  RAISE EXCEPTION 'Manual debt was not attributed to selected branch';
+ END IF;
+ debt_balance:=public.record_branch_debt_payment(debt_id,200,'cash','partial repayment');
+ IF debt_balance<>800 THEN RAISE EXCEPTION 'Branch debt repayment balance mismatch'; END IF;
  PERFORM public.create_branch_expense('00000000-0000-0000-0000-000000000001',b1,
   'Packaging materials','Operations',200,'cash','daily expense',null);
  summary:=public.get_branch_daily_summary('00000000-0000-0000-0000-000000000001',b1,null);
@@ -117,6 +123,14 @@ DO $branch_privacy$
 DECLARE visible_count integer; b1 uuid;
 BEGIN
  SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
+ SELECT count(*) INTO visible_count FROM public.debts
+ WHERE shop_id='00000000-0000-0000-0000-000000000001' AND branch_id=b1;
+ IF visible_count<>0 THEN RAISE EXCEPTION 'Manager saw debt records for an unassigned branch'; END IF;
+ BEGIN
+  PERFORM public.record_branch_debt_payment('33333333-3333-4333-8333-333333333333',50,'cash',NULL);
+  RAISE EXCEPTION 'Manager repaid debt from an unassigned branch';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
  SELECT count(*) INTO visible_count FROM public.branch_daily_closings
  WHERE shop_id='00000000-0000-0000-0000-000000000001' AND branch_id=b1;
  IF visible_count<>0 THEN RAISE EXCEPTION 'Manager saw a daily close for an unassigned branch'; END IF;
