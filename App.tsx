@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import NetInfo from "@react-native-community/netinfo";
-import { SafeAreaView, ScrollView, StatusBar, StyleSheet, View, Pressable, TextInput as NativeTextInput, Image, BackHandler } from "react-native";
+import { SafeAreaView, ScrollView, StatusBar, StyleSheet, View, Pressable as NativePressable, TextInput as NativeTextInput, Image, BackHandler } from "react-native";
+import LocalizedPressable from "./src/components/LocalizedPressable";
+const Pressable = LocalizedPressable;
 import LocalizedTextInput from "./src/components/LocalizedTextInput";
 const TextInput = LocalizedTextInput;
 import LocalizedText from "./src/components/LocalizedText";
