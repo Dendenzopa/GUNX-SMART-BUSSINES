@@ -18,6 +18,23 @@ alter table public.debts add constraint debts_branch_fk
  foreign key(shop_id,branch_id) references public.branches(shop_id,id) on delete restrict;
 update public.debts d set branch_id=b.id
 from public.branches b where b.shop_id=d.shop_id and b.is_primary and d.branch_id is null;
+create or replace function public.assign_debt_primary_branch()
+returns trigger language plpgsql security definer set search_path=public,pg_temp
+as $assign_debt_primary$
+begin
+ if new.branch_id is null then
+  select b.id into new.branch_id from public.branches b
+  where b.shop_id=new.shop_id and b.is_primary and b.active;
+ end if;
+ if new.branch_id is null then raise exception 'A primary branch is required for every debt'; end if;
+ return new;
+end;
+$assign_debt_primary$;
+revoke all on function public.assign_debt_primary_branch() from public,anon,authenticated;
+drop trigger if exists debts_assign_primary_branch on public.debts;
+create trigger debts_assign_primary_branch before insert on public.debts
+for each row execute function public.assign_debt_primary_branch();
+
 alter table public.debts alter column branch_id set not null;
 create index if not exists debts_shop_branch_created_idx
  on public.debts(shop_id,branch_id,created_at desc);
