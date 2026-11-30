@@ -33,7 +33,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path=public,pg_temp
-as $
+as $assign_primary_branch$
 declare v_owner_id uuid;
 begin
  if new.role='owner' then return new; end if;
@@ -45,7 +45,7 @@ begin
  on conflict do nothing;
  return new;
 end;
-$;
+$assign_primary_branch$;
 revoke all on function public.assign_new_member_to_primary_branch() from public,anon,authenticated;
 drop trigger if exists shop_member_assign_primary_branch on public.shop_members;
 create trigger shop_member_assign_primary_branch
