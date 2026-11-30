@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput as NativeTextInput, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable as NativePressable, ScrollView, Share, StyleSheet, TextInput as NativeTextInput, View } from "react-native";
+import LocalizedPressable from "./LocalizedPressable";
+const Pressable = LocalizedPressable;
 import LocalizedTextInput from "./LocalizedTextInput";
 const TextInput = LocalizedTextInput;
 import LocalizedText from "./LocalizedText";
