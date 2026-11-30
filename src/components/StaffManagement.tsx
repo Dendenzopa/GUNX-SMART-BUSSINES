@@ -1,7 +1,15 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable as NativePressable, ScrollView, Share, StyleSheet, TextInput as NativeTextInput, View } from "react-native";
+import LocalizedPressable from "./LocalizedPressable";
+const Pressable = LocalizedPressable;
+import LocalizedTextInput from "./LocalizedTextInput";
+const TextInput = LocalizedTextInput;
+import LocalizedText from "./LocalizedText";
+const Text = LocalizedText;
 import { useShopContext } from "./AuthGate";
 import { supabase } from "../lib/supabase";
+import { useInterfaceLanguage } from "../services/interfaceLanguage";
+import { translateText } from "./LocalizedText";
 
 type Role = "manager" | "cashier" | "stockkeeper";
 type Member = { user_id: string; role: string };
@@ -37,6 +45,7 @@ const roles: { id: Role; label: string; detail: string }[] = [
 
 export default function StaffManagement({ darkMode = true }: { darkMode?: boolean }) {
   const { shopId } = useShopContext();
+  const { language } = useInterfaceLanguage();
   const [members, setMembers] = useState<Member[]>([]);
   const [phone, setPhone] = useState("");
   const [inviteLink, setInviteLink] = useState("");
@@ -82,7 +91,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
 
   async function shareInvitation(link: string) {
     try {
-      await Share.share({ message: "Jiunge na biashara yangu kwenye GUNX SMART BUSINESS kupitia link hii: " + link });
+      await Share.share({ message: translateText("Jiunge na biashara yangu kwenye GUNX SMART BUSINESS kupitia link hii: ", language) + link });
     } catch {
       setNotice("Link ya mwaliko imetengenezwa. Nakili link iliyoonyeshwa hapa chini na umtumie mfanyakazi.");
     }

@@ -17,7 +17,8 @@
     "test:product-media-migration": "node scripts/test-product-media-migration.mjs",
     "test:account-recovery": "node scripts/test-account-recovery.mjs",
     "test:auth-role-rls": "node scripts/test-auth-role-rls-contract.mjs",
-    "test:business-mode-migration": "node scripts/test-business-mode-migration.mjs"
+    "test:business-mode-migration": "node scripts/test-business-mode-migration.mjs",
+    "build:android": "expo export --platform android --output-dir dist-android"
   },
   "dependencies": {
     "expo": "~54.0.0",
