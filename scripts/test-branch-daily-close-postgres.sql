@@ -1,6 +1,44 @@
 \set ON_ERROR_STOP on
 \ir test-branch-aware-checkout-postgres.sql
 
+ALTER TABLE public.debts ADD COLUMN id uuid NOT NULL DEFAULT gen_random_uuid();
+ALTER TABLE public.debts ADD PRIMARY KEY(id);
+ALTER TABLE public.debts ADD COLUMN description text;
+ALTER TABLE public.debts ADD COLUMN original_amount numeric(14,2) NOT NULL DEFAULT 0;
+ALTER TABLE public.debts ADD COLUMN created_by uuid;
+ALTER TABLE public.debts ADD COLUMN created_at timestamptz NOT NULL DEFAULT now();
+CREATE TABLE public.debt_payments(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),shop_id uuid NOT NULL,debt_id uuid NOT NULL REFERENCES public.debts(id),
+ amount numeric(14,2) NOT NULL,method text NOT NULL,note text,received_by uuid,received_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.debts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.debt_payments ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.debts,public.debt_payments TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.create_manual_debt(
+ p_shop_id uuid,p_customer_name text,p_amount numeric,p_description text DEFAULT NULL
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $
+DECLARE cid uuid;did uuid;
+BEGIN
+ INSERT INTO public.customers(shop_id,name) VALUES(p_shop_id,p_customer_name) RETURNING id INTO cid;
+ INSERT INTO public.debts(shop_id,customer_id,description,original_amount,balance,created_by)
+ VALUES(p_shop_id,cid,p_description,p_amount,p_amount,auth.uid()) RETURNING id INTO did;
+ RETURN did;
+END $;
+CREATE OR REPLACE FUNCTION public.record_debt_payment(
+ p_debt_id uuid,p_amount numeric,p_method text DEFAULT 'cash',p_note text DEFAULT NULL
+) RETURNS numeric LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $
+DECLARE d public.debts%rowtype;new_balance numeric;
+BEGIN
+ SELECT * INTO d FROM public.debts WHERE id=p_debt_id FOR UPDATE;
+ new_balance:=d.balance-p_amount;
+ INSERT INTO public.debt_payments(shop_id,debt_id,amount,method,note,received_by)
+ VALUES(d.shop_id,d.id,p_amount,p_method,p_note,auth.uid());
+ UPDATE public.debts SET balance=new_balance WHERE id=d.id;
+ RETURN new_balance;
+END $;
+
+
 CREATE TABLE public.expenses(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),shop_id uuid NOT NULL REFERENCES public.shops(id),
  description text NOT NULL,category text NOT NULL,amount numeric NOT NULL,expense_date date NOT NULL DEFAULT CURRENT_DATE,
