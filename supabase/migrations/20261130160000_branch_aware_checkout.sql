@@ -106,7 +106,7 @@ begin
   if position('PHARMACY_FEFO_REQUIRED' in v_def)=0 then raise exception 'Could not add branch authorization guard'; end if;
 
   v_def:=regexp_replace(v_def,
-    $pattern$select cr\.sale_id into v_sale_id\s+from public\.checkout_requests cr\s+where cr\.shop_id\s*=\s*p_shop_id and cr\.idempotency_key\s*=\s*p_idempotency_key;\s+if v_sale_id is not null then\s+return query select s\.id, s\.receipt_number, s\.total from public\.sales s where s\.id = v_sale_id;\s+return;\s+end if;$pattern$,
+    $pattern$select cr\.sale_id\s+into\s+v_sale_id\s+from public\.checkout_requests cr\s+where cr\.shop_id\s*=\s*p_shop_id\s+and cr\.idempotency_key\s*=\s*p_idempotency_key;\s+if v_sale_id is not null then\s+return query select s\.id\s*,\s*s\.receipt_number\s*,\s*s\.total from public\.sales s where s\.id\s*=\s*v_sale_id;\s+return;\s+end if;$pattern$,
     $replacement$select cr.sale_id,cr.branch_id into v_sale_id,v_existing_branch
       from public.checkout_requests cr
       where cr.shop_id=p_shop_id and cr.idempotency_key=p_idempotency_key;
