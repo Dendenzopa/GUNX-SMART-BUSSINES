@@ -200,3 +200,5 @@ Consequently, do not simply change PR #57's base to the branch-operations branch
 5. Keep Production migrations and deployments untouched until staging acceptance tests—including multi-session FEFO concurrency and offline rejection—pass.
 
 This is a release-blocking integration dependency, not a reason to bypass the branch-aware stock design.
+
+The prerequisite base `feature/protect-product-cost-data` (PR #12's target) was also compared with `main`: it is diverged, 50 commits ahead and 26 behind from the common ancestor. This confirms that the integration work starts earlier than PR #12; the full prerequisite chain must be audited rather than treating PR #12 as an isolated branch feature.
