@@ -21,6 +21,13 @@ const permissionOptions = [
   { id: "costs.view", label: "Bei za kununua", detail: "Kuona cost price ya bidhaa" },
   { id: "sync.manage", label: "Offline sync", detail: "Kusimamia mauzo yanayosubiri kusawazishwa" },
 ];
+const pharmacyPermissionOptions = [
+  { id: "pharmacy.catalogue.manage", label: "Pharmacy catalogue", detail: "Kusimamia generic/brand, strength, dosage form na units" },
+  { id: "pharmacy.batch.receive", label: "Kupokea batches", detail: "Kurekodi batch/lot, expiry na opening stock" },
+  { id: "pharmacy.stock.adjust", label: "Kurekebisha batch stock", detail: "Kurekodi damaged, missing au stock correction kwa audit" },
+  { id: "pharmacy.expiry.view", label: "Expiry alerts", detail: "Kuona batches zilizo-expire na zinazokaribia ku-expire" },
+  { id: "pharmacy.dispense", label: "Pharmacy dispensing", detail: "Kuuza dawa kwa FEFO kupitia checkout salama" },
+];
 const roles: { id: Role; label: string; detail: string }[] = [
   { id: "manager", label: "Meneja", detail: "Usimamizi wa shughuli za duka" },
   { id: "cashier", label: "Cashier", detail: "Mauzo na malipo" },
@@ -35,6 +42,8 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
   const [role, setRole] = useState<Role>("cashier");
   const [owner, setOwner] = useState(false);
   const [permissionTarget, setPermissionTarget] = useState<Member | null>(null);
+  const [pharmacyPermissionTarget, setPharmacyPermissionTarget] = useState<Member | null>(null);
+  const [pharmacyPermissions, setPharmacyPermissions] = useState<string[]>([]);
   const [permissions, setPermissions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -111,6 +120,36 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     setNotice("Badilisha ruhusa za meneja kisha uhifadhi. Ruhusa ambazo hazijachaguliwa zitafungwa.");
   }
 
+  async function openPharmacyPermissions(member: Member) {
+    if (!supabase || !shopId || !owner || member.role === "owner") return;
+    setBusy(true);
+    const { data, error } = await supabase.rpc("get_pharmacy_member_permissions", { p_shop_id: shopId, p_user_id: member.user_id });
+    setBusy(false);
+    if (error) { setNotice("Pharmacy permissions hazijapakiwa: " + error.message); return; }
+    setPharmacyPermissionTarget(member);
+    setPharmacyPermissions(Array.isArray(data) ? data : []);
+    setNotice("Chagua ruhusa za Pharmacy kwa mfanyakazi huyu.");
+  }
+
+  function togglePharmacyPermission(permission: string) {
+    setPharmacyPermissions(current => current.includes(permission)
+      ? current.filter(item => item !== permission)
+      : [...current, permission]);
+  }
+
+  async function savePharmacyPermissions() {
+    if (!supabase || !shopId || !owner || !pharmacyPermissionTarget) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("set_pharmacy_member_permissions", {
+      p_shop_id: shopId, p_user_id: pharmacyPermissionTarget.user_id, p_permissions: pharmacyPermissions
+    });
+    setBusy(false);
+    if (error) { setNotice("Pharmacy permissions hazijahifadhiwa: " + error.message); return; }
+    setNotice("Pharmacy permissions zimehifadhiwa.");
+    setPharmacyPermissionTarget(null);
+    await load();
+  }
+
   function togglePermission(permission: string) {
     setPermissions(current => current.includes(permission)
       ? current.filter(item => item !== permission)
@@ -169,9 +208,20 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
       {owner && member.role !== "owner" && <View style={s.actions}>
         {roles.filter(r => r.id !== member.role).map(r => <Pressable key={r.id} disabled={busy} onPress={() => changeRole(member, r.id)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>{r.label}</Text></Pressable>)}
         {member.role === "manager" && <Pressable disabled={busy} onPress={() => void openPermissions(member)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ruhusa</Text></Pressable>}
+        <Pressable disabled={busy} onPress={() => void openPharmacyPermissions(member)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Pharmacy</Text></Pressable>
         <Pressable disabled={busy} onPress={() => remove(member)} style={[s.small, s.remove]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ondoa</Text></Pressable>
       </View>}
     </View>)}
+    {owner && pharmacyPermissionTarget && <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
+      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Pharmacy Permissions</Text>
+      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Mfanyakazi ••••{pharmacyPermissionTarget.user_id.slice(-6)}. Ruhusa hizi zinatumika kwenye Pharmacy Mode na zinahakikiwa na server pamoja na branch assignment.</Text>
+      {pharmacyPermissionOptions.map(item => <Pressable key={item.id} disabled={busy} onPress={() => togglePharmacyPermission(item.id)} style={[s.role, pharmacyPermissions.includes(item.id) && s.selected]}>
+        <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{pharmacyPermissions.includes(item.id) ? "✓ " : "○ "}{item.label}</Text>
+        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{item.detail}</Text>
+      </Pressable>)}
+      <Pressable disabled={busy} onPress={() => void savePharmacyPermissions()} style={s.button}><Text style={s.buttonText}>{busy ? "Inahifadhi..." : "Hifadhi Pharmacy permissions"}</Text></Pressable>
+      <Pressable disabled={busy} onPress={() => setPharmacyPermissionTarget(null)} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ghairi</Text></Pressable>
+    </View>}
     {owner && permissionTarget && <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Ruhusa za Meneja</Text>
       <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Meneja ••••{permissionTarget.user_id.slice(-6)}. Chagua kazi anazoweza kufanya. Bila ruhusa, taarifa na vitendo vinabaki vimefungwa.</Text>
