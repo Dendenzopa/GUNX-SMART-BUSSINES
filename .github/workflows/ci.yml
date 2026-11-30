@@ -2,9 +2,9 @@ name: GUNX SMART BUSINESS CI
 
 on:
   push:
-    branches: [main, master, feature/email-auth-recovery, feature/white-login-screen, feat/business-owner-dashboard-design, integration/gunx-release-2026-11-30, integration/gunx-business-modes-2026-11-30]
+    branches: [main, master, feature/email-auth-recovery, feature/white-login-screen, feat/business-owner-dashboard-design, integration/gunx-release-2026-11-30, integration/gunx-business-modes-2026-11-30, integration/gunx-branch-foundation-2026-11-30]
   pull_request:
-    branches: [main, master, integration/gunx-release-2026-11-30]
+    branches: [main, master, integration/gunx-release-2026-11-30, integration/gunx-business-modes-2026-11-30]
 
 permissions:
   contents: read
@@ -69,6 +69,15 @@ jobs:
         run: |
           createdb gunx_business_mode_test
           PGDATABASE=gunx_business_mode_test psql -v ON_ERROR_STOP=1 -f scripts/test-business-mode-postgres.sql
+      - name: Run branch foundation migration against disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          createdb gunx_branch_schema_test
+          PGDATABASE=gunx_branch_schema_test psql -v ON_ERROR_STOP=1 -f scripts/test-branch-schema-postgres.sql
 
   typecheck:
     runs-on: ubuntu-latest
