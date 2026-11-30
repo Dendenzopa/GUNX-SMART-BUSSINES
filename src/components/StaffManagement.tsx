@@ -245,8 +245,8 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
       {owner && member.role !== "owner" && <View style={s.actions}>
         {roles.filter(r => r.id !== member.role).map(r => <Pressable key={r.id} disabled={busy} onPress={() => changeRole(member, r.id)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>{r.label}</Text></Pressable>)}
         {member.role === "manager" && <Pressable disabled={busy} onPress={() => void openPermissions(member)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ruhusa</Text></Pressable>}
-        {member.role !== "owner" && <Pressable disabled={busy} onPress={() => void openPharmacyPermissions(member)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Pharmacy</Text></Pressable>}
-        {member.role !== "owner" && <Pressable disabled={busy} onPress={() => void openBranchAssignments(member)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Matawi</Text></Pressable>}
+        {owner && member.role !== "owner" && <Pressable disabled={busy} onPress={() => void openPharmacyPermissions(member)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Pharmacy</Text></Pressable>}
+        {owner && member.role !== "owner" && <Pressable disabled={busy} onPress={() => void openBranchAssignments(member)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Matawi</Text></Pressable>}
         <Pressable disabled={busy} onPress={() => remove(member)} style={[s.small, s.remove]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ondoa</Text></Pressable>
       </View>}
     </View>)}
