@@ -6,7 +6,9 @@ const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
 
 assert.match(sql, /branch_stock_alerts_one_active_product_location/);
 assert.match(sql, /old\.quantity > old\.reorder_level/);
-assert.match(sql, /new\.quantity <= new\.reorder_level/);
+assert.match(sql, /new\.quantity > new\.reorder_level/);
+assert.match(sql, /old\.quantity > old\.reorder_level/);
+assert.match(sql, /old\.reorder_level <= 0 and new\.reorder_level > 0/);
 assert.match(sql, /status = 'resolved'/);
 assert.match(sql, /sm\.role = 'owner'/);
 assert.match(sql, /sm\.role in \('manager','stockkeeper'\)/);
