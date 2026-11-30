@@ -38,7 +38,7 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     setCanManage(isOwner || (!permissionResult.error && permissionResult.data === true));
     setCanViewCost(isOwner || (!costPermissionResult.error && costPermissionResult.data === true) || (!profitPermissionResult.error && profitPermissionResult.data === true));
     setBusy(false);
-    if (error) { setMessage("Bidhaa hazijapakiwa: " + error.message); return; }
+    if (error) { setMessage("Bidhaa hazijapakiwa. Tafadhali jaribu tena."); return; }
     setItems((data ?? []).map((p: any) => ({
       id: p.id, name: p.name, sku: p.sku ?? "", unit: p.unit,
       imageUrl: p.image_url ?? null,
@@ -131,7 +131,7 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
       ? await supabase.from("products").update(payload).eq("id", editing).eq("shop_id", shopId)
       : await supabase.from("products").insert({ ...payload, shop_id: shopId, stock_quantity: 0 }).select("id").single();
     if (result.error) {
-      setBusy(false); setMessage("Bidhaa haijahifadhiwa: " + result.error.message); return;
+      setBusy(false); setMessage("Bidhaa haijahifadhiwa. Tafadhali jaribu tena."); return;
     }
     const productId = editing ?? (result.data as { id?: string } | null)?.id;
     if (!productId) {
@@ -156,7 +156,7 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     setBusy(true);
     const { error } = await supabase.from("products").update({ active: false }).eq("id", p.id).eq("shop_id", shopId);
     setBusy(false);
-    if (error) { setMessage("Bidhaa haijaondolewa: " + error.message); return; }
+    if (error) { setMessage("Bidhaa haijaondolewa. Tafadhali jaribu tena."); return; }
     setMessage(p.name + " imefichwa kwenye mauzo. Historia yake imehifadhiwa.");
     await load(); onProductsChanged();
   }
@@ -166,7 +166,7 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     setBusy(true);
     const { error } = await supabase.from("products").update({ active: true }).eq("id", p.id).eq("shop_id", shopId);
     setBusy(false);
-    if (error) { setMessage("Bidhaa haijarejeshwa: " + error.message); return; }
+    if (error) { setMessage("Bidhaa haijarejeshwa. Tafadhali jaribu tena."); return; }
     setMessage(p.name + " imerejeshwa kwenye bidhaa zinazouzwa.");
     await load(); onProductsChanged();
   }
