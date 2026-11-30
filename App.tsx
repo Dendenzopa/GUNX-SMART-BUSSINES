@@ -126,6 +126,24 @@ function Dashboard() {
  const [dailyCloseSummary,setDailyCloseSummary]=useState<any>(null);
  const [dailyCloseBusy,setDailyCloseBusy]=useState(false);
  const [dailyCloseKey,setDailyCloseKey]=useState<string|null>(null);
+ const [pharmacyProductId,setPharmacyProductId]=useState("");
+ const [pharmacyGenericName,setPharmacyGenericName]=useState("");
+ const [pharmacyBrandName,setPharmacyBrandName]=useState("");
+ const [pharmacyStrength,setPharmacyStrength]=useState("");
+ const [pharmacyDosageForm,setPharmacyDosageForm]=useState("Tablet");
+ const [pharmacyBaseUnit,setPharmacyBaseUnit]=useState("tablet");
+ const [pharmacyPackUnit,setPharmacyPackUnit]=useState("strip");
+ const [pharmacyUnitsPerPack,setPharmacyUnitsPerPack]=useState("10");
+ const [pharmacyRequiresPrescription,setPharmacyRequiresPrescription]=useState(false);
+ const [pharmacyBatchNumber,setPharmacyBatchNumber]=useState("");
+ const [pharmacyBatchExpiry,setPharmacyBatchExpiry]=useState("");
+ const [pharmacyBatchQuantity,setPharmacyBatchQuantity]=useState("1");
+ const [pharmacyBatchUnitCost,setPharmacyBatchUnitCost]=useState("0");
+ const [pharmacySupplier,setPharmacySupplier]=useState("");
+ const [pharmacyBatches,setPharmacyBatches]=useState<any[]>([]);
+ const [pharmacyExpiryAlerts,setPharmacyExpiryAlerts]=useState<any[]>([]);
+ const [pharmacyReceiptKey,setPharmacyReceiptKey]=useState<string|null>(null);
+ const [pharmacyOpeningKey,setPharmacyOpeningKey]=useState<string|null>(null);
  const [refundReason,setRefundReason]=useState("");
  const [refundKeys,setRefundKeys]=useState<Record<string,string>>({});
  const [refundQuantities,setRefundQuantities]=useState<Record<string,string>>({});
@@ -319,6 +337,41 @@ function Dashboard() {
   setDailyCloseBusy(false);
   if(error){setNotice("Daily close haijakamilika: "+error.message);return;}
   setDailyCloseKey(null);setNotice("Daily close imehifadhiwa salama. Rejea: "+String(data).slice(0,8));await loadBranchDailySummary();
+ }
+ async function loadPharmacyData(){
+  if(!supabase||!shopId||!activeBranchId||businessMode!=="pharmacy"){setPharmacyBatches([]);setPharmacyExpiryAlerts([]);return;}
+  const [batches,details,alerts]=await Promise.all([
+   supabase.from("pharmacy_batches").select("id,product_id,batch_number,expiry_date,quantity_remaining,unit_cost,supplier_name").eq("shop_id",shopId).eq("branch_id",activeBranchId).order("expiry_date"),
+   supabase.from("pharmacy_product_details").select("product_id,generic_name,brand_name,strength,dosage_form,base_unit,pack_unit,units_per_pack,requires_prescription").eq("shop_id",shopId),
+   supabase.rpc("get_pharmacy_expiry_alerts",{p_shop_id:shopId,p_branch_id:activeBranchId,p_days:30})
+  ]);
+  if(!batches.error)setPharmacyBatches(batches.data??[]);
+  if(!details.error){const selected=(details.data??[]).find((d:any)=>d.product_id===pharmacyProductId)??details.data?.[0];if(selected){setPharmacyProductId(selected.product_id);setPharmacyGenericName(selected.generic_name??"");setPharmacyBrandName(selected.brand_name??"");setPharmacyStrength(selected.strength??"");setPharmacyDosageForm(selected.dosage_form??"Tablet");setPharmacyBaseUnit(selected.base_unit??"tablet");setPharmacyPackUnit(selected.pack_unit??"strip");setPharmacyUnitsPerPack(String(selected.units_per_pack??1));setPharmacyRequiresPrescription(Boolean(selected.requires_prescription));}}
+  if(!alerts.error)setPharmacyExpiryAlerts(alerts.data??[]);
+ }
+ useEffect(()=>{if(screen==="Stock"&&businessMode==="pharmacy"&&shopId&&activeBranchId)void loadPharmacyData();},[screen,businessMode,shopId,activeBranchId,pharmacyProductId]);
+ useEffect(()=>{if(!pharmacyProductId&&products.length)setPharmacyProductId(products[0].id);},[products,pharmacyProductId]);
+ async function savePharmacyProductDetails(){
+  if(!supabase||!shopId||!pharmacyProductId){setNotice("Chagua dawa kabla ya kuhifadhi taarifa zake.");return;}
+  const units=Number(pharmacyUnitsPerPack);if(!pharmacyGenericName.trim()||!pharmacyDosageForm.trim()||!pharmacyBaseUnit.trim()||!Number.isFinite(units)||units<=0){setNotice("Jaza generic name, dosage form, base unit na conversion sahihi.");return;}
+  const {data,error}=await supabase.rpc("upsert_pharmacy_product_details",{p_shop_id:shopId,p_product_id:pharmacyProductId,p_generic_name:pharmacyGenericName,p_brand_name:pharmacyBrandName||null,p_strength:pharmacyStrength||null,p_dosage_form:pharmacyDosageForm,p_base_unit:pharmacyBaseUnit,p_pack_unit:pharmacyPackUnit||null,p_units_per_pack:units,p_requires_prescription:pharmacyRequiresPrescription,p_notes:null});
+  if(error){setNotice("Taarifa za dawa hazijahifadhiwa: "+error.message);return;}
+  setNotice("Taarifa za dawa zimehifadhiwa.");await loadPharmacyData();
+ }
+ async function receivePharmacyBatch(opening=false){
+  if(!supabase||!shopId||!activeBranchId||!pharmacyProductId){setNotice("Chagua tawi na dawa kabla ya kupokea batch.");return;}
+  const quantity=Number(pharmacyBatchQuantity),unitCost=Number(pharmacyBatchUnitCost);
+  if(!pharmacyBatchNumber.trim()||!/^\\d{4}-\\d{2}-\\d{2}$/.test(pharmacyBatchExpiry)||!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitCost)||unitCost<0){setNotice("Weka batch number, expiry YYYY-MM-DD, quantity na unit cost sahihi.");return;}
+  const key=opening?(pharmacyOpeningKey??makeIdempotencyKey()):(pharmacyReceiptKey??makeIdempotencyKey());
+  if(opening&&!pharmacyOpeningKey)setPharmacyOpeningKey(key);if(!opening&&!pharmacyReceiptKey)setPharmacyReceiptKey(key);
+  const rpc=opening?"record_pharmacy_opening_batch":"receive_pharmacy_batch";
+  const args=opening?{p_shop_id:shopId,p_branch_id:activeBranchId,p_product_id:pharmacyProductId,p_batch_number:pharmacyBatchNumber,p_expiry_date:pharmacyBatchExpiry,p_quantity:quantity,p_unit_cost:unitCost,p_idempotency_key:key,p_note:"Opening batch balance"}:{p_shop_id:shopId,p_branch_id:activeBranchId,p_product_id:pharmacyProductId,p_batch_number:pharmacyBatchNumber,p_expiry_date:pharmacyBatchExpiry,p_quantity:quantity,p_unit_cost:unitCost,p_supplier_name:pharmacySupplier||null,p_idempotency_key:key,p_note:"Pharmacy batch receiving"};
+  const {data,error}=await supabase.rpc(rpc,args);
+  if(error){setNotice("Batch haijahifadhiwa: "+error.message);return;}
+  if(opening)setPharmacyOpeningKey(null);else setPharmacyReceiptKey(null);
+  setPharmacyBatchNumber("");setPharmacyBatchExpiry("");setPharmacyBatchQuantity("1");setPharmacyBatchUnitCost("0");setPharmacySupplier("");
+  setNotice((opening?"Opening batch imerekodiwa.":"Batch imepokelewa.")+" Rejea: "+String(data).slice(0,8));
+  await Promise.all([loadPharmacyData(),refreshProductsFromCloud()]);
  }
  async function exportReport(kind:"pdf"|"csv") {
   try {
