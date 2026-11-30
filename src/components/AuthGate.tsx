@@ -94,7 +94,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       setMessage("Kwa sasa usajili mpya unahitaji email. Kuingia kwa simu kunapatikana kwa akaunti zilizosajiliwa kwa namba ya kimataifa, mfano +255...");
       return;
     }
-    if (mode === "login" && !isEmail && !/^\\+[1-9]\\d{7,14}$/.test(identifier)) {
+    if (mode === "login" && !isEmail && !/^\+[1-9]\d{7,14}$/.test(identifier)) {
       setMessage("Namba ya simu iwe katika mfumo wa kimataifa, mfano +2557XXXXXXXX.");
       return;
     }
