@@ -91,5 +91,5 @@ export async function readCachedBusinessSnapshot(shopId: string, userId: string 
 
 export async function writeCachedBusinessSnapshot(shopId: string, userId: string | null, role: string, snapshot: CachedBusinessSnapshot, permissionScope = "", branchId = ""): Promise<void> {
   if (!shopId || !userId) return;
-  await AsyncStorage.setItem(snapshotKeyFor(shopId,userId,role,permissionScope), JSON.stringify(snapshot));
+  await AsyncStorage.setItem(snapshotKeyFor(shopId,userId,role,permissionScope,branchId), JSON.stringify(snapshot));
 }
