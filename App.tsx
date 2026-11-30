@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import NetInfo from "@react-native-community/netinfo";
-import { SafeAreaView, ScrollView, StatusBar, StyleSheet, View, Pressable, TextInput, Image, BackHandler } from "react-native";
+import { SafeAreaView, ScrollView, StatusBar, StyleSheet, View, Pressable, NativeTextInput, Image, BackHandler } from "react-native";
+import LocalizedTextInput from "./src/components/LocalizedTextInput";
+const TextInput = LocalizedTextInput;
 import LocalizedText from "./src/components/LocalizedText";
 const Text = LocalizedText;
 import * as ImagePicker from "expo-image-picker";
