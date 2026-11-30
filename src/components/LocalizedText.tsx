@@ -511,7 +511,7 @@ const translations: Record<string, string> = {
   "07XXXXXXXX": "07XXXXXXXX"
 };
 
-export function translateText(value: string, language: "sw" | "en"): string {\n  if (language !== "en") return value;\n  const exact = translations[value.trim()];\n  if (exact) return value.replace(value.trim(), exact);\n  return Object.keys(translations).sort((left, right) => right.length - left.length).reduce((result, key) => result.split(key).join(translations[key]), value);\n}\n\nexport function translateText(value: string, language: "sw" | "en"): string {
+export function translateText(value: string, language: "sw" | "en"): string {
   if (language !== "en") return value;
   const trimmed = value.trim();
   const exact = translations[trimmed];
