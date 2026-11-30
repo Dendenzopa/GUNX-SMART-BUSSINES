@@ -258,7 +258,7 @@ function Dashboard() {
    const mappedExpenses=!expensesResult.error&&expensesResult.data?expensesResult.data.map((e:any)=>({id:e.id,description:e.description,category:e.category,amount:Number(e.amount),expenseDate:e.expense_date,createdAt:e.created_at})):null;
    const mappedDebts=!debtsResult.error&&debtsResult.data?debtsResult.data.map((d:any)=>({id:d.id,customerId:d.customer_id,customerName:d.customers?.[0]?.name??"Mteja",saleId:"manual",originalAmount:Number(d.original_amount),amountPaid:Number(d.original_amount)-Number(d.balance),balance:Number(d.balance),createdAt:d.created_at})):null;
    const mappedRefunds=!refundsResult.error&&refundsResult.data?refundsResult.data.reduce((sum:number,row:any)=>sum+Number(row.refund_total),0):null;
-   // Read cost snapshots only through get_shop_sales, whose SECURITY DEFINER contract applies the business-role gate.
+   // Read cost snapshots only through get_branch_sales, whose SECURITY DEFINER contract applies the business-role gate.
    const saleItemCosts=new Map<string,number>();
    (salesResult.data??[]).forEach((sale:any)=>(sale.sale_items??[]).forEach((item:any)=>{
     if(item.unit_cost_snapshot!==null&&item.unit_cost_snapshot!==undefined&&Number.isFinite(Number(item.unit_cost_snapshot)))saleItemCosts.set(item.id,Number(item.unit_cost_snapshot));
