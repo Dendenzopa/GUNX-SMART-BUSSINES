@@ -129,7 +129,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         const flowType = fragment.get("type") ?? query.get("type");
         if (accessToken && refreshToken) {
           const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-          if (error) setMessage("Imeshindikana kuthibitisha link: " + error.message);
+          if (error) setMessage("Link haijathibitishwa. Tafadhali omba link mpya.");
           else if (flowType === "recovery") {
             setMode("reset");
             setMessage("Weka password yako mpya.");
@@ -355,7 +355,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     setBusy(true); setMessage("");
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: getAuthRedirectUrl() });
     setBusy(false);
-    setMessage(error ? "Imeshindikana kutuma link: " + error.message : "Ikiwa akaunti inatumia email hii, link ya kubadilisha password imetumwa. Angalia Inbox na Spam/Junk.");
+    setMessage(error ? "Imeshindikana kutuma link. Tafadhali jaribu tena." : "Ikiwa akaunti inatumia email hii, link ya kubadilisha password imetumwa. Angalia Inbox na Spam/Junk.");
   }
 
   async function saveNewPassword() {
