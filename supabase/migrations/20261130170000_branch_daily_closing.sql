@@ -171,7 +171,10 @@ begin
  select id,idempotency_key,opening_cash,counted_cash into v_existing,v_existing_key,v_existing_opening,v_existing_counted from public.branch_daily_closings
  where shop_id=p_shop_id and branch_id=p_branch_id and business_date=v_date for update;
  if v_existing is not null then
-  if v_existing_key=p_idempotency_key then\n   if v_existing_opening=p_opening_cash and v_existing_counted=p_counted_cash then return v_existing; end if;\n   raise exception 'Idempotency key was reused with different cash counts';\n  end if;
+  if v_existing_key=p_idempotency_key then
+   if v_existing_opening=p_opening_cash and v_existing_counted=p_counted_cash then return v_existing; end if;
+   raise exception 'Idempotency key was reused with different cash counts';
+  end if;
   raise exception 'BRANCH_DAY_ALREADY_CLOSED: this branch has already been closed for today';
  end if;
  select * into v_totals from public.calculate_branch_daily_totals(p_shop_id,p_branch_id,v_date);
