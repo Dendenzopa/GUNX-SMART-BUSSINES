@@ -168,3 +168,13 @@ Use concise, easy Swahili-first labels with English support:
 - Dawa Imeisha Muda / Expired Medicine
 
 The experience must remain mobile-first, thumb-friendly, fast and consistent with the approved GUNX navy, emerald and metallic-gold brand system.
+
+## 11. Implementation progress
+
+Initial implementation slice on `feature/business-modes-pharmacy`:
+- Boss onboarding now requires an explicit General Business Mode or Pharmacy Mode selection.
+- The selected mode is sent to an authenticated two-argument shop-creation RPC and stored on the tenant.
+- Existing tenants resolve to General Business Mode when the additive mode column is not yet installed; unexpected lookup failures stop access rather than guessing.
+- A migration and disposable PostgreSQL/static checks cover supported values, owner membership, execution grants and direct-update protection.
+
+Still pending: full mode-specific pharmacy catalogue/dispensing screens, batch-level inventory and FEFO, Main Stock/location transfer implementation, location-specific alert delivery, and reconciliation of the existing branch-rollout PR chain. This first slice does not claim those workflows are complete.
