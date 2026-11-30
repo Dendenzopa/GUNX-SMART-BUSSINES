@@ -52,6 +52,14 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
         run: psql -v ON_ERROR_STOP=1 -f scripts/test-refund-migration-postgres.sql
+      - name: Run two-tenant owner, manager, cashier and stockkeeper RLS matrix
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGDATABASE: gunx_test
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -f scripts/test-auth-role-rls-postgres.sql
 
   typecheck:
     runs-on: ubuntu-latest
