@@ -213,5 +213,5 @@ begin
  return v_new_quantity;
 end;
 $$;
-(uuid,uuid,numeric,text) from public,anon;
+revoke all on function public.receive_stock(uuid,uuid,numeric,text) from public,anon;
 grant execute on function public.receive_stock(uuid,uuid,numeric,text) to authenticated;
