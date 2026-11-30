@@ -20,7 +20,7 @@ CREATE OR REPLACE FUNCTION public.create_manual_debt(
 ) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
 DECLARE cid uuid;did uuid;
 BEGIN
- INSERT INTO public.customers(shop_id,name) VALUES(p_shop_id,p_customer_name) RETURNING id INTO cid;
+ INSERT INTO public.customers(id,shop_id,name) VALUES(gen_random_uuid(),p_shop_id,p_customer_name) RETURNING id INTO cid;
  INSERT INTO public.debts(id,shop_id,customer_id,description,original_amount,balance,created_by)
  VALUES('33333333-3333-4333-8333-333333333333',p_shop_id,cid,p_description,p_amount,p_amount,auth.uid()) RETURNING id INTO did;
  RETURN did;
