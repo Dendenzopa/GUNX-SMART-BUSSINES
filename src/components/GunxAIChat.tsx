@@ -1,16 +1,7 @@
 import React, { useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View,  } from "react-native";
+import LocalizedText from "./LocalizedText";
+const Text = LocalizedText;
 import { supabase } from "../lib/supabase";
 
 type Props = { shopId: string | null; darkMode: boolean };
