@@ -50,6 +50,8 @@ create policy branch_daily_closings_branch_read on public.branch_daily_closings
 for select to authenticated
 using(public.has_branch_access(shop_id,branch_id)
   and (public.has_shop_role(shop_id,array['owner']::text[]) or public.has_shop_permission(shop_id,'reports.view')));
+revoke all on public.branch_daily_closings from anon,authenticated;
+grant select on public.branch_daily_closings to authenticated;
 
 -- A single trusted aggregate is shared by live summary and the immutable close snapshot.
 create or replace function public.calculate_branch_daily_totals(
@@ -242,8 +244,7 @@ with check(public.has_shop_role(shop_id,array['owner']::text[])
  or (branch_id is not null and public.has_branch_access(shop_id,branch_id) and public.has_shop_permission(shop_id,'expenses.manage')));
 drop policy if exists expenses_role_delete on public.expenses;
 create policy expenses_role_delete on public.expenses for delete to authenticated
-using(public.has_shop_role(shop_id,array['owner']::text[])
- or (branch_id is not null and public.has_branch_access(shop_id,branch_id) and public.has_shop_permission(shop_id,'expenses.manage')));
+using(public.has_shop_role(shop_id,array['owner']::text[]));
 
 -- Refund history and item details follow the branch of their parent sale.
 drop policy if exists sale_refunds_role_select on public.sale_refunds;
