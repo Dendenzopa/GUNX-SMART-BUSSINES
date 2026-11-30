@@ -14,7 +14,7 @@ CREATE TABLE public.shop_member_permissions(shop_id uuid NOT NULL,user_id uuid N
 CREATE TABLE public.products(
  id uuid PRIMARY KEY,shop_id uuid NOT NULL REFERENCES public.shops(id),name text NOT NULL,active boolean NOT NULL DEFAULT true,
  stock_quantity numeric(14,3) NOT NULL DEFAULT 0,reorder_level numeric(14,3) NOT NULL DEFAULT 0,
- selling_price numeric(14,2) NOT NULL DEFAULT 1000,cost_price numeric(14,2) NOT NULL DEFAULT 500,UNIQUE(shop_id,id)
+ unit text NOT NULL DEFAULT 'piece',selling_price numeric(14,2) NOT NULL DEFAULT 1000,cost_price numeric(14,2) NOT NULL DEFAULT 500,UNIQUE(shop_id,id)
 );
 CREATE TABLE public.customers(id uuid PRIMARY KEY,shop_id uuid NOT NULL REFERENCES public.shops(id),name text NOT NULL);
 CREATE TABLE public.sales(

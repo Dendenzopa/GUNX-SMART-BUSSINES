@@ -2,9 +2,9 @@ name: GUNX SMART BUSINESS CI
 
 on:
   push:
-    branches: [main, master, feature/email-auth-recovery, feature/white-login-screen, feat/business-owner-dashboard-design, integration/gunx-release-2026-11-30, integration/gunx-business-modes-2026-11-30, integration/gunx-branch-inventory-2026-11-30, integration/gunx-branch-transfers-2026-11-30, integration/gunx-branch-receiving-2026-11-30, integration/gunx-branch-checkout-2026-11-30]
+    branches: [main, master, feature/email-auth-recovery, feature/white-login-screen, feat/business-owner-dashboard-design, integration/gunx-release-2026-11-30, integration/gunx-business-modes-2026-11-30, integration/gunx-branch-inventory-2026-11-30, integration/gunx-branch-transfers-2026-11-30, integration/gunx-branch-receiving-2026-11-30, integration/gunx-branch-checkout-2026-11-30, integration/gunx-branch-daily-close-2026-11-30, integration/gunx-pharmacy-fefo-2026-11-30]
   pull_request:
-    branches: [main, master, integration/gunx-release-2026-11-30, integration/gunx-business-modes-2026-11-30, integration/gunx-branch-foundation-v2-2026-11-30, integration/gunx-branch-inventory-2026-11-30, integration/gunx-branch-transfers-2026-11-30, integration/gunx-branch-receiving-2026-11-30]
+    branches: [main, master, integration/gunx-release-2026-11-30, integration/gunx-business-modes-2026-11-30, integration/gunx-branch-foundation-v2-2026-11-30, integration/gunx-branch-inventory-2026-11-30, integration/gunx-branch-transfers-2026-11-30, integration/gunx-branch-receiving-2026-11-30, integration/gunx-branch-checkout-2026-11-30, integration/gunx-branch-daily-close-2026-11-30]
 
 permissions:
   contents: read
@@ -114,6 +114,24 @@ jobs:
         run: |
           createdb gunx_branch_checkout_test
           PGDATABASE=gunx_branch_checkout_test psql -v ON_ERROR_STOP=1 -f scripts/test-branch-aware-checkout-postgres.sql
+      - name: Run branch daily close migration against disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          createdb gunx_branch_daily_close_test
+          PGDATABASE=gunx_branch_daily_close_test psql -v ON_ERROR_STOP=1 -f scripts/test-branch-daily-close-postgres.sql
+      - name: Run Pharmacy batch and FEFO migrations against disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          createdb gunx_pharmacy_fefo_test
+          PGDATABASE=gunx_pharmacy_fefo_test psql -v ON_ERROR_STOP=1 -f scripts/test-pharmacy-batch-fefo-postgres.sql
 
   typecheck:
     runs-on: ubuntu-latest
