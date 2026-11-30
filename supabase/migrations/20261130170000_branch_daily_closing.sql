@@ -184,15 +184,27 @@ as $$
   coalesce((select sum(p.amount) from public.payments p
     join public.sales s on s.id=p.sale_id and s.shop_id=p.shop_id
     where p.shop_id=p_shop_id and s.branch_id=p_branch_id and p.method='cash'
-      and (p.received_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0),
+      and (p.received_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0)
+  + coalesce((select sum(dp.amount) from public.debt_payments dp
+    join public.debts d on d.id=dp.debt_id and d.shop_id=dp.shop_id
+    where dp.shop_id=p_shop_id and d.branch_id=p_branch_id and dp.method='cash'
+      and (dp.received_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0),
   coalesce((select sum(p.amount) from public.payments p
     join public.sales s on s.id=p.sale_id and s.shop_id=p.shop_id
     where p.shop_id=p_shop_id and s.branch_id=p_branch_id and p.method='mobile_money'
-      and (p.received_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0),
+      and (p.received_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0)
+  + coalesce((select sum(dp.amount) from public.debt_payments dp
+    join public.debts d on d.id=dp.debt_id and d.shop_id=dp.shop_id
+    where dp.shop_id=p_shop_id and d.branch_id=p_branch_id and dp.method='mobile_money'
+      and (dp.received_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0),
   coalesce((select sum(p.amount) from public.payments p
     join public.sales s on s.id=p.sale_id and s.shop_id=p.shop_id
     where p.shop_id=p_shop_id and s.branch_id=p_branch_id and p.method='bank'
-      and (p.received_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0),
+      and (p.received_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0)
+  + coalesce((select sum(dp.amount) from public.debt_payments dp
+    join public.debts d on d.id=dp.debt_id and d.shop_id=dp.shop_id
+    where dp.shop_id=p_shop_id and d.branch_id=p_branch_id and dp.method='bank'
+      and (dp.received_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0),
   coalesce((select sum(greatest(s.total-s.amount_paid,0)) from public.sales s
     where s.shop_id=p_shop_id and s.branch_id=p_branch_id and s.status not in ('voided','refunded')
       and (s.created_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0)
