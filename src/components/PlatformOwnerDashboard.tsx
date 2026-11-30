@@ -158,9 +158,9 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
   Users: {
     icon: "👥", title: "Usimamizi wa Watumiaji",
     subtitle: "Akaunti za jukwaa, idadi ya biashara zinazohusishwa na majukumu.",
-    status: "Orodha inaonyesha User ID, idadi ya biashara, majukumu na tarehe ya usajili pekee. Email, simu na rekodi binafsi za biashara hazionyeshwi.",
+    status: "Orodha inaonyesha kitambulisho cha mtumiaji, idadi ya biashara, majukumu na tarehe ya usajili pekee. Email, simu na rekodi binafsi za biashara hazionyeshwi.",
     sections: [
-      { heading: "Usimamizi wa akaunti", body: "Hapa ndipo Super Admin ataangalia watumiaji wa jukwaa kwa ujumla.", items: ["Tafuta kwa User ID pale inapohitajika", "Angalia idadi ya biashara zinazohusishwa na majukumu", "Angalia tarehe ya usajili bila kufungua data binafsi ya tenant"] },
+      { heading: "Usimamizi wa akaunti", body: "Hapa ndipo Super Admin ataangalia watumiaji wa jukwaa kwa ujumla.", items: ["Tafuta kwa kitambulisho cha mtumiaji pale inapohitajika", "Angalia idadi ya biashara zinazohusishwa na majukumu", "Angalia tarehe ya usajili bila kufungua taarifa binafsi za biashara"] },
       { heading: "Majukumu na ruhusa", body: "Majukumu ya biashara yanabaki ndani ya biashara husika; ruhusa za Super Admin ni za jukwaa zima.", items: ["Business Owner", "Manager", "Cashier", "Stockkeeper", "Platform Super Admin"] }
     ]
   },
@@ -338,7 +338,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
 
       {moduleKey==="Users" && <>
         <View style={s.dataToolbar}>
-          <TextInput value={userSearch} onChangeText={setUserSearch} placeholder="Tafuta kwa User ID" placeholderTextColor="#526A7E" style={s.searchInput} autoCapitalize="none"/>
+          <TextInput value={userSearch} onChangeText={setUserSearch} placeholder="Tafuta kwa kitambulisho cha mtumiaji" placeholderTextColor="#526A7E" style={s.searchInput} autoCapitalize="none"/>
           <Pressable onPress={()=>void loadPage()} style={s.searchButton}><Text style={s.searchButtonText}>TAFUTA</Text></Pressable>
         </View>
         <Text style={s.dataCount}>Watumiaji: {users.length ? Number(users[0].total_count).toLocaleString("en-US") : "0"}</Text>
