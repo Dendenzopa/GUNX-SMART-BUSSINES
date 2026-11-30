@@ -4,6 +4,7 @@ import type { PaymentMethod } from "../domain/types";
 export interface CheckoutLineInput {
   product_id: string;
   quantity: number;
+  unit?: string;
 }
 
 export interface CheckoutInput {
