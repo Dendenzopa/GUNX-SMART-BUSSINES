@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, NativeTextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, TextInput as NativeTextInput, View } from "react-native";
 import LocalizedTextInput from "./LocalizedTextInput";
 const TextInput = LocalizedTextInput;
 import LocalizedText from "./LocalizedText";
