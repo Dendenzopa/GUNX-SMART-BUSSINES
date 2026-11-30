@@ -121,6 +121,7 @@ function Dashboard() {
  const [debtAmount,setDebtAmount]=useState("");
  const [repaymentAmount,setRepaymentAmount]=useState("");
  const [stockInAmount,setStockInAmount]=useState("1");
+ const [pendingStockReceipts,setPendingStockReceipts]=useState<Record<string,{key:string;quantity:number}>>({});
  const [openingCash,setOpeningCash]=useState("0");
  const [countedCash,setCountedCash]=useState("");
  const [dailyCloseSummary,setDailyCloseSummary]=useState<any>(null);
@@ -397,20 +398,26 @@ function Dashboard() {
   }catch(error){setNotice("Imeshindikana kutoa ripoti: "+(error instanceof Error?error.message:"Hitilafu isiyojulikana"));}
  }
  async function receiveStock(productId:string) {
-  if(businessMode==="pharmacy"){setNotice("Pharmacy Mode: pokea dawa kupitia batch receiving yenye batch number na expiry date. Mfumo huo bado unajengwa; hakuna stock iliyobadilishwa.");return;}
+  if(businessMode==="pharmacy"){setNotice("Pharmacy Mode: pokea dawa kupitia batch receiving yenye batch number na expiry date.");return;}
   const quantity=Number(stockInAmount);
   if(!Number.isFinite(quantity)||quantity<=0){setNotice("Weka kiasi cha stock kinachoingia.");return;}
   if(supabaseConfigured&&isConnected===false){setNotice("Stock-in haiwezi kuthibitishwa bila mtandao. Hakuna mabadiliko yaliyofanywa.");return;}
   if(supabaseConfigured){
    if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
+   if(!activeBranchId){setNotice("Chagua tawi kabla ya kupokea stock.");return;}
+   const pending=pendingStockReceipts[productId];
+   if(pending&&pending.quantity!==quantity){setNotice("Ombi la awali linaweza kuwa limepokelewa. Tumia kiasi kilekile kujaribu tena kabla ya kubadilisha.");return;}
+   const key=pending?.key??makeIdempotencyKey();
+   if(!pending)setPendingStockReceipts(v=>({...v,[productId]:{key,quantity}}));
    setCloudLoading(true);
-    if(!activeBranchId){setNotice("Chagua tawi kabla ya kupokea stock.");return;}
-    setCloudLoading(true);
-    const {data,error}=await supabase.rpc("receive_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId,p_items:[{product_id:productId,quantity}],p_idempotency_key:makeIdempotencyKey(),p_note:"Stock received from app"});
+   try{
+    const {data,error}=await supabase.rpc("receive_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId,p_items:[{product_id:productId,quantity}],p_idempotency_key:key,p_note:"Stock received from app"});
     setCloudLoading(false);
-    if(error){setNotice("Stock haijaongezwa: "+error.message);return;}
+    if(error){setNotice("Stock haijaongezwa: "+error.message+" Jaribu tena kwa kiasi kilekile.");return;}
+    setPendingStockReceipts(v=>{const n={...v};delete n[productId];return n;});
     setProducts(v=>v.map(p=>p.id===productId?{...p,stockQuantity:p.stockQuantity+quantity}:p));
     setNotice("Stock imepokelewa kwenye tawi hili. Rejea: "+String(data).slice(0,8));return;
+   }catch(error){setCloudLoading(false);setNotice("Majibu ya stock-in hayajathibitishwa. Jaribu tena kwa kiasi kilekile ili kuzuia kurudia stock.");return;}
   }
   setProducts(v=>v.map(p=>p.id===productId?{...p,stockQuantity:p.stockQuantity+quantity}:p));
   setNotice("Stock imeongezwa kwenye demo.");
