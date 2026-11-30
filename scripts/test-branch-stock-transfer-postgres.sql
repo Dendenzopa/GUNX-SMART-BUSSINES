@@ -108,7 +108,7 @@ SELECT set_config('test.branch_a', (SELECT id::text FROM public.branches WHERE s
 SELECT set_config('test.branch_b', (SELECT id::text FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND code='BR2'), false);
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',false);
 SET ROLE authenticated;
-DO $
+DO $cross_tenant$
 BEGIN
  BEGIN
   PERFORM public.transfer_branch_stock('00000000-0000-0000-0000-000000000001',
