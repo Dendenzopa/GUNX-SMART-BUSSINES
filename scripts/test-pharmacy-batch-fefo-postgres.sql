@@ -5,11 +5,19 @@
 -- Give the manager explicit Pharmacy permissions and access to the Pharmacy branch.
 INSERT INTO public.shop_members(shop_id,user_id,role)
 VALUES('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','manager');
-INSERT INTO public.pharmacy_staff_permissions(shop_id,user_id,permission,granted_by) VALUES
- ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','pharmacy.catalogue.manage','10000000-0000-0000-0000-000000000003'),
- ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','pharmacy.batch.receive','10000000-0000-0000-0000-000000000003'),
- ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','pharmacy.dispense','10000000-0000-0000-0000-000000000003'),
- ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','pharmacy.expiry.view','10000000-0000-0000-0000-000000000003');
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',false);
+SET ROLE authenticated;
+DO $grant_pharmacy$
+DECLARE perms text[];
+BEGIN
+ PERFORM public.set_pharmacy_member_permissions(
+  '00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002',
+  ARRAY['pharmacy.catalogue.manage','pharmacy.batch.receive','pharmacy.dispense','pharmacy.expiry.view']::text[]);
+ perms:=public.get_pharmacy_member_permissions(
+  '00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002');
+ IF cardinality(perms)<>4 THEN RAISE EXCEPTION 'Owner Pharmacy permission assignment did not persist'; END IF;
+END $grant_pharmacy$;
+RESET ROLE;
 INSERT INTO public.shop_member_branches(shop_id,branch_id,user_id,assigned_by)
 SELECT '00000000-0000-0000-0000-000000000002',b.id,'10000000-0000-0000-0000-000000000002',
  '10000000-0000-0000-0000-000000000003'
