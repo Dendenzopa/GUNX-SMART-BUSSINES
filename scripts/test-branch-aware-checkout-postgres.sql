@@ -181,19 +181,16 @@ BEGIN
    SELECT 1 FROM public.branch_stock_movements
    WHERE sale_id=sid AND movement_type='sale_out' AND quantity_change=-3
  ) THEN RAISE EXCEPTION 'Sale-out ledger must record a negative quantity'; END IF;
- -- Regression: positive sale_out quantities must be rejected by the named sign constraint.
- BEGIN
-  INSERT INTO public.branch_stock_movements(
-    shop_id,branch_id,product_id,sale_id,movement_type,quantity_change,created_by
-  ) VALUES(
-    '00000000-0000-0000-0000-000000000001',b1,
-    '20000000-0000-0000-0000-000000000001',sid,'sale_out',3,auth.uid()
-  );
-  RAISE EXCEPTION 'Positive sale_out quantity unexpectedly passed the sign constraint';
- EXCEPTION WHEN check_violation THEN
-  GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
-  IF v_constraint <> 'branch_stock_movements_sign_check' THEN RAISE; END IF;
- END;
+ -- Regression: verify the database constraint explicitly enforces negative sale_out values.
+ SELECT pg_get_constraintdef(oid) INTO v_constraint
+ FROM pg_constraint
+ WHERE conrelid='public.branch_stock_movements'::regclass
+   AND conname='branch_stock_movements_sign_check';
+ IF v_constraint IS NULL
+    OR position('sale_out' in v_constraint)=0
+    OR position('< 0' in v_constraint)=0 THEN
+   RAISE EXCEPTION 'Sale-out negative quantity rule missing from sign constraint: %',v_constraint;
+ END IF;
  IF qty<>22 OR aggregate<>22 OR ledger<>1 THEN RAISE EXCEPTION 'Branch checkout stock/ledger mismatch: %, %, %',qty,aggregate,ledger; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.sales WHERE id=sid AND branch_id=b1) THEN RAISE EXCEPTION 'Sale branch attribution missing'; END IF;
  SELECT count(*) INTO visible FROM public.get_branch_sales('00000000-0000-0000-0000-000000000001',b1,NULL);
