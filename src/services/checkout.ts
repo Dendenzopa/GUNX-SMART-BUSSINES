@@ -28,7 +28,7 @@ export interface CheckoutResult {
  * The server recalculates prices from the products table and locks stock rows.
  * Keep the same idempotencyKey when retrying the same checkout after a timeout.
  */
-export async function submitCheckout(input: CheckoutInput): Promise<CheckoutResult> {
+async function submitWithRpc(input: CheckoutInput, rpcName: "checkout_sale_in_branch" | "checkout_pharmacy_sale_in_branch"): Promise<CheckoutResult> {
   if (!supabase) throw new Error("Supabase haijaunganishwa. Weka environment variables kwanza.");
   if (!input.shopId || !input.branchId || !input.idempotencyKey) throw new Error("Shop ID na idempotency key vinahitajika.");
   if (!input.items.length) throw new Error("Weka angalau bidhaa moja.");
@@ -38,7 +38,7 @@ export async function submitCheckout(input: CheckoutInput): Promise<CheckoutResu
     }
   }
 
-  const { data, error } = await supabase.rpc("checkout_sale_in_branch", {
+  const { data, error } = await supabase.rpc(rpcName, {
     p_shop_id: input.shopId,
     p_branch_id: input.branchId,
     p_idempotency_key: input.idempotencyKey,
@@ -59,4 +59,12 @@ export async function submitCheckout(input: CheckoutInput): Promise<CheckoutResu
     receiptNumber: row.receipt_number,
     total: Number(row.sale_total),
   };
+}
+
+export function submitCheckout(input: CheckoutInput): Promise<CheckoutResult> {
+  return submitWithRpc(input, "checkout_sale_in_branch");
+}
+
+export function submitPharmacyCheckout(input: CheckoutInput): Promise<CheckoutResult> {
+  return submitWithRpc(input, "checkout_pharmacy_sale_in_branch");
 }
