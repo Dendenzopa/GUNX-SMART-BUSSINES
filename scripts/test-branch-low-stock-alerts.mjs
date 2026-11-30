@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const sql = readFileSync(new URL("../supabase/migrations/0032_branch_low_stock_alerts.sql", import.meta.url), "utf8");
+const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
 assert.match(sql, /branch_stock_alerts_one_active_product_location/);
 assert.match(sql, /old\.quantity > old\.reorder_level/);
 assert.match(sql, /new\.quantity <= new\.reorder_level/);
