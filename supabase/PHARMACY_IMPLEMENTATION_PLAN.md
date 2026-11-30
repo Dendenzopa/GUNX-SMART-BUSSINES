@@ -187,3 +187,16 @@ Whichever design is selected, the generic branch checkout must explicitly reject
 ### 12.2 Integration order and release gate
 
 The branch PR (#13) and business-mode PR (#56) are both draft and neither is represented in the current Production migration ledger. The Pharmacy feature branch currently builds on the business-mode branch, not the branch-operations branch. Do not create a live migration or deploy until the branch + business-mode migration order and final function signatures are reconciled on one integration branch, then validate the full chain on a disposable/staging database. Production remains unchanged by this inspection.
+
+### 12.3 Git integration dependency audit
+
+A GitHub commit comparison was performed between `feature/complete-branch-operations` (PR #13 head) and `feature/business-modes-pharmacy` (PR #56 head). Git reports the branches have diverged, with the business-mode branch 46 commits ahead and 106 commits behind the branch-operations branch relative to their merge base. The comparison includes broad changes to `App.tsx`, `AuthGate.tsx`, staff management, CI, package files, and numerous migrations—not just the two feature migrations.
+
+Consequently, do not simply change PR #57's base to the branch-operations branch, merge the two feature heads blindly, or cherry-pick only the business-mode migration. That could omit prerequisite tenant/security migrations or overwrite newer app and migration work. The safe integration sequence is:
+1. Identify and verify the complete prerequisite PR chain that leads into PR #12's base branch (`feature/protect-product-cost-data`).
+2. Choose the current canonical integration base and reconcile PR #12 → PR #13 with PR #56 using a reviewed merge/rebase strategy that preserves all prerequisite commits and migration ordering.
+3. Run the full CI suite and apply the complete ordered migration chain to a disposable/staging Supabase database; inspect schema, RLS, grants and function signatures after each stage.
+4. Rebase/retarget the Pharmacy dashboard branch onto that verified integration head, then implement the FEFO RPC against the final merged branch checkout contract.
+5. Keep Production migrations and deployments untouched until staging acceptance tests—including multi-session FEFO concurrency and offline rejection—pass.
+
+This is a release-blocking integration dependency, not a reason to bypass the branch-aware stock design.
