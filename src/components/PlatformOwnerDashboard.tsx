@@ -69,7 +69,7 @@ function BusinessDirectory({ onBack, darkMode }: { onBack: () => void; darkMode:
 
   const loadBusinesses = useCallback(async (term = "") => {
     if (!supabase) {
-      setError("Supabase haijaunganishwa.");
+      setError("Huduma haipatikani kwa sasa. Tafadhali jaribu tena.");
       setRows([]);
       setLoading(false);
       return;
@@ -84,7 +84,7 @@ function BusinessDirectory({ onBack, darkMode }: { onBack: () => void; darkMode:
     if (rpcError) {
       setRows([]);
       setTotal(0);
-      setError("Imeshindikana kupata biashara: " + rpcError.message);
+      setError("Imeshindikana kupata biashara. Tafadhali jaribu tena.");
     } else {
       const result = (data ?? []) as BusinessRow[];
       setRows(result);
@@ -185,7 +185,7 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
   Security: {
     icon: "🔐", title: "Mlinzi wa Usalama",
     subtitle: "Ufuatiliaji wa uingiaji, ruhusa, matukio na usalama wa tenant.",
-    status: "RLS na jedwali la platform_admins vipo. Jedwali maalum la audit/security events halijaonekana kwenye schema ya sasa; kwa hiyo hakuna historia ya matukio itakayobuniwa.",
+    status: "Taarifa za usalama na shughuli za akaunti zitaonekana hapa zinapopatikana.",
     sections: [
       { heading: "Ulinzi wa data", body: "Msingi wa usalama unaotumika kwenye mfumo.", items: ["Row Level Security imewashwa kwenye jedwali za biashara", "Biashara zinatenganishwa kwa shop_id", "Vitendo vya Super Admin vinapaswa kuthibitisha platform_admins"] },
       { heading: "Kumbukumbu za usalama", body: "Audit trail itaonyesha nani alifanya nini, lini na kwa akaunti gani.", items: ["Majaribio ya kuingia na kutoka", "Mabadiliko ya majukumu na usajili", "Vitendo vya uthibitishaji wa malipo", "Tahadhari za matumizi yasiyo ya kawaida"] }
@@ -211,10 +211,10 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
   },
   Health: {
     icon: "🛡️", title: "Afya na Ufanisi wa Mfumo",
-    subtitle: "Hali ya huduma, database, API na upatikanaji wa jukwaa.",
+    subtitle: "Hali ya huduma na upatikanaji wa jukwaa.",
     status: "Asilimia ya uptime haiwezi kuonyeshwa bila health-check monitoring yenye vipimo vya muda. Namba ya kubuni haitaonyeshwa.",
     sections: [
-      { heading: "Vipimo vya ufuatiliaji", body: "Vipimo vinavyohitajika ili kutoa hali sahihi ya mfumo.", items: ["API availability na response time", "Database connectivity na latency", "Makosa ya server na edge functions", "Uptime kwa saa 24, siku 7 na siku 30"] },
+      { heading: "Vipimo vya ufuatiliaji", body: "Taarifa za upatikanaji na utendaji wa huduma.", items: ["Upatikanaji wa huduma", "Muda wa majibu", "Matatizo ya huduma", "Historia ya upatikanaji"] },
       { heading: "Matukio ya mfumo", body: "Matukio yatapangwa kwa kiwango cha athari.", items: ["Operational", "Warning", "Critical", "Resolved"] }
     ]
   },
@@ -232,7 +232,7 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
     subtitle: "Arifa muhimu za biashara, usajili, malipo na afya ya mfumo.",
     status: "Huduma ya kuhifadhi na kusambaza arifa bado haijaunganishwa. Kituo hiki hakitaonyesha arifa za kubuni.",
     sections: [
-      { heading: "Aina za arifa", body: "Arifa zitapangwa kwa umuhimu na chanzo.", items: ["Maombi mapya ya usajili wa Pro", "Biashara au watumiaji wapya", "Tahadhari za usalama", "Matatizo ya huduma au database"] },
+      { heading: "Aina za arifa", body: "Arifa zitapangwa kwa umuhimu na chanzo.", items: ["Maombi mapya ya usajili wa Pro", "Biashara au watumiaji wapya", "Tahadhari za usalama", "Matatizo ya huduma"] },
       { heading: "Udhibiti wa arifa", body: "Super Admin ataweza kuchuja na kufuatilia arifa.", items: ["Zote", "Hazijasomwa", "Muhimu", "Zilizofungwa"] }
     ]
   }
@@ -470,7 +470,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
   const load = useCallback(async () => {
     if (!supabase) {
       setMetrics(null);
-      setNotice("Supabase haijaunganishwa. Takwimu za moja kwa moja hazipatikani.");
+      setNotice("Takwimu za moja kwa moja hazipatikani kwa sasa.");
       setLoading(false);
       return;
     }
@@ -481,10 +481,10 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
     ]);
     if (platformResult.error) {
       setMetrics(null);
-      setNotice("Takwimu hazijapatikana: " + platformResult.error.message + ". Hakikisha akaunti imepewa Platform Admin.");
+      setNotice("Takwimu hazijapatikana. Hakikisha umeingia kwa akaunti ya msimamizi.");
     } else {
       setMetrics(platformResult.data as Metrics);
-      setNotice("Takwimu zimechukuliwa moja kwa moja kutoka Supabase.");
+      setNotice("Takwimu zimesasishwa.");
     }
     if (subscriptionResult.error) setSubscriptionMetrics(null);
     else setSubscriptionMetrics(subscriptionResult.data as SubscriptionMetrics);
