@@ -85,7 +85,7 @@ BEGIN
  END IF;
  close_id:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,3500,
   '55555555-5555-4555-8555-555555555555');
- again:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,3300,
+ again:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,3500,
   '55555555-5555-4555-8555-555555555555');
  IF close_id<>again THEN RAISE EXCEPTION 'Daily close idempotent replay mismatch'; END IF;
  summary:=public.get_branch_daily_summary('00000000-0000-0000-0000-000000000001',b1,null);
