@@ -11,6 +11,80 @@ from public.branches b
 where b.shop_id=e.shop_id and b.is_primary and e.branch_id is null;
 create index if not exists expenses_shop_branch_date_idx on public.expenses(shop_id,branch_id,expense_date desc);
 
+-- Attribute manual debts and their repayments to a branch.
+alter table public.debts add column if not exists branch_id uuid;
+alter table public.debts drop constraint if exists debts_branch_fk;
+alter table public.debts add constraint debts_branch_fk
+ foreign key(shop_id,branch_id) references public.branches(shop_id,id) on delete restrict;
+update public.debts d set branch_id=b.id
+from public.branches b where b.shop_id=d.shop_id and b.is_primary and d.branch_id is null;
+alter table public.debts alter column branch_id set not null;
+create index if not exists debts_shop_branch_created_idx
+ on public.debts(shop_id,branch_id,created_at desc);
+
+drop policy if exists debts_role_select on public.debts;
+create policy debts_role_select on public.debts
+for select to authenticated using(
+ (public.has_shop_role(shop_id,array['owner','cashier']::text[])
+  or public.has_shop_permission(shop_id,'debts.manage'))
+ and public.has_branch_access(shop_id,branch_id)
+);
+
+drop policy if exists debt_payments_role_select on public.debt_payments;
+create policy debt_payments_role_select on public.debt_payments
+for select to authenticated using(
+ (public.has_shop_role(shop_id,array['owner','cashier']::text[])
+  or public.has_shop_permission(shop_id,'debts.manage'))
+ and exists(select 1 from public.debts d
+  where d.shop_id=debt_payments.shop_id and d.id=debt_payments.debt_id
+   and public.has_branch_access(d.shop_id,d.branch_id))
+);
+
+create or replace function public.create_branch_manual_debt(
+ p_shop_id uuid,p_branch_id uuid,p_customer_name text,p_amount numeric,p_description text default null
+)
+returns uuid language plpgsql security definer set search_path=public,pg_temp
+as $create_branch_debt$
+declare v_debt_id uuid;
+begin
+ if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ if not public.has_branch_access(p_shop_id,p_branch_id) then
+  raise exception 'Not assigned to this branch' using errcode='42501';
+ end if;
+ if not (public.has_shop_role(p_shop_id,array['owner','cashier']::text[])
+   or public.has_shop_permission(p_shop_id,'debts.manage')) then
+  raise exception 'Not permitted to create debt' using errcode='42501';
+ end if;
+ v_debt_id:=public.create_manual_debt(p_shop_id,p_customer_name,p_amount,p_description);
+ update public.debts set branch_id=p_branch_id where shop_id=p_shop_id and id=v_debt_id;
+ if not found then raise exception 'Debt could not be attributed to the selected branch'; end if;
+ return v_debt_id;
+end;
+$create_branch_debt$;
+revoke all on function public.create_branch_manual_debt(uuid,uuid,text,numeric,text) from public,anon;
+grant execute on function public.create_branch_manual_debt(uuid,uuid,text,numeric,text) to authenticated;
+
+create or replace function public.record_branch_debt_payment(
+ p_debt_id uuid,p_amount numeric,p_method text default 'cash',p_note text default null
+)
+returns numeric language plpgsql security definer set search_path=public,pg_temp
+as $record_branch_debt_payment$
+declare v_shop_id uuid;v_branch_id uuid;
+begin
+ if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ select shop_id,branch_id into v_shop_id,v_branch_id from public.debts where id=p_debt_id for update;
+ if not found then raise exception 'Debt not found'; end if;
+ if not public.has_branch_access(v_shop_id,v_branch_id) then
+  raise exception 'Not assigned to the debt branch' using errcode='42501';
+ end if;
+ return public.record_debt_payment(p_debt_id,p_amount,p_method,p_note);
+end;
+$record_branch_debt_payment$;
+revoke all on function public.record_branch_debt_payment(uuid,numeric,text,text) from public,anon;
+grant execute on function public.record_branch_debt_payment(uuid,numeric,text,text) to authenticated;
+
+
+
 create table if not exists public.branch_daily_closings (
  id uuid primary key default gen_random_uuid(),
  shop_id uuid not null references public.shops(id) on delete cascade,
