@@ -382,6 +382,7 @@ function Dashboard() {
   await Promise.all([loadPharmacyData(),refreshProductsFromCloud()]);
  }
  async function savePharmacyProductDetails(){
+  if(cart.length>0){setNotice("Maliza au futa cart kabla ya kubadilisha unit conversion ya dawa.");return;}
   if(!supabase||!shopId||!pharmacyProductId){setNotice("Chagua dawa kabla ya kuhifadhi taarifa zake.");return;}
   const units=Number(pharmacyUnitsPerPack);if(!pharmacyGenericName.trim()||!pharmacyDosageForm.trim()||!pharmacyBaseUnit.trim()||!Number.isFinite(units)||units<=0){setNotice("Jaza generic name, dosage form, base unit na conversion sahihi.");return;}
   const {data,error}=await supabase.rpc("upsert_pharmacy_product_details",{p_shop_id:shopId,p_product_id:pharmacyProductId,p_generic_name:pharmacyGenericName,p_brand_name:pharmacyBrandName||null,p_strength:pharmacyStrength||null,p_dosage_form:pharmacyDosageForm,p_base_unit:pharmacyBaseUnit,p_pack_unit:pharmacyPackUnit||null,p_units_per_pack:units,p_requires_prescription:pharmacyRequiresPrescription,p_notes:null});
