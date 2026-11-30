@@ -54,7 +54,7 @@ begin
   v_def:=replace(v_def,v_old,v_old||E'\n v_branch_qty numeric(14,3); v_existing_branch uuid; v_business_mode text;');
 
   v_def:=regexp_replace(v_def,
-    $pattern$if not \(public\.has_shop_role\(p_shop_id, array\[''owner'',''cashier''\]\) or public\.has_shop_permission\(p_shop_id,''pos\.use''\)\) then\s+raise exception ''Not permitted to make sales for this shop'';\s+end if;$pattern$,
+    $pattern$if not \(public\.has_shop_role\(p_shop_id, array\['owner','cashier'\]\) or public\.has_shop_permission\(p_shop_id,'pos\.use'\)\) then\s+raise exception 'Not permitted to make sales for this shop';\s+end if;$pattern$,
     $replacement$if not (public.has_shop_role(p_shop_id, array['owner','cashier']) or public.has_shop_permission(p_shop_id,'pos.use')) then
       raise exception 'Not permitted to make sales for this shop';
     end if;
@@ -89,7 +89,7 @@ begin
   end if;
 
   v_def:=regexp_replace(v_def,
-    $pattern$if v_product\.stock_quantity < v_item\.quantity then\s+raise exception ''Insufficient stock for %'', v_product\.name;\s+end if;$pattern$,
+    $pattern$if v_product\.stock_quantity < v_item\.quantity then\s+raise exception 'Insufficient stock for %', v_product\.name;\s+end if;$pattern$,
     $replacement$insert into public.branch_stock(shop_id,branch_id,product_id,quantity,reorder_level)
       values(p_shop_id,p_branch_id,v_product.id,0,v_product.reorder_level)
       on conflict(branch_id,product_id) do nothing;
@@ -119,7 +119,7 @@ begin
      where shop_id=p_shop_id and id=v_product.id;');
 
   v_def:=regexp_replace(v_def,
-    $pattern$insert into public\.stock_movements\(shop_id, product_id, movement_type, quantity_change, reference_id, created_by\)\s+values\(p_shop_id, v_product\.id, ''sale'', -v_item\.quantity, v_sale_id, auth\.uid\(\)\);$pattern$,
+    $pattern$insert into public\.stock_movements\(shop_id, product_id, movement_type, quantity_change, reference_id, created_by\)\s+values\(p_shop_id, v_product\.id, 'sale', -v_item\.quantity, v_sale_id, auth\.uid\(\)\);$pattern$,
     $replacement$insert into public.stock_movements(shop_id, branch_id, product_id, movement_type, quantity_change, reference_id, created_by)
   values(p_shop_id, p_branch_id, v_product.id, 'sale', -v_item.quantity, v_sale_id, auth.uid());
   insert into public.branch_stock_movements(shop_id,branch_id,product_id,sale_id,movement_type,quantity_change,created_by)
