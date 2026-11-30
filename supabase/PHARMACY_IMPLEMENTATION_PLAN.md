@@ -165,3 +165,25 @@ Do not return internal SQL errors, privileged identifiers or other tenants' data
 | Offline client | Pharmacy POS has no live authenticated connection | Cart remains draft; no receipt and no queued generic sale |
 
 Run these tests with two independent database sessions for concurrency cases. A single-session unit test is not sufficient to prove race safety.
+
+## 12. Verified integration findings (2026-11-30)
+
+The current connected Production database was inspected read-only. Its live schema includes `shops`, `shop_members`, `shop_member_permissions`, `products`, `sales`, `sale_items`, `payments`, `stock_movements`, and `checkout_requests`. The live `products` table uses `stock_quantity numeric`, `reorder_level numeric`, `unit text`, `cost_price numeric`, `selling_price numeric`, and `active boolean`. `sales` currently has `shop_id`, `receipt_number`, `customer_id`, `status`, `subtotal`, `discount`, `total`, `amount_paid`, `created_by`, and `created_at`. `sale_items` has `sale_id`, `product_id`, `product_name_snapshot`, `quantity`, `unit_price`, `unit_cost_snapshot`, and `line_total`. `payments.method` currently accepts cash, mobile_money, bank, and credit.
+
+The live migration ledger currently ends at `20261128212005_staff_sales_row_scope`. The live schema does not yet contain `shops.business_mode`, `branches`, `branch_stock`, `sales.branch_id`, or Pharmacy batch tables. Therefore the Pharmacy schema/RPC must not be deployed against this Production state.
+
+The branch implementation is still a separate draft PR (#13), not a live database capability. Its proposed rollout requires migrations 0024–0030 in order. In particular, 0026 introduces `checkout_sale_in_branch`, and 0027 revokes direct authenticated execution of the legacy shop-wide checkout and receiving/refund functions.
+
+### 12.1 Mandatory checkout integration decision
+
+Do not implement Pharmacy FEFO by calling `checkout_sale` or `checkout_sale_in_branch` as-is. The current `checkout_sale` locks and decrements `products.stock_quantity` and creates the sale/payment/stock ledger using shop-wide stock. The draft branch wrapper then additionally decrements `branch_stock`. A Pharmacy batch-aware sale must instead decrement eligible non-expired batch quantities and the selected branch's aggregate stock exactly once, while preserving the existing sale/payment/receipt/quota/idempotency invariants.
+
+Before writing the executable Pharmacy RPC, reconcile the final merged branch RPC contracts and choose one of these safe designs:
+1. Refactor checkout into a shared internal transaction core that accepts a stock-allocation strategy; General Business uses branch stock, Pharmacy uses FEFO batch allocation. Keep client-callable wrappers separately authorized and mode-gated.
+2. Implement a dedicated Pharmacy transaction that deliberately reproduces the verified checkout invariants (membership/permission, customer tenant ownership, plan quota, price verification, payment validation, idempotency, sale/payment/ledger creation) and performs batch + branch stock allocation atomically.
+
+Whichever design is selected, the generic branch checkout must explicitly reject `business_mode='pharmacy'` after the mode migration is integrated, so no legacy path can dispense without FEFO. The Pharmacy RPC must require an authenticated authorized branch and pharmacy dispense permission; it must lock batch rows in deterministic FEFO order, update branch stock and compatibility totals consistently, write batch allocations and stock movement audit rows, and commit sale, payment and all inventory changes in one transaction.
+
+### 12.2 Integration order and release gate
+
+The branch PR (#13) and business-mode PR (#56) are both draft and neither is represented in the current Production migration ledger. The Pharmacy feature branch currently builds on the business-mode branch, not the branch-operations branch. Do not create a live migration or deploy until the branch + business-mode migration order and final function signatures are reconciled on one integration branch, then validate the full chain on a disposable/staging database. Production remains unchanged by this inspection.
