@@ -3,7 +3,6 @@ import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import type { Product, Sale, Expense, DebtEntry } from "../domain/types";
 import type { PendingSale } from "../services/offlineSales";
 import { supabase } from "../lib/supabase";
-import GunxAIChat from "./GunxAIChat";
 import type { RefundRecord } from "../domain/money";
 import { formatTZS } from "../domain/money";
 
@@ -359,7 +358,6 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
       {!!notice && <Text style={s.notice}>{notice}</Text>}
     </View>
 
-    <GunxAIChat shopId={shopId} darkMode={darkMode} />
 
     <Modal visible={notificationsOpen} transparent animationType="fade" onRequestClose={() => setNotificationsOpen(false)}>
       <Pressable style={s.modalBackdrop} onPress={() => setNotificationsOpen(false)}>
