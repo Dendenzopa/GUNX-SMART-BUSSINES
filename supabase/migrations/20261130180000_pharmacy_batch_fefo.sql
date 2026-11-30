@@ -1,4 +1,25 @@
 -- GUNX SMART BUSINESS: Pharmacy catalogue metadata, batch ledger and atomic FEFO checkout.
+create table if not exists public.pharmacy_staff_permissions(
+ shop_id uuid not null,
+ user_id uuid not null,
+ permission text not null check(permission in (
+  'pharmacy.catalogue.manage','pharmacy.batch.receive','pharmacy.stock.adjust',
+  'pharmacy.expiry.view','pharmacy.dispense'
+ )),
+ granted_by uuid not null references auth.users(id),
+ granted_at timestamptz not null default now(),
+ primary key(shop_id,user_id,permission),
+ foreign key(shop_id,user_id) references public.shop_members(shop_id,user_id) on delete cascade
+);
+alter table public.pharmacy_staff_permissions enable row level security;
+create policy pharmacy_staff_permissions_owner_or_self_read on public.pharmacy_staff_permissions
+for select to authenticated using(
+ public.has_shop_role(shop_id,array['owner']::text[])
+ or (user_id=auth.uid() and public.is_shop_member(shop_id))
+);
+revoke all on public.pharmacy_staff_permissions from anon,authenticated;
+grant select on public.pharmacy_staff_permissions to authenticated;
+
 create table if not exists public.pharmacy_product_details(
  id uuid primary key default gen_random_uuid(),
  shop_id uuid not null,
@@ -117,12 +138,62 @@ set search_path=public,pg_temp
 as $pharmacy_permission$
  select public.has_shop_role(p_shop_id,array['owner']::text[])
    or (public.is_shop_member(p_shop_id) and exists(
-     select 1 from public.shop_member_permissions p
+     select 1 from public.pharmacy_staff_permissions p
      where p.shop_id=p_shop_id and p.user_id=auth.uid() and p.permission=p_permission
    ));
 $pharmacy_permission$;
 revoke all on function public.has_pharmacy_permission(uuid,text) from public,anon;
 grant execute on function public.has_pharmacy_permission(uuid,text) to authenticated;
+
+create or replace function public.get_pharmacy_member_permissions(p_shop_id uuid,p_user_id uuid)
+returns text[]
+language plpgsql security definer set search_path=public,pg_temp
+as $pharmacy_get_permissions$
+declare v_permissions text[];
+begin
+ if auth.uid() is null or not public.has_shop_role(p_shop_id,array['owner']::text[]) then
+  raise exception 'Only the business owner can view Pharmacy staff permissions' using errcode='42501';
+ end if;
+ if not exists(select 1 from public.shop_members m where m.shop_id=p_shop_id and m.user_id=p_user_id and m.role<>'owner') then
+  raise exception 'Pharmacy permission target must be a non-owner member';
+ end if;
+ select coalesce(array_agg(permission order by permission),array[]::text[]) into v_permissions
+ from public.pharmacy_staff_permissions where shop_id=p_shop_id and user_id=p_user_id;
+ return v_permissions;
+end;
+$pharmacy_get_permissions$;
+revoke all on function public.get_pharmacy_member_permissions(uuid,uuid) from public,anon;
+grant execute on function public.get_pharmacy_member_permissions(uuid,uuid) to authenticated;
+
+create or replace function public.set_pharmacy_member_permissions(
+ p_shop_id uuid,p_user_id uuid,p_permissions text[]
+)
+returns void
+language plpgsql security definer set search_path=public,pg_temp
+as $pharmacy_set_permissions$
+declare v_allowed text[]:=array[
+ 'pharmacy.catalogue.manage','pharmacy.batch.receive','pharmacy.stock.adjust',
+ 'pharmacy.expiry.view','pharmacy.dispense'
+]::text[];
+begin
+ if auth.uid() is null or not public.has_shop_role(p_shop_id,array['owner']::text[]) then
+  raise exception 'Only the business owner can assign Pharmacy permissions' using errcode='42501';
+ end if;
+ if not exists(select 1 from public.shop_members m where m.shop_id=p_shop_id and m.user_id=p_user_id and m.role<>'owner') then
+  raise exception 'Pharmacy permission target must be a non-owner member';
+ end if;
+ if exists(select 1 from unnest(coalesce(p_permissions,array[]::text[])) x(permission)
+   where not (x.permission=any(v_allowed))) then
+  raise exception 'Unsupported Pharmacy permission';
+ end if;
+ delete from public.pharmacy_staff_permissions where shop_id=p_shop_id and user_id=p_user_id;
+ insert into public.pharmacy_staff_permissions(shop_id,user_id,permission,granted_by)
+ select p_shop_id,p_user_id,x.permission,auth.uid()
+ from (select distinct unnest(coalesce(p_permissions,array[]::text[])) as permission) x;
+end;
+$pharmacy_set_permissions$;
+revoke all on function public.set_pharmacy_member_permissions(uuid,uuid,text[]) from public,anon;
+grant execute on function public.set_pharmacy_member_permissions(uuid,uuid,text[]) to authenticated;
 
 alter table public.pharmacy_product_details enable row level security;
 alter table public.pharmacy_batch_receipts enable row level security;
