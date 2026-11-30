@@ -223,7 +223,7 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
     subtitle: "Wasifu wa mmiliki na usimamizi wa jukwaa.",
     status: "Akaunti ya msimamizi imetambuliwa. Mipangilio ya ziada itaonekana hapa itakapopatikana.",
     sections: [
-      { heading: "Mamlaka ya akaunti", body: "Super Admin husimamia huduma nzima ya GUNX.", items: ["Muhtasari wa idadi ya biashara na hali za usajili", "Watumiaji na majukumu ya jukwaa bila data binafsi za tenant", "Usajili, mipango na malipo", "Ripoti na usalama wa mfumo"] },
+      { heading: "Mamlaka ya akaunti", body: "Super Admin husimamia huduma nzima ya GUNX.", items: ["Muhtasari wa idadi ya biashara na hali za usajili", "Watumiaji na majukumu ya jukwaa bila kuonyesha taarifa binafsi za biashara", "Usajili, mipango na malipo", "Ripoti na usalama wa mfumo"] },
       { heading: "Usalama wa akaunti", body: "Vitendo nyeti vitahitaji uthibitisho wa ziada.", items: ["Uthibitishaji wa akaunti", "Usimamizi wa session na vifaa", "Historia ya mabadiliko ya akaunti"] }
     ]
   },
@@ -369,7 +369,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
           <Text style={s.dataSub}>Tarehe ya ombi: {new Date(payment.submitted_at).toLocaleString("sw-TZ")}</Text>
         </View>)}
         {!busy&&payments.length===0&&<View style={s.emptyBox}><Text style={s.emptyTitle}>Hakuna maombi ya malipo</Text></View>}
-        <Text style={s.footerNote}>Ukurasa huu unaonyesha rekodi halisi. Vitufe vya ku-verify/reject vitafunguliwa baada ya kuweka uthibitisho wa server-side na audit trail kwa kila hatua.</Text>
+        <Text style={s.footerNote}>Ukurasa huu unaonyesha rekodi halisi. Vitendo vya kuthibitisha au kukataa vitawezeshwa baada ya ukaguzi wa usalama kukamilika.</Text>
       </>}
 
       {moduleKey==="Settings" && <>
@@ -590,7 +590,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
           <View style={s.sectionHeading}>
             <Text style={s.sectionTitle}>Muhtasari wa Mfumo</Text>
           </View>
-          {loading && <View style={s.loading}><ActivityIndicator color="#1D4ED8"/><Text style={s.loadingText}>Inasoma taarifa kutoka server...</Text></View>}
+          {loading && <View style={s.loading}><ActivityIndicator color="#1D4ED8"/><Text style={s.loadingText}>Inapakia taarifa...</Text></View>}
 
           <View style={s.statsGrid}>
             <StatCard icon="🏪" label="Jumla ya Biashara" value={metrics ? metrics.total_shops.toLocaleString("en-US") : loading ? "…" : "--"} tone="blue" darkMode={darkMode} onPress={() => openModule("All Businesses")}/>
@@ -599,7 +599,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
             <StatCard icon="🛡️" label="Ufanisi wa Mfumo" value={unavailable} tone="green" darkMode={darkMode} onPress={() => openModule("Health")}/>
           </View>
           <Text style={s.metricFootnote}>
-            Watumiaji hai: {metrics ? metrics.active_7d.toLocaleString("en-US") + " (siku 7) · " + metrics.active_30d.toLocaleString("en-US") + " (siku 30)" : "Takwimu za shughuli zitaonekana baada ya server kurudisha data."}
+            Watumiaji hai: {metrics ? metrics.active_7d.toLocaleString("en-US") + " (siku 7) · " + metrics.active_30d.toLocaleString("en-US") + " (siku 30)" : "Takwimu za shughuli zitaonekana hapa zinapopatikana."}
           </Text>
 
           <View style={s.sectionHeading}>
