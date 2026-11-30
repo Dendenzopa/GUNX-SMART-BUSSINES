@@ -442,7 +442,7 @@ function Dashboard() {
     if(!error&&data){const mapped=data.map((p:any)=>({id:p.id,name:p.name,sku:p.sku??"",imageUrl:p.image_url??null,unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(p.stock_quantity),reorderLevel:Number(p.reorder_level),active:p.active}));setProducts(mapped);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"");}
     setNotice("Mauzo yamehifadhiwa: "+result.receiptNumber+" · "+formatTZS(result.total));
     resetToHome();
-   } catch(e) { const network=await NetInfo.fetch();if(!network.isConnected){try{await queueOfflineCheckout(key);}catch(queueError){setNotice("Mtandao umekatika na mauzo hayajahifadhiwa. Tafadhali jaribu tena mtandao utakaporudi.);}}else{setNotice("Mauzo hayajakamilika. Kagua hali ya muamala kabla ya kujaribu tena.");} }
+   } catch(e) { const network=await NetInfo.fetch();if(!network.isConnected){try{await queueOfflineCheckout(key);}catch(queueError){setNotice("Mtandao umekatika na mauzo hayajahifadhiwa. Tafadhali jaribu tena mtandao utakaporudi.");}}else{setNotice("Mauzo hayajakamilika. Kagua hali ya muamala kabla ya kujaribu tena.");} }
    finally { setCloudLoading(false); }
    return;
   }
