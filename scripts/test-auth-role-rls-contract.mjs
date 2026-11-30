@@ -16,7 +16,11 @@ function requireText(source, value, description) {
 }
 
 // Session and tenant context must fail closed across account changes and failed lookups.
-const membershipEffect = auth.slice(auth.indexOf("const membershipCheckAttempt"), auth.indexOf("async function signOut"));
+const membershipStart = auth.indexOf("// Clear every tenant-scoped privilege");
+const membershipEnd = auth.indexOf("async function signOut", membershipStart);
+assert.notEqual(membershipStart, -1, "Missing membership resolution effect");
+assert.notEqual(membershipEnd, -1, "Missing sign-out boundary");
+const membershipEffect = auth.slice(membershipStart, membershipEnd);
 requireText(membershipEffect, "setShopId(null)", "clear previous tenant before membership lookup");
 requireText(membershipEffect, "setShopRole(null)", "clear previous role before membership lookup");
 requireText(membershipEffect, "setMembershipCheckError(", "membership lookup errors block dashboard access");
@@ -40,10 +44,10 @@ requireText(managerPermissions, "REVOKE ALL ON public.shop_member_permissions FR
 requireText(managerPermissions, "has_shop_role(p_shop_id,ARRAY['manager']::text[])", "permission helper is limited to actual managers");
 requireText(managerPermissions, "Only the business owner can assign manager permissions", "only owner can assign manager grants");
 requireText(managerPermissions, "'products.read','products.manage','pos.use','sales.view','payments.view'", "manager permissions are allowlisted");
-requireText(managerRoleReset, "DELETE FROM public.shop_member_permissions WHERE shop_id=p_shop_id AND user_id=p_user_id", "role changes clear stale manager grants");
-requireText(managerTransactions, "has_shop_permission(p_shop_id,'pos.use')", "manager POS permission is enforced in transaction RPC");
-requireText(managerTransactions, "has_shop_permission(p_shop_id,'stock.manage')", "manager stock permission is enforced in stock RPC");
-requireText(managerTransactions, "has_shop_permission(p_shop_id,'refunds.manage')", "manager refund permission is enforced in refund RPC");
+requireText(managerRoleReset, "delete from public.shop_member_permissions where shop_id=p_shop_id and user_id=p_user_id", "role changes clear stale manager grants");
+requireText(managerTransactions, "has_shop_permission(p_shop_id,''pos.use'')", "manager POS permission is enforced in transaction RPC");
+requireText(managerTransactions, "has_shop_permission(p_shop_id,''stock.manage'')", "manager stock permission is enforced in stock RPC");
+requireText(managerTransactions, "has_shop_permission(p_shop_id,''refunds.manage'')", "manager refund permission is enforced in refund RPC");
 
 // RLS and server-side projections preserve cashier row scope, manager grants and cost privacy.
 requireText(rowScope, "s.created_by = auth.uid()", "cashier can read only their own sales");
