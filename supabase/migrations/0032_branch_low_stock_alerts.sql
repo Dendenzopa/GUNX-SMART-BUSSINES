@@ -202,6 +202,48 @@ $$;
 revoke all on function public.mark_branch_stock_alert_read(uuid) from public, anon;
 grant execute on function public.mark_branch_stock_alert_read(uuid) to authenticated;
 
+create or replace function public.set_branch_stock_reorder_level(
+  p_shop_id uuid,
+  p_branch_id uuid,
+  p_product_id uuid,
+  p_reorder_level numeric
+)
+returns numeric
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+declare
+  v_level numeric(14,3);
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+  if p_reorder_level is null or p_reorder_level < 0 or p_reorder_level > 100000000 then
+    raise exception 'Invalid reorder threshold';
+  end if;
+  if not public.has_shop_role(p_shop_id, array['owner','manager'])
+     or not public.has_branch_access(p_shop_id, p_branch_id) then
+    raise exception 'Only the business owner or authorized manager can configure this branch threshold';
+  end if;
+
+  update public.branch_stock
+  set reorder_level = round(p_reorder_level, 3), updated_at = now()
+  where shop_id = p_shop_id
+    and branch_id = p_branch_id
+    and product_id = p_product_id
+  returning reorder_level into v_level;
+
+  if not found then
+    raise exception 'Product stock record not found in this branch';
+  end if;
+  return v_level;
+end;
+$;
+
+revoke all on function public.set_branch_stock_reorder_level(uuid,uuid,uuid,numeric) from public, anon;
+grant execute on function public.set_branch_stock_reorder_level(uuid,uuid,uuid,numeric) to authenticated;
+
 comment on table public.branch_stock_alerts is
   'One deduplicated low-stock event per product/location threshold crossing; resolved when stock is replenished above threshold.';
 comment on table public.branch_stock_alert_recipients is
