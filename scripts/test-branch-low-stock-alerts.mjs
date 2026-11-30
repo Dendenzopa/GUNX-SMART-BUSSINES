@@ -18,4 +18,7 @@ assert.match(app, /get_my_branch_stock_alerts/);
 assert.match(app, /mark_branch_stock_alert_read/);
 assert.match(app, /Vibration\\.vibrate\\(\\[0,900,300,900,300,900\\]\\)/);
 assert.match(app, /STOCK INAKARIBIA KUISHA/);
+assert.match(sql, /set_branch_stock_reorder_level/);
+assert.match(app, /set_branch_stock_reorder_level/);
+assert.match(app, /Kiwango cha tahadhari ya stock kwa tawi hili/);
 console.log("Branch low-stock alert event, deduplication, re-arm and recipient isolation checks passed.");
