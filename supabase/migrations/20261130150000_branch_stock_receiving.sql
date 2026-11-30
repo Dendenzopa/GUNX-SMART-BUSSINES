@@ -39,6 +39,7 @@ alter table public.branch_stock_movements
   check (
     (movement_type='transfer_out' and quantity_change < 0)
     or (movement_type in ('transfer_in','receive_in') and quantity_change > 0)
+    or (movement_type='sale_out' and quantity_change < 0)
   );
 alter table public.branch_stock_movements
   add constraint branch_stock_movements_receipt_fk
