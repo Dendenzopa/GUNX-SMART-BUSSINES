@@ -212,7 +212,7 @@ function translateNode(node: React.ReactNode, language: "sw" | "en"): React.Reac
     const trailing = node.match(/\\s*$/)?.[0] ?? "";
     return leading + translated + trailing;
   }
-  if (Array.isArray(node)) return node.map((child, index) => React.isValidElement(child) ? React.cloneElement(child, { key: child.key ?? index }) : translateNode(child, language));
+  if (Array.isArray(node)) return node.map(child => translateNode(child, language));
   return node;
 }
 
