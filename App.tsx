@@ -275,7 +275,7 @@ function Dashboard() {
   Promise.all([
    supabase.rpc("get_branch_sales",{p_shop_id:shopId,p_branch_id:activeBranchId}),
    supabase.from("expenses").select("id,description,category,amount,expense_date,created_at").eq("shop_id",shopId).eq("branch_id",activeBranchId).order("created_at",{ascending:false}),
-   supabase.from("debts").select("id,customer_id,description,original_amount,balance,created_at,customers(name)").eq("shop_id",shopId).order("created_at",{ascending:false}),
+   supabase.from("debts").select("id,customer_id,description,original_amount,balance,created_at,customers(name)").eq("shop_id",shopId).eq("branch_id",activeBranchId).order("created_at",{ascending:false}),
    supabase.from("sale_refunds").select("sale_id,refund_total,created_at,sale_refund_items(sale_item_id,quantity)").eq("shop_id",shopId)
   ]).then(async([salesResult,expensesResult,debtsResult,refundsResult]) => {
    if(!active) return;
@@ -462,12 +462,12 @@ function Dashboard() {
   if(!debtorName.trim()||!Number.isFinite(amount)||amount<=0){setNotice("Weka jina la mteja na deni sahihi.");return;}
   if(supabaseConfigured&&isConnected===false){setNotice("Deni halijahifadhiwa. Unganisha mtandao ili kuepuka deni kurudiwa.");return;}
   if(supabaseConfigured){
-   if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
+   if(!supabase||!shopId||!activeBranchId){setNotice("Chagua tawi kabla ya kuunda deni.");return;}
    setCloudLoading(true);
-   const {data,error}=await supabase.rpc("create_manual_debt",{p_shop_id:shopId,p_customer_name:debtorName.trim(),p_amount:amount,p_description:null});
+   const {data,error}=await supabase.rpc("create_branch_manual_debt",{p_shop_id:shopId,p_branch_id:activeBranchId,p_customer_name:debtorName.trim(),p_amount:amount,p_description:null});
    setCloudLoading(false);
    if(error){setNotice("Deni halijahifadhiwa: "+error.message);return;}
-   const {data:rows,error:loadError}=await supabase.from("debts").select("id,customer_id,description,original_amount,balance,created_at,customers(name)").eq("id",data).single();
+   const {data:rows,error:loadError}=await supabase.from("debts").select("id,customer_id,description,original_amount,balance,created_at,customers(name)").eq("id",data).eq("branch_id",activeBranchId).single();
    if(loadError||!rows){setNotice("Deni limeundwa, lakini halikuweza kuonyeshwa. Fungua tena ukurasa.");return;}
    setDebts(v=>[{id:rows.id,customerId:rows.customer_id,customerName:rows.customers?.[0]?.name??debtorName.trim(),saleId:"manual",originalAmount:Number(rows.original_amount),amountPaid:0,balance:Number(rows.balance),createdAt:rows.created_at},...v]);
    setDebtorName("");setDebtAmount("");setNotice("Deni limehifadhiwa kwenye database.");return;
@@ -484,7 +484,7 @@ function Dashboard() {
   if(supabaseConfigured){
    if(!supabase){setNotice("Database haijaunganishwa.");return;}
    setCloudLoading(true);
-   const {data,error}=await supabase.rpc("record_debt_payment",{p_debt_id:id,p_amount:amount,p_method:"cash",p_note:null});
+   const {data,error}=await supabase.rpc("record_branch_debt_payment",{p_debt_id:id,p_amount:amount,p_method:"cash",p_note:null});
    setCloudLoading(false);
    if(error){setNotice("Marejesho hayajahifadhiwa: "+error.message);return;}
    setDebts(v=>v.map(d=>d.id===id?{...d,amountPaid:d.originalAmount-Number(data),balance:Number(data)}:d));
