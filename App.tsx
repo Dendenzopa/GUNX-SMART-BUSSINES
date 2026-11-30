@@ -9,7 +9,7 @@ import { allocateDiscountedLineAmounts, calculateCumulativeLineRefund } from "./
 import type { Product, Sale, Expense, DebtEntry } from "./src/domain/types";
 import AuthGate, { useShopContext } from "./src/components/AuthGate";
 import { supabase, supabaseConfigured } from "./src/lib/supabase";
-import { submitCheckout } from "./src/services/checkout";
+import { submitCheckout, submitPharmacyCheckout } from "./src/services/checkout";
 import { readPendingSales, writePendingSales, readCachedProducts, writeCachedProducts, readCachedBusinessSnapshot, writeCachedBusinessSnapshot, type PendingSale } from "./src/services/offlineSales";
 import { exportBusinessReportPdf, exportBusinessReportCsv } from "./src/services/reportExports";
 import StaffManagement from "./src/components/StaffManagement";
@@ -18,7 +18,7 @@ import ProductManagement from "./src/components/ProductManagement";
 import PlatformOwnerDashboard from "./src/components/PlatformOwnerDashboard";
 import OwnerBusinessDashboard from "./src/components/OwnerBusinessDashboard";
 type Screen = "Home" | "POS" | "Stock" | "Debts" | "Expenses" | "Returns" | "Sync" | "Payments" | "Reports" | "Staff" | "Subscription" | "Settings" | "Owner";
-type CartLine = { productId: string; quantity: number };
+type CartLine = { productId: string; quantity: number; unit?: string; unitMultiplier?: number };
 function Button({label,onPress,quiet=false}:{label:string;onPress:()=>void;quiet?:boolean}) { return <Pressable onPress={onPress} style={[s.button,quiet&&s.quiet]}><Text style={s.buttonText}>{label}</Text></Pressable>; }
 function Metric({label,value,darkMode=true}:{label:string;value:string;darkMode?:boolean}) { return <View style={[s.metric,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.label,!darkMode&&{color:"#334155"}]}>{label}</Text><Text style={[s.value,!darkMode&&{color:"#142D42"}]}>{value}</Text></View>; }
 function localDateKey(date:Date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`; }
@@ -34,6 +34,30 @@ function Dashboard() {
  };
  const [businessBrand,setBusinessBrand]=useState<{name:string;logo:string|null;mediaType:"business_logo"|"owner_photo"|null}>({name:"Biashara Yangu",logo:null,mediaType:null});
  useEffect(()=>{if(!shopId||!supabase||isPlatformAdmin)return;let active=true;supabase.from("shops").select("name,hero_media_type,hero_media_url").eq("id",shopId).maybeSingle().then(({data,error})=>{if(!active||error||!data)return;setBusinessBrand({name:data.name||"Biashara Yangu",logo:(data.hero_media_type==="business_logo"||data.hero_media_type==="owner_photo")&&typeof data.hero_media_url==="string"?data.hero_media_url:null,mediaType:data.hero_media_type==="business_logo"||data.hero_media_type==="owner_photo"?data.hero_media_type:null});});const channel=supabase.channel("business-brand-"+shopId).on("postgres_changes",{event:"UPDATE",schema:"public",table:"shops",filter:"id=eq."+shopId},payload=>{const row=payload.new as any;setBusinessBrand({name:row.name||"Biashara Yangu",logo:(row.hero_media_type==="business_logo"||row.hero_media_type==="owner_photo")&&typeof row.hero_media_url==="string"?row.hero_media_url:null,mediaType:row.hero_media_type==="business_logo"||row.hero_media_type==="owner_photo"?row.hero_media_type:null});}).subscribe();return()=>{active=false;void supabase!.removeChannel(channel);};},[shopId,isPlatformAdmin]);
+ const [availableBranches,setAvailableBranches]=useState<Array<{id:string;name:string;is_primary:boolean}>>([]);
+ const [activeBranchId,setActiveBranchId]=useState<string|null>(null);
+ useEffect(()=>{
+  if(isPlatformAdmin||!shopId||!supabase||!userId){setAvailableBranches([]);setActiveBranchId(null);return;}
+  let active=true;
+  const loadBranches=async()=>{
+   const {data:all,error}=await supabase!.from("branches").select("id,name,is_primary").eq("shop_id",shopId).eq("active",true).order("is_primary",{ascending:false}).order("name");
+   if(!active)return;
+   if(error){setAvailableBranches([]);setActiveBranchId(null);setNotice("Matawi hayajapakiwa: "+error.message);return;}
+   let allowed=all??[];
+   if(effectiveRole!=="owner"){
+    const {data:assignments,error:assignmentError}=await supabase!.from("shop_member_branches").select("branch_id").eq("shop_id",shopId).eq("user_id",userId);
+    if(!active)return;
+    if(assignmentError){setAvailableBranches([]);setActiveBranchId(null);setNotice("Ruhusa za matawi hazijathibitishwa: "+assignmentError.message);return;}
+    const assigned=new Set((assignments??[]).map((row:any)=>row.branch_id));
+    allowed=allowed.filter((row:any)=>assigned.has(row.id));
+   }
+   setAvailableBranches(allowed);
+   setActiveBranchId(current=>allowed.some((row:any)=>row.id===current)?current:(allowed.find((row:any)=>row.is_primary)?.id??allowed[0]?.id??null));
+   if(!allowed.length)setNotice("Akaunti hii haijaunganishwa na tawi lolote. Boss lazima akupangie tawi kabla ya kutumia POS au Stock.");
+  };
+  void loadBranches();
+  return()=>{active=false;};
+ },[shopId,userId,effectiveRole,isPlatformAdmin]);
  const [managerPermissions,setManagerPermissions]=useState<string[]>([]);
  const [managerPermissionsLoaded,setManagerPermissionsLoaded]=useState(false);
  useEffect(()=>{
@@ -93,10 +117,41 @@ function Dashboard() {
  const [debts,setDebts]=useState<DebtEntry[]>(supabaseConfigured ? [] : [{id:"d1",customerId:"c1",customerName:"Asha M.",saleId:"s-debt-1",originalAmount:12000,amountPaid:2000,balance:10000,createdAt:new Date().toISOString()}]);
  const [expenseName,setExpenseName]=useState("");
  const [expenseAmount,setExpenseAmount]=useState("");
+ const [expensePaymentMethod,setExpensePaymentMethod]=useState<"cash"|"mobile_money"|"bank">("cash");
  const [debtorName,setDebtorName]=useState("");
  const [debtAmount,setDebtAmount]=useState("");
  const [repaymentAmount,setRepaymentAmount]=useState("");
  const [stockInAmount,setStockInAmount]=useState("1");
+ const [pendingStockReceipts,setPendingStockReceipts]=useState<Record<string,{key:string;quantity:number;branchId:string}>>({});
+ const [openingCash,setOpeningCash]=useState("0");
+ const [countedCash,setCountedCash]=useState("");
+ const [dailyCloseSummary,setDailyCloseSummary]=useState<any>(null);
+ const [branchCloseHistory,setBranchCloseHistory]=useState<any[]>([]);
+ const [dailyCloseBusy,setDailyCloseBusy]=useState(false);
+ const [dailyCloseKey,setDailyCloseKey]=useState<string|null>(null);
+ const [pharmacyProductId,setPharmacyProductId]=useState("");
+ const [pharmacyGenericName,setPharmacyGenericName]=useState("");
+ const [pharmacyBrandName,setPharmacyBrandName]=useState("");
+ const [pharmacyStrength,setPharmacyStrength]=useState("");
+ const [pharmacyDosageForm,setPharmacyDosageForm]=useState("Tablet");
+ const [pharmacyBaseUnit,setPharmacyBaseUnit]=useState("tablet");
+ const [pharmacyPackUnit,setPharmacyPackUnit]=useState("strip");
+ const [pharmacyUnitsPerPack,setPharmacyUnitsPerPack]=useState("10");
+ const [pharmacyRequiresPrescription,setPharmacyRequiresPrescription]=useState(false);
+ const [pharmacyBatchNumber,setPharmacyBatchNumber]=useState("");
+ const [pharmacyBatchExpiry,setPharmacyBatchExpiry]=useState("");
+ const [pharmacyBatchQuantity,setPharmacyBatchQuantity]=useState("1");
+ const [pharmacyBatchUnitCost,setPharmacyBatchUnitCost]=useState("0");
+ const [pharmacySupplier,setPharmacySupplier]=useState("");
+ const [pharmacyBatches,setPharmacyBatches]=useState<any[]>([]);
+ const [pharmacyProductDetails,setPharmacyProductDetails]=useState<any[]>([]);
+ const [pharmacyExpiryAlerts,setPharmacyExpiryAlerts]=useState<any[]>([]);
+ const [pharmacyReceiptKey,setPharmacyReceiptKey]=useState<string|null>(null);
+ const [pharmacyOpeningKey,setPharmacyOpeningKey]=useState<string|null>(null);
+ const [selectedPharmacyBatchId,setSelectedPharmacyBatchId]=useState<string|null>(null);
+ const [pharmacyAdjustment,setPharmacyAdjustment]=useState("-1");
+ const [pharmacyAdjustmentReason,setPharmacyAdjustmentReason]=useState("");
+ const [pharmacyAdjustmentKey,setPharmacyAdjustmentKey]=useState<string|null>(null);
  const [refundReason,setRefundReason]=useState("");
  const [refundKeys,setRefundKeys]=useState<Record<string,string>>({});
  const [refundQuantities,setRefundQuantities]=useState<Record<string,string>>({});
@@ -120,7 +175,7 @@ function Dashboard() {
   setHasShopProductCache(false);
  },[shopId,userId,isPlatformAdmin]);
  const syncingOutboxRef=useRef(false);
- const cartTotal=useMemo(()=>cart.reduce((sum,line)=>sum+(products.find(p=>p.id===line.productId)?.sellingPrice||0)*line.quantity,0),[cart,products]);
+ const cartTotal=useMemo(()=>cart.reduce((sum,line)=>sum+(products.find(p=>p.id===line.productId)?.sellingPrice||0)*line.quantity*(line.unitMultiplier??1),0),[cart,products]);
  const lowStock=products.filter(p=>p.stockQuantity<=p.reorderLevel).length;
  const outstandingDebt=debts.reduce((sum,d)=>sum+d.balance,0);
  const reportStart=useMemo(()=>{const now=new Date();const start=new Date(now);if(reportRange==="today")start.setHours(0,0,0,0);else if(reportRange==="7d"){start.setDate(start.getDate()-6);start.setHours(0,0,0,0);}else if(reportRange==="30d"){start.setDate(start.getDate()-29);start.setHours(0,0,0,0);}else if(reportRange==="year"){start.setMonth(0,1);start.setHours(0,0,0,0);}else return null;return start;},[reportRange]);
@@ -144,9 +199,9 @@ function Dashboard() {
   return unsubscribe;
  },[]);
  useEffect(() => {
-  if(isPlatformAdmin||!shopId)return;
+  if(isPlatformAdmin||!shopId||!activeBranchId)return;
   let active=true;
-  Promise.all([readPendingSales(shopId,userId,effectiveRole),readCachedProducts(shopId,userId,effectiveRole,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"")]).then(([items,cached])=>{
+  Promise.all([readPendingSales(shopId,userId,effectiveRole),readCachedProducts(shopId,userId,effectiveRole,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"",activeBranchId)]).then(([items,cached])=>{
    if(!active)return;
    setPendingOutbox(items);
    if(cached.length){
@@ -158,19 +213,20 @@ function Dashboard() {
    if(items.length)setSales(current=>[...items.map(item=>({...item.sale})),...current.filter(sale=>!items.some(item=>item.sale.id===sale.id))]);
   });
   return ()=>{active=false;};
- },[shopId,userId,effectiveRole,managerPermissions.join(","),isPlatformAdmin]);
+ },[shopId,userId,effectiveRole,managerPermissions.join(","),isPlatformAdmin,activeBranchId]);
  useEffect(() => {
   const client=supabase;
   if(businessMode==="pharmacy")return; // Never sync pharmacy tickets through the generic checkout RPC.
-  if(isPlatformAdmin||!supabaseConfigured||!client||!shopId||isConnected!==true||pendingOutbox.length===0||syncingOutboxRef.current)return;
+  if(isPlatformAdmin||!supabaseConfigured||!client||!shopId||!activeBranchId||isConnected!==true||pendingOutbox.length===0||syncingOutboxRef.current)return;
   syncingOutboxRef.current=true;
   const sync=async()=>{
    let remaining=[...pendingOutbox];
    for(const item of pendingOutbox){
     if(item.syncIssue)continue;
     try{
-     const result=await submitCheckout({shopId:item.shopId,idempotencyKey:item.idempotencyKey,items:item.items,paymentMethod:"cash",expectedTotal:item.sale.total});
-     const {data:confirmedSales}=await client.rpc("get_shop_sales",{p_shop_id:shopId,p_sale_id:result.saleId});
+     if(!item.branchId)throw new Error("BRANCH_REQUIRED: mauzo ya zamani offline hayana tawi lililothibitishwa; yahakikiwe na Boss.");
+      const result=await submitCheckout({shopId:item.shopId,branchId:item.branchId,idempotencyKey:item.idempotencyKey,items:item.items,paymentMethod:"cash",expectedTotal:item.sale.total});
+     const {data:confirmedSales}=await client.rpc("get_branch_sales",{p_shop_id:shopId,p_branch_id:activeBranchId,p_sale_id:result.saleId});
      const confirmedSale=confirmedSales?.[0] ?? null;
      setSales(current=>current.map(sale=>sale.id===item.sale.id?(confirmedSale?{
       id:confirmedSale.id,receiptNumber:confirmedSale.receipt_number,createdAt:confirmedSale.created_at,
@@ -191,43 +247,44 @@ function Dashboard() {
      break;
     }
    }
-   const {data:latestProducts,error:productsError}=await client.rpc("get_shop_products",{p_shop_id:shopId});
-   if(!productsError&&latestProducts){const mapped=latestProducts.map((p:any)=>({id:p.id,name:p.name,sku:p.sku??"",imageUrl:p.image_url??null,unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(p.stock_quantity),reorderLevel:Number(p.reorder_level),active:p.active}));setProducts(mapped);setHasShopProductCache(true);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"");}
+   const [{data:latestProducts,error:productsError},{data:branchRows,error:branchError}]=await Promise.all([client.rpc("get_shop_products",{p_shop_id:shopId}),client.rpc("get_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId})]);
+   if(!productsError&&!branchError&&latestProducts){const stockMap=new Map((branchRows??[]).map((row:any)=>[row.product_id,row]));const mapped=latestProducts.map((p:any)=>{const stock:any=stockMap.get(p.id);return {id:p.id,name:p.name,sku:p.sku??"",imageUrl:p.image_url??null,unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(stock?.quantity??0),reorderLevel:Number(stock?.reorder_level??p.reorder_level),active:p.active};});setProducts(mapped);setHasShopProductCache(true);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"",activeBranchId??"");}
    syncingOutboxRef.current=false;
   };
   void sync();
- },[shopId,userId,effectiveRole,isConnected,pendingOutbox,isPlatformAdmin,businessMode]);
+ },[shopId,userId,effectiveRole,isConnected,pendingOutbox,isPlatformAdmin,businessMode,activeBranchId]);
  useEffect(() => {
-  if (isPlatformAdmin || !supabaseConfigured || !supabase || !shopId || (effectiveRole !== "owner" && effectiveRole !== "manager")) return;
+  if (isPlatformAdmin || !supabaseConfigured || !supabase || !shopId || !activeBranchId || (effectiveRole !== "owner" && effectiveRole !== "manager")) return;
   let active = true;
   setCloudLoading(true);
-  Promise.all([readCachedBusinessSnapshot(shopId,userId,effectiveRole,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):""),readPendingSales(shopId,userId,effectiveRole)]).then(([snapshot,pending])=>{
+  Promise.all([readCachedBusinessSnapshot(shopId,userId,effectiveRole,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"",activeBranchId??""),readPendingSales(shopId,userId,effectiveRole)]).then(([snapshot,pending])=>{
    if(!active||!snapshot)return;
-   setSales([...pending.map(item=>({...item.sale})),...snapshot.sales.filter(sale=>!pending.some(item=>item.sale.id===sale.id))]);
+   const branchPending=pending.filter(item=>item.branchId===activeBranchId);
+   setSales([...branchPending.map(item=>({...item.sale})),...snapshot.sales.filter(sale=>!branchPending.some(item=>item.sale.id===sale.id))]);
    setExpenses(snapshot.expenses);
    setDebts(snapshot.debts);
    setRefundTotal(snapshot.refundTotal);
    setNotice("Data ya mwisho iliyohifadhiwa kwenye simu inaonyeshwa. Inatafuta taarifa mpya mtandaoni.");
   });
-  supabase.rpc("get_shop_products",{p_shop_id:shopId})
-   .then(({data,error}) => {
+  Promise.all([supabase.rpc("get_shop_products",{p_shop_id:shopId}),supabase.rpc("get_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId})])
+   .then(([productsResult,stockResult]) => {
     if (!active) return;
-    if (error) setNotice("Imeshindikana kupakia bidhaa: "+error.message);
-    else { const mapped=(data ?? []).map((p:any) => ({id:p.id,name:p.name,sku:p.sku ?? "",imageUrl:p.image_url??null,unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(p.stock_quantity),reorderLevel:Number(p.reorder_level),active:p.active}));setProducts(mapped);setHasShopProductCache(true);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):""); }
+    if (productsResult.error||stockResult.error) setNotice("Imeshindikana kupakia stock ya tawi: "+(productsResult.error?.message??stockResult.error?.message));
+    else { const stockMap=new Map((stockResult.data??[]).map((row:any)=>[row.product_id,row]));const mapped=(productsResult.data ?? []).map((p:any) => {const stock:any=stockMap.get(p.id);return {id:p.id,name:p.name,sku:p.sku ?? "",imageUrl:p.image_url??null,unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(stock?.quantity??0),reorderLevel:Number(stock?.reorder_level??p.reorder_level),active:p.active};});setProducts(mapped);setHasShopProductCache(true);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"",activeBranchId); }
     setCloudLoading(false);
    });
   Promise.all([
-   supabase.rpc("get_shop_sales",{p_shop_id:shopId}),
-   supabase.from("expenses").select("id,description,category,amount,expense_date,created_at").eq("shop_id",shopId).order("created_at",{ascending:false}),
-   supabase.from("debts").select("id,customer_id,description,original_amount,balance,created_at,customers(name)").eq("shop_id",shopId).order("created_at",{ascending:false}),
-   supabase.from("sale_refunds").select("sale_id,refund_total,created_at,sale_refund_items(sale_item_id,quantity)").eq("shop_id",shopId)
+   supabase.rpc("get_branch_sales",{p_shop_id:shopId,p_branch_id:activeBranchId}),
+   supabase.from("expenses").select("id,description,category,amount,expense_date,created_at").eq("shop_id",shopId).eq("branch_id",activeBranchId).order("created_at",{ascending:false}),
+   supabase.from("debts").select("id,customer_id,description,original_amount,balance,created_at,customers(name)").eq("shop_id",shopId).eq("branch_id",activeBranchId).order("created_at",{ascending:false}),
+   supabase.from("sale_refunds").select("sale_id,refund_total,created_at,sale_refund_items(sale_item_id,quantity),sales!inner(branch_id)").eq("shop_id",shopId).eq("sales.branch_id",activeBranchId)
   ]).then(async([salesResult,expensesResult,debtsResult,refundsResult]) => {
    if(!active) return;
    const mappedSales:Sale[]|null=!salesResult.error&&salesResult.data?salesResult.data.map((r:any):Sale=>({id:r.id,receiptNumber:r.receipt_number,createdAt:r.created_at,lines:(r.sale_items??[]).map((x:any)=>({id:x.id,productId:x.product_id??"",productName:x.product_name_snapshot,quantity:Number(x.quantity),unitPrice:Number(x.unit_price),unitCost:x.unit_cost_snapshot==null?Number.NaN:Number(x.unit_cost_snapshot),lineTotal:Number(x.line_total)})),subtotal:Number(r.subtotal),discount:Number(r.discount),total:Number(r.total),amountPaid:Number(r.amount_paid),balance:Math.max(0,Number(r.total)-Number(r.amount_paid)),paymentMethod:r.payments?.[0]?.method??"cash",status:r.status==="refunded"?"refunded":r.status==="partially_paid"?"partially_paid":r.status==="voided"?"voided":"completed"})):null;
    const mappedExpenses=!expensesResult.error&&expensesResult.data?expensesResult.data.map((e:any)=>({id:e.id,description:e.description,category:e.category,amount:Number(e.amount),expenseDate:e.expense_date,createdAt:e.created_at})):null;
    const mappedDebts=!debtsResult.error&&debtsResult.data?debtsResult.data.map((d:any)=>({id:d.id,customerId:d.customer_id,customerName:d.customers?.[0]?.name??"Mteja",saleId:"manual",originalAmount:Number(d.original_amount),amountPaid:Number(d.original_amount)-Number(d.balance),balance:Number(d.balance),createdAt:d.created_at})):null;
    const mappedRefunds=!refundsResult.error&&refundsResult.data?refundsResult.data.reduce((sum:number,row:any)=>sum+Number(row.refund_total),0):null;
-   // Read cost snapshots only through get_shop_sales, whose SECURITY DEFINER contract applies the business-role gate.
+   // Read cost snapshots only through get_branch_sales, whose SECURITY DEFINER contract applies the business-role gate.
    const saleItemCosts=new Map<string,number>();
    (salesResult.data??[]).forEach((sale:any)=>(sale.sale_items??[]).forEach((item:any)=>{
     if(item.unit_cost_snapshot!==null&&item.unit_cost_snapshot!==undefined&&Number.isFinite(Number(item.unit_cost_snapshot)))saleItemCosts.set(item.id,Number(item.unit_cost_snapshot));
@@ -241,23 +298,114 @@ function Dashboard() {
    }):null;
    const [pending]=await Promise.all([readPendingSales(shopId,userId,effectiveRole)]);
    if(!active)return;
-   if(mappedSales)setSales([...pending.map(item=>({...item.sale})),...mappedSales.filter(sale=>!pending.some(item=>item.sale.id===sale.id))]);
+   const branchPending=pending.filter(item=>item.branchId===activeBranchId);
+   if(mappedSales)setSales([...branchPending.map(item=>({...item.sale})),...mappedSales.filter(sale=>!branchPending.some(item=>item.sale.id===sale.id))]);
    if(mappedExpenses)setExpenses(mappedExpenses);
    if(mappedDebts)setDebts(mappedDebts);
    if(mappedRefunds!==null)setRefundTotal(mappedRefunds);
    if(mappedRefundRecords!==null){setRefunds(mappedRefundRecords);setRefundsLoaded(true);}else setRefundsLoaded(false);
    if(mappedSales&&mappedExpenses&&mappedDebts&&mappedRefunds!==null){
-    await writeCachedBusinessSnapshot(shopId,userId,effectiveRole,{sales:mappedSales,expenses:mappedExpenses,debts:mappedDebts,refundTotal:mappedRefunds,cachedAt:new Date().toISOString()},effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"");
+    await writeCachedBusinessSnapshot(shopId,userId,effectiveRole,{sales:mappedSales,expenses:mappedExpenses,debts:mappedDebts,refundTotal:mappedRefunds,cachedAt:new Date().toISOString()},effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"",activeBranchId);
    }
   });
   return () => { active = false; };
- },[shopId,userId,effectiveRole,managerPermissions.join(","),isPlatformAdmin]);
- async function refreshProductsFromCloud() {
-  if(!supabase||!shopId)return;
-  const {data,error}=await supabase.rpc("get_shop_products",{p_shop_id:shopId});
-  if(!error&&data){const mapped=data.map((p:any)=>({id:p.id,name:p.name,sku:p.sku??"",imageUrl:p.image_url??null,unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(p.stock_quantity),reorderLevel:Number(p.reorder_level),active:p.active}));setProducts(mapped);setHasShopProductCache(true);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"");}
+ },[shopId,userId,effectiveRole,managerPermissions.join(","),isPlatformAdmin,activeBranchId]);
+ useEffect(()=>{
+  if(isPlatformAdmin||!supabaseConfigured||!supabase||!shopId||!activeBranchId||(effectiveRole!=="cashier"&&effectiveRole!=="stockkeeper"))return;
+  let active=true;
+  Promise.all([supabase.rpc("get_shop_products",{p_shop_id:shopId}),supabase.rpc("get_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId})]).then(([productsResult,stockResult])=>{
+   if(!active)return;
+   if(productsResult.error||stockResult.error){setNotice("Bidhaa/stock ya tawi haijapakiwa: "+(productsResult.error?.message??stockResult.error?.message));return;}
+   const stockMap=new Map((stockResult.data??[]).map((row:any)=>[row.product_id,row]));
+   const mapped=(productsResult.data??[]).map((p:any)=>{const stock:any=stockMap.get(p.id);return {id:p.id,name:p.name,sku:p.sku??"",imageUrl:p.image_url??null,unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(stock?.quantity??0),reorderLevel:Number(stock?.reorder_level??p.reorder_level),active:p.active};});
+   setProducts(mapped);setHasShopProductCache(true);void writeCachedProducts(shopId,userId,effectiveRole,mapped,"",activeBranchId);
+  });
+  return()=>{active=false;};
+ },[shopId,userId,effectiveRole,isPlatformAdmin,activeBranchId]);
+
+  async function refreshProductsFromCloud() {
+   if(!supabase||!shopId||!activeBranchId)return;
+   const [{data,error},{data:branchRows,error:branchError}]=await Promise.all([supabase.rpc("get_shop_products",{p_shop_id:shopId}),supabase.rpc("get_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId})]);
+   if(!error&&!branchError&&data){const stockMap=new Map((branchRows??[]).map((row:any)=>[row.product_id,row]));const mapped=data.map((p:any)=>{const stock:any=stockMap.get(p.id);return {id:p.id,name:p.name,sku:p.sku??"",imageUrl:p.image_url??null,unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(stock?.quantity??0),reorderLevel:Number(stock?.reorder_level??p.reorder_level),active:p.active};});setProducts(mapped);setHasShopProductCache(true);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"",activeBranchId);}
+  }
+ function add(p:Product,unit?:string,unitMultiplier=1) { if(pendingCheckoutKey){setNotice("Malizia au thibitisha mauzo yaliyosubiri kabla ya kubadilisha cart.");return;} setCart(current=>{const existing=current.find(x=>x.productId===p.id&&(x.unit??"")===(unit??""));const q=(existing?.quantity||0)+1;const totalForProduct=current.filter(x=>x.productId===p.id).reduce((sum,x)=>sum+x.quantity*(x.unitMultiplier??1),0)+unitMultiplier;if(totalForProduct>p.stockQuantity){setNotice("Stock limit reached for "+p.name);return current;}return existing?current.map(x=>x.productId===p.id&&(x.unit??"")===(unit??"")?{...x,quantity:q,unitMultiplier}:x):[...current,{productId:p.id,quantity:1,unit,unitMultiplier}];});setNotice(p.name+" added to cart."); }
+ async function loadBranchDailySummary(){
+  if(!supabase||!shopId||!activeBranchId){setDailyCloseSummary(null);return;}
+  const [summary,history]=await Promise.all([
+   supabase.rpc("get_branch_daily_summary",{p_shop_id:shopId,p_branch_id:activeBranchId,p_business_date:null}),
+   supabase.from("branch_daily_closings").select("business_date,gross_sales,refund_total,net_sales,expected_cash,counted_cash,cash_difference,sale_count").eq("shop_id",shopId).eq("branch_id",activeBranchId).order("business_date",{ascending:false}).limit(14)
+  ]);
+  if(summary.error){setDailyCloseSummary(null);setNotice("Muhtasari wa tawi haujapakiwa: "+summary.error.message);return;}
+  setDailyCloseSummary(summary.data);if(!history.error)setBranchCloseHistory(history.data??[]);
  }
- function add(p:Product) { if(pendingCheckoutKey){setNotice("Malizia au thibitisha mauzo yaliyosubiri kabla ya kubadilisha cart.");return;} setCart(current=>{const q=(current.find(x=>x.productId===p.id)?.quantity||0)+1;if(q>p.stockQuantity){setNotice("Stock limit reached.");return current;}return current.some(x=>x.productId===p.id)?current.map(x=>x.productId===p.id?{...x,quantity:q}:x):[...current,{productId:p.id,quantity:1}];});setNotice(p.name+" added to cart."); }
+ useEffect(()=>{if(screen==="Reports"&&supabaseConfigured&&supabase&&shopId&&activeBranchId)void loadBranchDailySummary();},[screen,shopId,activeBranchId]);
+ useEffect(()=>{setDailyCloseKey(null);setDailyCloseSummary(null);setBranchCloseHistory([]);},[activeBranchId]);
+ async function closeBranchDay(){
+  if(!supabase||!shopId||!activeBranchId){setNotice("Chagua tawi kabla ya kufunga siku.");return;}
+  const opening=Number(openingCash),counted=Number(countedCash);
+  if(!Number.isFinite(opening)||opening<0||!Number.isFinite(counted)||counted<0){setNotice("Weka opening cash na counted cash sahihi.");return;}
+  if(dailyCloseSummary?.is_closed){setNotice("Tawi hili tayari limefungwa kwa leo.");return;}
+  const key=dailyCloseKey??makeIdempotencyKey();if(!dailyCloseKey)setDailyCloseKey(key);
+  setDailyCloseBusy(true);
+  const {data,error}=await supabase.rpc("close_branch_day",{p_shop_id:shopId,p_branch_id:activeBranchId,p_opening_cash:opening,p_counted_cash:counted,p_idempotency_key:key});
+  setDailyCloseBusy(false);
+  if(error){setNotice("Daily close haijakamilika: "+error.message);return;}
+  setDailyCloseKey(null);setNotice("Daily close imehifadhiwa salama. Rejea: "+String(data).slice(0,8));await loadBranchDailySummary();
+ }
+ async function loadPharmacyData(){
+  if(!supabase||!shopId||!activeBranchId||businessMode!=="pharmacy"){setPharmacyBatches([]);setPharmacyExpiryAlerts([]);return;}
+  const [batches,details,alerts]=await Promise.all([
+   supabase.from("pharmacy_batches").select("id,product_id,batch_number,expiry_date,quantity_remaining,unit_cost,supplier_name").eq("shop_id",shopId).eq("branch_id",activeBranchId).order("expiry_date"),
+   supabase.from("pharmacy_product_details").select("product_id,generic_name,brand_name,strength,dosage_form,base_unit,pack_unit,units_per_pack,requires_prescription").eq("shop_id",shopId),
+   supabase.rpc("get_pharmacy_expiry_alerts",{p_shop_id:shopId,p_branch_id:activeBranchId,p_days:30})
+  ]);
+  if(!batches.error)setPharmacyBatches(batches.data??[]);
+  if(!details.error){setPharmacyProductDetails(details.data??[]);const selected=(details.data??[]).find((d:any)=>d.product_id===pharmacyProductId)??(!pharmacyProductId?(details.data??[])[0]:undefined);if(selected){setPharmacyProductId(selected.product_id);setPharmacyGenericName(selected.generic_name??"");setPharmacyBrandName(selected.brand_name??"");setPharmacyStrength(selected.strength??"");setPharmacyDosageForm(selected.dosage_form??"Tablet");setPharmacyBaseUnit(selected.base_unit??"tablet");setPharmacyPackUnit(selected.pack_unit??"");setPharmacyUnitsPerPack(String(selected.units_per_pack??1));setPharmacyRequiresPrescription(Boolean(selected.requires_prescription));}else{setPharmacyGenericName("");setPharmacyBrandName("");setPharmacyStrength("");setPharmacyDosageForm("Tablet");setPharmacyBaseUnit(products.find(p=>p.id===pharmacyProductId)?.unit??"unit");setPharmacyPackUnit("");setPharmacyUnitsPerPack("1");setPharmacyRequiresPrescription(false);}}
+  if(!alerts.error)setPharmacyExpiryAlerts(alerts.data??[]);
+ }
+ useEffect(()=>{if((screen==="Stock"||screen==="POS")&&businessMode==="pharmacy"&&shopId&&activeBranchId)void loadPharmacyData();},[screen,businessMode,shopId,activeBranchId,pharmacyProductId]);
+ useEffect(()=>{
+  if(businessMode!=="pharmacy")return;
+  const today=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Dar_es_Salaam"});
+  const available=new Map<string,number>();
+  for(const batch of pharmacyBatches){if(batch.expiry_date>=today&&Number(batch.quantity_remaining)>0)available.set(batch.product_id,(available.get(batch.product_id)??0)+Number(batch.quantity_remaining));}
+  setProducts(current=>{const next=current.map(product=>({...product,stockQuantity:available.get(product.id)??0}));return next.every((product,index)=>product.stockQuantity===current[index]?.stockQuantity)?current:next;});
+ },[businessMode,pharmacyBatches,products]);
+
+ useEffect(()=>{if(!pharmacyProductId&&products.length)setPharmacyProductId(products[0].id);},[products,pharmacyProductId]);
+ async function adjustPharmacyBatch(){
+  if(!supabase||!shopId||!activeBranchId||!selectedPharmacyBatchId){setNotice("Chagua batch ya kurekebisha.");return;}
+  const delta=Number(pharmacyAdjustment);if(!Number.isFinite(delta)||delta===0||!pharmacyAdjustmentReason.trim()){setNotice("Weka adjustment isiyo sifuri na sababu ya marekebisho.");return;}
+  const key=pharmacyAdjustmentKey??makeIdempotencyKey();if(!pharmacyAdjustmentKey)setPharmacyAdjustmentKey(key);
+  const {data,error}=await supabase.rpc("adjust_pharmacy_batch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId,p_batch_id:selectedPharmacyBatchId,p_quantity_change:delta,p_reason:pharmacyAdjustmentReason,p_idempotency_key:key});
+  if(error){setNotice("Batch adjustment haijakamilika: "+error.message);return;}
+  setPharmacyAdjustmentKey(null);setSelectedPharmacyBatchId(null);setPharmacyAdjustmentReason("");setPharmacyAdjustment("-1");
+  setNotice("Batch adjustment imehifadhiwa na kuingia kwenye audit ledger. Rejea: "+String(data).slice(0,8));
+  await Promise.all([loadPharmacyData(),refreshProductsFromCloud()]);
+ }
+ async function savePharmacyProductDetails(){
+  if(cart.length>0){setNotice("Maliza au futa cart kabla ya kubadilisha unit conversion ya dawa.");return;}
+  if(!supabase||!shopId||!pharmacyProductId){setNotice("Chagua dawa kabla ya kuhifadhi taarifa zake.");return;}
+  const units=Number(pharmacyUnitsPerPack);if(!pharmacyGenericName.trim()||!pharmacyDosageForm.trim()||!pharmacyBaseUnit.trim()||!Number.isFinite(units)||units<=0){setNotice("Jaza generic name, dosage form, base unit na conversion sahihi.");return;}
+  const {data,error}=await supabase.rpc("upsert_pharmacy_product_details",{p_shop_id:shopId,p_product_id:pharmacyProductId,p_generic_name:pharmacyGenericName,p_brand_name:pharmacyBrandName||null,p_strength:pharmacyStrength||null,p_dosage_form:pharmacyDosageForm,p_base_unit:pharmacyBaseUnit,p_pack_unit:pharmacyPackUnit||null,p_units_per_pack:units,p_requires_prescription:pharmacyRequiresPrescription,p_notes:null});
+  if(error){setNotice("Taarifa za dawa hazijahifadhiwa: "+error.message);return;}
+  setNotice("Taarifa za dawa zimehifadhiwa.");await loadPharmacyData();
+ }
+ async function receivePharmacyBatch(opening=false){
+  if(!supabase||!shopId||!activeBranchId||!pharmacyProductId){setNotice("Chagua tawi na dawa kabla ya kupokea batch.");return;}
+  const quantity=Number(pharmacyBatchQuantity),unitCost=Number(pharmacyBatchUnitCost);
+  if(!pharmacyBatchNumber.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(pharmacyBatchExpiry)||!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitCost)||unitCost<0){setNotice("Weka batch number, expiry YYYY-MM-DD, quantity na unit cost sahihi.");return;}
+  const key=opening?(pharmacyOpeningKey??makeIdempotencyKey()):(pharmacyReceiptKey??makeIdempotencyKey());
+  if(opening&&!pharmacyOpeningKey)setPharmacyOpeningKey(key);if(!opening&&!pharmacyReceiptKey)setPharmacyReceiptKey(key);
+  const rpc=opening?"record_pharmacy_opening_batch":"receive_pharmacy_batch";
+  const args=opening?{p_shop_id:shopId,p_branch_id:activeBranchId,p_product_id:pharmacyProductId,p_batch_number:pharmacyBatchNumber,p_expiry_date:pharmacyBatchExpiry,p_quantity:quantity,p_unit_cost:unitCost,p_idempotency_key:key,p_note:"Opening batch balance"}:{p_shop_id:shopId,p_branch_id:activeBranchId,p_product_id:pharmacyProductId,p_batch_number:pharmacyBatchNumber,p_expiry_date:pharmacyBatchExpiry,p_quantity:quantity,p_unit_cost:unitCost,p_supplier_name:pharmacySupplier||null,p_idempotency_key:key,p_note:"Pharmacy batch receiving"};
+  const {data,error}=await supabase.rpc(rpc,args);
+  if(error){setNotice("Batch haijahifadhiwa: "+error.message);return;}
+  if(opening)setPharmacyOpeningKey(null);else setPharmacyReceiptKey(null);
+  setPharmacyBatchNumber("");setPharmacyBatchExpiry("");setPharmacyBatchQuantity("1");setPharmacyBatchUnitCost("0");setPharmacySupplier("");
+  setNotice((opening?"Opening batch imerekodiwa.":"Batch imepokelewa.")+" Rejea: "+String(data).slice(0,8));
+  await Promise.all([loadPharmacyData(),refreshProductsFromCloud()]);
+ }
  async function exportReport(kind:"pdf"|"csv") {
   try {
    const labels={today:"Leo", "7d":"Siku 7", "30d":"Siku 30", year:"Mwaka huu", all:"Tangu mwanzo"};
@@ -268,18 +416,26 @@ function Dashboard() {
   }catch(error){setNotice("Imeshindikana kutoa ripoti: "+(error instanceof Error?error.message:"Hitilafu isiyojulikana"));}
  }
  async function receiveStock(productId:string) {
-  if(businessMode==="pharmacy"){setNotice("Pharmacy Mode: pokea dawa kupitia batch receiving yenye batch number na expiry date. Mfumo huo bado unajengwa; hakuna stock iliyobadilishwa.");return;}
+  if(businessMode==="pharmacy"){setNotice("Pharmacy Mode: pokea dawa kupitia batch receiving yenye batch number na expiry date.");return;}
   const quantity=Number(stockInAmount);
   if(!Number.isFinite(quantity)||quantity<=0){setNotice("Weka kiasi cha stock kinachoingia.");return;}
   if(supabaseConfigured&&isConnected===false){setNotice("Stock-in haiwezi kuthibitishwa bila mtandao. Hakuna mabadiliko yaliyofanywa.");return;}
   if(supabaseConfigured){
    if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
+   if(!activeBranchId){setNotice("Chagua tawi kabla ya kupokea stock.");return;}
+   const pending=pendingStockReceipts[productId];
+   if(pending&&(pending.quantity!==quantity||pending.branchId!==activeBranchId)){setNotice("Ombi la awali linaweza kuwa limepokelewa. Rudia kwenye tawi na kiasi kilekile kabla ya kuanza ombi jingine.");return;}
+   const key=pending?.key??makeIdempotencyKey();
+   if(!pending)setPendingStockReceipts(v=>({...v,[productId]:{key,quantity,branchId:activeBranchId}}));
    setCloudLoading(true);
-   const {data,error}=await supabase.rpc("receive_stock",{p_shop_id:shopId,p_product_id:productId,p_quantity:quantity,p_note:"Stock received from app"});
-   setCloudLoading(false);
-   if(error){setNotice("Stock haijaongezwa: "+error.message);return;}
-   setProducts(v=>v.map(p=>p.id===productId?{...p,stockQuantity:Number(data)}:p));
-   setNotice("Stock imeongezwa. Salio jipya: "+data);return;
+   try{
+    const {data,error}=await supabase.rpc("receive_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId,p_items:[{product_id:productId,quantity}],p_idempotency_key:key,p_note:"Stock received from app"});
+    setCloudLoading(false);
+    if(error){setNotice("Stock haijaongezwa: "+error.message+" Jaribu tena kwa kiasi kilekile.");return;}
+    setPendingStockReceipts(v=>{const n={...v};delete n[productId];return n;});
+    setProducts(v=>v.map(p=>p.id===productId?{...p,stockQuantity:p.stockQuantity+quantity}:p));
+    setNotice("Stock imepokelewa kwenye tawi hili. Rejea: "+String(data).slice(0,8));return;
+   }catch(error){setCloudLoading(false);setNotice("Majibu ya stock-in hayajathibitishwa. Jaribu tena kwa kiasi kilekile ili kuzuia kurudia stock.");return;}
   }
   setProducts(v=>v.map(p=>p.id===productId?{...p,stockQuantity:p.stockQuantity+quantity}:p));
   setNotice("Stock imeongezwa kwenye demo.");
@@ -291,10 +447,13 @@ function Dashboard() {
   if(supabaseConfigured){
    if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
    setCloudLoading(true);
-   const {data,error}=await supabase.from("expenses").insert({shop_id:shopId,description:expenseName.trim(),category:"General",amount}).select("id,description,category,amount,expense_date,created_at").single();
+   if(!activeBranchId){setNotice("Chagua tawi kabla ya kurekodi gharama.");setCloudLoading(false);return;}
+   const {data,error}=await supabase.rpc("create_branch_expense",{p_shop_id:shopId,p_branch_id:activeBranchId,p_description:expenseName.trim(),p_category:"General",p_amount:amount,p_payment_method:expensePaymentMethod,p_note:null,p_expense_date:null});
    setCloudLoading(false);
    if(error){setNotice("Gharama haijahifadhiwa: "+error.message);return;}
-   setExpenses(v=>[{id:data.id,description:data.description,category:data.category,amount:Number(data.amount),expenseDate:data.expense_date,createdAt:data.created_at},...v]);
+   const {data:row,error:loadError}=await supabase.from("expenses").select("id,description,category,amount,expense_date,created_at").eq("id",data).maybeSingle();
+   if(loadError||!row){setNotice("Gharama imehifadhiwa lakini haikuweza kupakiwa kwenye orodha.");return;}
+   setExpenses(v=>[{id:row.id,description:row.description,category:row.category,amount:Number(row.amount),expenseDate:row.expense_date,createdAt:row.created_at},...v]);
    setExpenseName("");setExpenseAmount("");setNotice("Gharama imehifadhiwa kwenye database.");return;
   }
   const createdAt=new Date().toISOString();setExpenses(v=>[{id:"local-exp-"+Date.now(),description:expenseName.trim(),category:"General",amount,expenseDate:localDateKey(new Date()),createdAt},...v]);
@@ -305,12 +464,12 @@ function Dashboard() {
   if(!debtorName.trim()||!Number.isFinite(amount)||amount<=0){setNotice("Weka jina la mteja na deni sahihi.");return;}
   if(supabaseConfigured&&isConnected===false){setNotice("Deni halijahifadhiwa. Unganisha mtandao ili kuepuka deni kurudiwa.");return;}
   if(supabaseConfigured){
-   if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
+   if(!supabase||!shopId||!activeBranchId){setNotice("Chagua tawi kabla ya kuunda deni.");return;}
    setCloudLoading(true);
-   const {data,error}=await supabase.rpc("create_manual_debt",{p_shop_id:shopId,p_customer_name:debtorName.trim(),p_amount:amount,p_description:null});
+   const {data,error}=await supabase.rpc("create_branch_manual_debt",{p_shop_id:shopId,p_branch_id:activeBranchId,p_customer_name:debtorName.trim(),p_amount:amount,p_description:null});
    setCloudLoading(false);
    if(error){setNotice("Deni halijahifadhiwa: "+error.message);return;}
-   const {data:rows,error:loadError}=await supabase.from("debts").select("id,customer_id,description,original_amount,balance,created_at,customers(name)").eq("id",data).single();
+   const {data:rows,error:loadError}=await supabase.from("debts").select("id,customer_id,description,original_amount,balance,created_at,customers(name)").eq("id",data).eq("branch_id",activeBranchId).single();
    if(loadError||!rows){setNotice("Deni limeundwa, lakini halikuweza kuonyeshwa. Fungua tena ukurasa.");return;}
    setDebts(v=>[{id:rows.id,customerId:rows.customer_id,customerName:rows.customers?.[0]?.name??debtorName.trim(),saleId:"manual",originalAmount:Number(rows.original_amount),amountPaid:0,balance:Number(rows.balance),createdAt:rows.created_at},...v]);
    setDebtorName("");setDebtAmount("");setNotice("Deni limehifadhiwa kwenye database.");return;
@@ -327,7 +486,7 @@ function Dashboard() {
   if(supabaseConfigured){
    if(!supabase){setNotice("Database haijaunganishwa.");return;}
    setCloudLoading(true);
-   const {data,error}=await supabase.rpc("record_debt_payment",{p_debt_id:id,p_amount:amount,p_method:"cash",p_note:null});
+   const {data,error}=await supabase.rpc("record_branch_debt_payment",{p_debt_id:id,p_amount:amount,p_method:"cash",p_note:null});
    setCloudLoading(false);
    if(error){setNotice("Marejesho hayajahifadhiwa: "+error.message);return;}
    setDebts(v=>v.map(d=>d.id===id?{...d,amountPaid:d.originalAmount-Number(data),balance:Number(data)}:d));
@@ -415,13 +574,13 @@ function Dashboard() {
   setNotice("Jaribio la kusawazisha limeanzishwa.");
  }
  async function queueOfflineCheckout(key:string) {
-  if(businessMode==="pharmacy"){setNotice("Pharmacy Mode: mauzo ya dawa hayawezi kuwekwa offline. Subiri huduma salama ya batch na FEFO iwe tayari.");return;}
-  if(!shopId){setNotice("Shop ID haipo; haiwezekani kuweka mauzo kwenye foleni.");return;}
+   if(businessMode==="pharmacy"){setNotice("Pharmacy dispensing haiwezi kufanyika offline. Unganisha mtandao ili FEFO ihakikiwe server.");return;}
+  if(!shopId||!activeBranchId){setNotice("Chagua tawi lililoruhusiwa kabla ya kuweka mauzo offline.");return;}
   if(!hasShopProductCache){setNotice("Hatujahifadhi orodha ya bidhaa ya duka hili kwenye simu. Unganisha intaneti kwanza ili kupakua bidhaa kabla ya kutumia POS offline.");return;}
-  const lines=cart.map(line=>{const p=products.find(item=>item.id===line.productId);if(!p)throw new Error("Bidhaa haipo kwenye orodha ya ndani.");if(line.quantity>p.stockQuantity)throw new Error("Stock ya "+p.name+" haitoshi kulingana na cache ya mwisho.");return {productId:p.id,productName:p.name,quantity:line.quantity,unitPrice:p.sellingPrice,unitCost:p.costPrice,lineTotal:p.sellingPrice*line.quantity};});
+  const lines=cart.map(line=>{const p=products.find(item=>item.id===line.productId);if(!p)throw new Error("Bidhaa haipo kwenye orodha ya ndani.");if(line.quantity*(line.unitMultiplier??1)>p.stockQuantity)throw new Error("Stock ya "+p.name+" haitoshi kulingana na cache ya mwisho.");return {productId:p.id,productName:p.name,quantity:line.quantity*(line.unitMultiplier??1),unitPrice:p.sellingPrice,unitCost:p.costPrice,lineTotal:p.sellingPrice*line.quantity*(line.unitMultiplier??1)};});
   const total=lines.reduce((sum,line)=>sum+line.lineTotal,0);
   const sale:Sale={id:"pending-"+key,receiptNumber:"PENDING-"+key.slice(0,8).toUpperCase(),createdAt:new Date().toISOString(),lines,subtotal:total,discount:0,total,amountPaid:total,balance:0,paymentMethod:"cash",status:"pending_sync"};
-  const item:PendingSale={shopId,idempotencyKey:key,items:cart.map(line=>({product_id:line.productId,quantity:line.quantity})),sale,queuedAt:new Date().toISOString()};
+  const item:PendingSale={shopId,branchId:activeBranchId,idempotencyKey:key,items:cart.map(line=>({product_id:line.productId,quantity:line.quantity,unit:line.unit})),sale,queuedAt:new Date().toISOString()};
   const next=[...pendingOutbox.filter(entry=>entry.idempotencyKey!==key),item];
   await writePendingSales(shopId,userId,effectiveRole,next);
   setPendingOutbox(next);setSales(current=>[sale,...current]);
@@ -431,30 +590,29 @@ function Dashboard() {
   resetToHome();
  }
  async function checkout() {
-  if(businessMode==="pharmacy"){
-   setNotice("Pharmacy Mode bado haijaruhusiwa kukamilisha mauzo: mfumo unasubiri Pharmacy FEFO RPC inayothibitisha batch, expiry na stock ya tawi moja kwa moja. Hakuna dawa iliyouzwa wala kuhifadhiwa offline.");
-   return;
-  }
+
   if(!cart.length){setNotice("Add a product before checkout.");return;}
   if (supabaseConfigured) {
    if(isConnected===false){try{await queueOfflineCheckout(pendingCheckoutKey??makeIdempotencyKey());}catch(e){setNotice("Haikuweza kuhifadhi mauzo offline: "+(e instanceof Error?e.message:"hitilafu"));}return;}
    if (!shopId || !supabase) { setNotice("Akaunti haijaunganishwa na duka. Ingia tena au unda duka."); return; }
+    if(!activeBranchId){setNotice("Akaunti hii haina tawi lililothibitishwa. Muombe Boss akupangie tawi.");return;}
    const key=pendingCheckoutKey ?? makeIdempotencyKey();
    if(!pendingCheckoutKey) setPendingCheckoutKey(key);
    setCloudLoading(true);setNotice("Inatuma mauzo salama kwenye database...");
    try {
-    const result=await submitCheckout({shopId,idempotencyKey:key,items:cart.map(x=>({product_id:x.productId,quantity:x.quantity})),paymentMethod:"cash"});
+     const submit=businessMode==="pharmacy"?submitPharmacyCheckout:submitCheckout;
+     const result=await submit({shopId,branchId:activeBranchId,idempotencyKey:key,items:cart.map(x=>({product_id:x.productId,quantity:x.quantity,unit:x.unit})),paymentMethod:"cash"});
     setCart([]);setPendingCheckoutKey(null);
-    const {data,error}=await supabase.rpc("get_shop_products",{p_shop_id:shopId});
-    if(!error&&data){const mapped=data.map((p:any)=>({id:p.id,name:p.name,sku:p.sku??"",imageUrl:p.image_url??null,unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(p.stock_quantity),reorderLevel:Number(p.reorder_level),active:p.active}));setProducts(mapped);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"");}
+    await refreshProductsFromCloud();
+    if(businessMode==="pharmacy")await loadPharmacyData();
     setNotice("Mauzo yamehifadhiwa: "+result.receiptNumber+" · "+formatTZS(result.total));
     resetToHome();
-   } catch(e) { const network=await NetInfo.fetch();if(!network.isConnected){try{await queueOfflineCheckout(key);}catch(queueError){setNotice("Mtandao umekatika na mauzo hayajahifadhiwa offline: "+(queueError instanceof Error?queueError.message:"hitilafu"));}}else{setNotice("Mauzo hayajakamilika: "+(e instanceof Error?e.message:"Hitilafu isiyojulikana")+". Hakikisha muamala haujakamilika kabla ya kujaribu tena.");} }
+   } catch(e) { const network=await NetInfo.fetch();if(!network.isConnected){if(businessMode==="pharmacy"){setNotice("Mtandao umekatika. Pharmacy sale haijawekwa offline; tumia Retry ukiwa online kwa idempotency key ileile.");}else{try{await queueOfflineCheckout(key);}catch(queueError){setNotice("Mtandao umekatika na mauzo hayajahifadhiwa offline: "+(queueError instanceof Error?queueError.message:"hitilafu"));}}}else{setPendingCheckoutKey(null);setNotice("Mauzo hayajakamilika: "+(e instanceof Error?e.message:"Hitilafu isiyojulikana")+". Unaweza kurekebisha cart na kujaribu tena.");} }
    finally { setCloudLoading(false); }
    return;
   }
   if(!cart.length){setNotice("Add a product before checkout.");return;}
-  const lines=cart.map(x=>{const p=products.find(y=>y.id===x.productId)!;return {productId:p.id,productName:p.name,quantity:x.quantity,unitPrice:p.sellingPrice,unitCost:p.costPrice,lineTotal:p.sellingPrice*x.quantity};});
+  const lines=cart.map(x=>{const p=products.find(y=>y.id===x.productId)!;const multiplier=x.unitMultiplier??1;return {productId:p.id,productName:p.name,quantity:x.quantity*multiplier,unitPrice:p.sellingPrice,unitCost:p.costPrice,lineTotal:p.sellingPrice*x.quantity*multiplier};});
   const total=lines.reduce((a,x)=>a+x.lineTotal,0);
   const sale:Sale={id:"local-"+Date.now(),receiptNumber:"DEMO-"+String(sales.length+1).padStart(4,"0"),createdAt:new Date().toISOString(),lines,subtotal:total,discount:0,total,amountPaid:total,balance:0,paymentMethod:"cash",status:"completed"};
   setSales(v=>[sale,...v]);setProducts(v=>v.map(p=>{const line=cart.find(x=>x.productId===p.id);return line?{...p,stockQuantity:p.stockQuantity-line.quantity}:p;}));setCart([]);setNotice("Demo checkout completed: "+sale.receiptNumber);resetToHome();
@@ -484,15 +642,15 @@ function Dashboard() {
      <Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Management Tools</Text><View style={s.actionGrid}>{(effectiveRole==="cashier"?[["＋","New Sale","POS"],["▤","My Debts","Debts"],["⇄","Sync Status","Sync"]]:effectiveRole==="stockkeeper"?[["▤","Stock Check","Stock"],["⇄","Sync Status","Sync"]]:[["▣","Sales & POS","POS"],["▤","Stock Inventory","Stock"],["♙","Employees","Staff"],["▥","Business Reports","Reports"]]).filter(item=>visibleScreens.includes(item[2] as Screen)).map(([icon,label,target])=><Pressable key={target} onPress={()=>navigateTo(target as Screen)} style={[s.actionTile,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={s.actionIcon}>{icon}</Text><Text style={[s.actionLabel,!darkMode&&{color:"#142D42"}]}>{label}</Text></Pressable>)}</View>
      <Text style={s.notice}>{isConnected===false?"OFFLINE · ":isConnected===true?"ONLINE · ":""}{pendingOutbox.length>0?pendingOutbox.length+" mauzo yanasubiri kusawazishwa. ":""}{notice}</Text>
     </>}
-   {screen==="POS"&&<><Text style={[s.pageTitle,!darkMode&&{color:"#142D42"}]}>Point of Sale</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>{supabaseConfigured ? (cloudLoading ? "Inapakia bidhaa..." : "Bidhaa za duka lako kutoka database.") : "Tap a product to add it to the cart."}</Text>{products.filter(p=>p.active).map(p=><View key={p.id} style={[s.list,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><View style={s.productThumb}>{p.imageUrl?<Image source={{uri:p.imageUrl}} style={s.productPhoto} resizeMode="cover"/>:<Text style={s.productPlaceholder}>▣</Text>}</View><View style={s.flex}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{p.name}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>{formatTZS(p.sellingPrice)} · Stock {p.stockQuantity}</Text></View><Button label="Add" quiet onPress={()=>add(p)}/></View>)}<View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Cart ({cart.reduce((a,x)=>a+x.quantity,0)} items)</Text>{cart.map(x=>{const p=products.find(y=>y.id===x.productId)!;return <Text key={x.productId} style={[s.muted,!darkMode&&{color:"#142D42"}]}>{p.name} × {x.quantity} — {formatTZS(p.sellingPrice*x.quantity)}</Text>;})}<Text style={s.total}>Total: {formatTZS(cartTotal)}</Text><Button label={supabaseConfigured ? "Complete cash sale" : "Complete demo cash sale"} onPress={checkout}/><Button label="Clear cart" quiet onPress={()=>setCart([])}/></View><Text style={s.notice}>{notice}</Text></>}
-    {screen==="Stock"&&businessMode==="pharmacy"&&<View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Pharmacy Inventory — Batch Management</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Usajili wa dawa, batch/lot, expiry dates, pokea stock kwa batch na FEFO bado vinaandaliwa. General stock adjustment imefungwa ili isiharibu ufuatiliaji wa batch.</Text></View>}
-   {screen==="Stock"&&businessMode!=="pharmacy"&&<>{(effectiveRole==="owner"||(effectiveRole==="manager"&&managerPermissions.includes("products.manage")))&&<ProductManagement darkMode={darkMode} shopId={shopId} onProductsChanged={()=>{void refreshProductsFromCloud();}}/>}<View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Pokea stock</Text><TextInput value={stockInAmount} onChangeText={setStockInAmount} placeholder="Kiasi cha stock kinachoingia" placeholderTextColor="#8194A5" keyboardType="decimal-pad" style={[s.field,!darkMode&&{backgroundColor:"#FFFFFF",borderColor:"#CBD5E1",color:"#142D42"}]}/></View>{products.filter(p=>p.active).map(p=><View key={p.id} style={[s.list,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><View style={s.productThumb}>{p.imageUrl?<Image source={{uri:p.imageUrl}} style={s.productPhoto} resizeMode="cover"/>:<Text style={s.productPlaceholder}>▣</Text>}</View><View style={s.flex}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{p.name}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>SKU {p.sku} · Stock {p.stockQuantity} {p.unit}</Text></View><Button label="＋ Stock in" quiet onPress={()=>receiveStock(p.id)}/></View>)}<Text style={[s.foot,!darkMode&&{color:"#142D42"}]}>Stock in huhifadhiwa kupitia RPC salama na historia ya stock movement. {effectiveRole==="stockkeeper"?"Mabadiliko ya katalogi yanasimamiwa na mmiliki au meneja.":""}</Text></>}
-   {screen==="Debts"&&<><Text style={[s.pageTitle,!darkMode&&{color:"#142D42"}]}>Kitabu cha Madeni</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Rekodi madeni ya wateja na malipo wanayorejesha.</Text><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Ongeza deni jipya</Text><TextInput value={debtorName} onChangeText={setDebtorName} placeholder="Jina la mteja" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={debtAmount} onChangeText={setDebtAmount} placeholder="Kiasi cha deni (TZS)" placeholderTextColor="#8194A5" keyboardType="numeric" style={s.field}/><Button label={supabaseConfigured ? "Hifadhi deni" : "Hifadhi deni (demo)"} onPress={addDebt}/></View><Metric darkMode={darkMode} label="JUMLA YA MADENI YALIYOBAKI" value={formatTZS(outstandingDebt)}/>{debts.map(d=><View key={d.id} style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{d.customerName}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Deni la awali: {formatTZS(d.originalAmount)} · Amelipa: {formatTZS(d.amountPaid)}</Text><Text style={s.total}>Baki: {formatTZS(d.balance)}</Text>{d.balance>0&&<><TextInput value={repaymentAmount} onChangeText={setRepaymentAmount} placeholder="Kiasi cha kurejesha (TZS)" placeholderTextColor="#8194A5" keyboardType="numeric" style={s.field}/><Button label="Rekodi marejesho" quiet onPress={()=>repayDebt(d.id)}/></>}</View>)}<Text style={[s.foot,!darkMode&&{color:"#142D42"}]}>{supabaseConfigured ? "Madeni na marejesho huhifadhiwa kwenye database ya duka." : "Data hii ni ya majaribio kwenye kumbukumbu ya muda ya app; bado haisawazishwi na database."}</Text></>}
-   {screen==="Expenses"&&<><Text style={[s.pageTitle,!darkMode&&{color:"#142D42"}]}>Gharama za Biashara</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Andika gharama ili ionekane kwenye makadirio ya faida.</Text><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Ongeza gharama</Text><TextInput value={expenseName} onChangeText={setExpenseName} placeholder="Mfano: Usafiri, kodi, umeme" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={expenseAmount} onChangeText={setExpenseAmount} placeholder="Kiasi (TZS)" placeholderTextColor="#8194A5" keyboardType="numeric" style={s.field}/><Button label={supabaseConfigured ? "Hifadhi gharama" : "Hifadhi gharama (demo)"} onPress={addExpense}/></View><Metric darkMode={darkMode} label="JUMLA YA GHARAMA" value={formatTZS(expenses.reduce((a,x)=>a+x.amount,0))}/>{expenses.map(e=><View key={e.id} style={[s.list,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><View style={s.flex}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{e.description}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>{new Date((e.expenseDate??e.createdAt).slice(0,10)+"T00:00:00").toLocaleDateString("sw-TZ")}</Text></View><Text style={s.stock}>{formatTZS(e.amount)}</Text></View>)}<Text style={[s.foot,!darkMode&&{color:"#142D42"}]}>{supabaseConfigured ? "Gharama hizi zimehifadhiwa kwenye database ya duka." : "Gharama zinawekwa kwenye demo tu; data haitadumu baada ya app kufungwa."}</Text></>}
+   {screen==="POS"&&<><Text style={[s.pageTitle,!darkMode&&{color:"#142D42"}]}>Point of Sale</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Tawi: {availableBranches.find(b=>b.id===activeBranchId)?.name??"Hakuna tawi"}</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:12}}>{availableBranches.map(branch=><Pressable key={branch.id} disabled={cart.length>0||Boolean(pendingCheckoutKey)||Object.keys(pendingStockReceipts).length>0||Boolean(pharmacyReceiptKey)||Boolean(pharmacyOpeningKey)||Boolean(pharmacyAdjustmentKey)} onPress={()=>{setActiveBranchId(branch.id);setCart([]);setPharmacyReceiptKey(null);setPharmacyOpeningKey(null);setSelectedPharmacyBatchId(null);setPharmacyAdjustmentKey(null);setNotice("Tawi limebadilishwa: "+branch.name);}} style={{paddingHorizontal:12,paddingVertical:8,borderRadius:18,borderWidth:1,borderColor:activeBranchId===branch.id?"#159A70":"#64748B",backgroundColor:activeBranchId===branch.id?"#D1FAE5":"transparent"}}><Text style={{color:activeBranchId===branch.id?"#065F46":darkMode?"#E2E8F0":"#142D42"}}>{branch.name}</Text></Pressable>)}</View><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>{supabaseConfigured ? (cloudLoading ? "Inapakia bidhaa..." : "Bidhaa za duka lako kutoka database.") : "Tap a product to add it to the cart."}</Text>{products.filter(p=>p.active).map(p=><View key={p.id} style={[s.list,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><View style={s.productThumb}>{p.imageUrl?<Image source={{uri:p.imageUrl}} style={s.productPhoto} resizeMode="cover"/>:<Text style={s.productPlaceholder}>▣</Text>}</View><View style={s.flex}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{p.name}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>{formatTZS(p.sellingPrice)} · Stock {p.stockQuantity}</Text></View><Button label={businessMode==="pharmacy"?"Add "+(pharmacyProductDetails.find((d:any)=>d.product_id===p.id)?.base_unit??p.unit):"Add"} quiet onPress={()=>{const d=pharmacyProductDetails.find((x:any)=>x.product_id===p.id);add(p,businessMode==="pharmacy"?(d?.base_unit??p.unit):undefined,1);}}/>{businessMode==="pharmacy"&&pharmacyProductDetails.find((d:any)=>d.product_id===p.id)?.pack_unit&&<Button label={"Add "+(pharmacyProductDetails.find((d:any)=>d.product_id===p.id)?.pack_unit??"pack")} quiet onPress={()=>{const d=pharmacyProductDetails.find((x:any)=>x.product_id===p.id);if(d)add(p,d.pack_unit??p.unit,Number(d.units_per_pack)||1);}}/>}</View>)}<View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Cart ({cart.reduce((a,x)=>a+x.quantity,0)} items)</Text>{cart.map((x,index)=>{const p=products.find(y=>y.id===x.productId)!;const multiplier=x.unitMultiplier??1;return <Text key={x.productId+":"+(x.unit??"base")+index} style={[s.muted,!darkMode&&{color:"#142D42"}]}>{p.name} × {x.quantity} {x.unit??p.unit} — {formatTZS(p.sellingPrice*x.quantity*multiplier)}</Text>;})}<Text style={s.total}>Total: {formatTZS(cartTotal)}</Text><Button label={supabaseConfigured ? "Complete cash sale" : "Complete demo cash sale"} onPress={checkout}/><Button label="Clear cart" quiet onPress={()=>{if(!pendingCheckoutKey)setCart([]);}}/></View><Text style={s.notice}>{notice}</Text></>}
+    {screen==="Stock"&&businessMode==="pharmacy"&&<><Text style={[s.pageTitle,!darkMode&&{color:"#142D42"}]}>Pharmacy Batch Management</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Stock ya Pharmacy inadhibitiwa kwa batch na expiry. Dispensing hutumia FEFO na hairuhusiwi offline.</Text><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Tawi la Pharmacy</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>{availableBranches.find(b=>b.id===activeBranchId)?.name??"Hakuna tawi"}</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{availableBranches.map(branch=><Pressable key={branch.id} disabled={cart.length>0||Boolean(pendingCheckoutKey)} onPress={()=>{setActiveBranchId(branch.id);setPharmacyBatches([]);setPharmacyExpiryAlerts([]);setPharmacyReceiptKey(null);setPharmacyOpeningKey(null);setSelectedPharmacyBatchId(null);setPharmacyAdjustmentKey(null);}} style={{paddingHorizontal:12,paddingVertical:8,borderRadius:18,borderWidth:1,borderColor:activeBranchId===branch.id?"#159A70":"#64748B",backgroundColor:activeBranchId===branch.id?"#D1FAE5":"transparent"}}><Text style={{color:activeBranchId===branch.id?"#065F46":darkMode?"#E2E8F0":"#142D42"}}>{branch.name}</Text></Pressable>)}</View></View><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Chagua dawa</Text>{products.filter(p=>p.active).map(p=><Pressable key={p.id} onPress={()=>{setPharmacyProductId(p.id);setPharmacyReceiptKey(null);setPharmacyOpeningKey(null);}} style={{padding:11,marginTop:7,borderWidth:1,borderRadius:10,borderColor:pharmacyProductId===p.id?"#159A70":"#64748B",backgroundColor:pharmacyProductId===p.id?"#D1FAE5":"transparent"}}><Text style={{fontWeight:"800",color:pharmacyProductId===p.id?"#065F46":darkMode?"#F4F7FA":"#142D42"}}>{p.name} · Stock {p.stockQuantity} {p.unit}</Text></Pressable>)}<Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Taarifa za dawa</Text><TextInput value={pharmacyGenericName} onChangeText={setPharmacyGenericName} placeholder="Generic name" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={pharmacyBrandName} onChangeText={setPharmacyBrandName} placeholder="Brand name (optional)" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={pharmacyStrength} onChangeText={setPharmacyStrength} placeholder="Strength (mf. 500 mg)" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={pharmacyDosageForm} onChangeText={setPharmacyDosageForm} placeholder="Dosage form (Tablet, Syrup...)" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={pharmacyBaseUnit} onChangeText={setPharmacyBaseUnit} placeholder="Base unit (tablet, ml...)" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={pharmacyPackUnit} onChangeText={setPharmacyPackUnit} placeholder="Pack unit (strip, bottle...)" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={pharmacyUnitsPerPack} onChangeText={setPharmacyUnitsPerPack} placeholder="Units per pack" keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={s.field}/><Button label="Hifadhi taarifa za dawa" onPress={()=>void savePharmacyProductDetails()}/></View><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Pokea batch mpya</Text><TextInput value={pharmacyBatchNumber} onChangeText={setPharmacyBatchNumber} placeholder="Batch / Lot number" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={pharmacyBatchExpiry} onChangeText={setPharmacyBatchExpiry} placeholder="Expiry date (YYYY-MM-DD)" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={pharmacyBatchQuantity} onChangeText={setPharmacyBatchQuantity} placeholder="Quantity (base units)" keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={pharmacyBatchUnitCost} onChangeText={setPharmacyBatchUnitCost} placeholder="Unit cost (TZS)" keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={pharmacySupplier} onChangeText={setPharmacySupplier} placeholder="Supplier (optional)" placeholderTextColor="#8194A5" style={s.field}/><Button label="Pokea batch" onPress={()=>void receivePharmacyBatch(false)}/><Button quiet label="Rekodi batch ya opening stock iliyopo" onPress={()=>void receivePharmacyBatch(true)}/><Text style={[s.foot,!darkMode&&{color:"#142D42"}]}>Opening batch hutenga stock ya zamani iliyopo bila kuongeza tena jumla ya stock. Usitumie kupokea mzigo mpya.</Text></View><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Batch na expiry alerts</Text>{pharmacyExpiryAlerts.length===0?<Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Hakuna alert iliyopatikana au akaunti haina ruhusa ya kuona expiry alerts.</Text>:pharmacyExpiryAlerts.map((a:any)=><View key={a.batch_id} style={s.list}><View style={s.flex}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{a.product_name} · {a.batch_number}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>{a.alert_status==="expired"?"IMEISHA MUDA":"Inakaribia kuisha"} · {a.expiry_date} · Siku {a.days_to_expiry}</Text></View><Text style={s.stock}>{a.quantity_remaining}</Text></View>)}{pharmacyBatches.map((b:any)=><View key={b.id} style={s.list}><View style={s.flex}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{products.find(p=>p.id===b.product_id)?.name??"Dawa"} · {b.batch_number}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Expiry {b.expiry_date} · Unit cost {formatTZS(Number(b.unit_cost))}</Text></View><Text style={s.stock}>{b.quantity_remaining}</Text><Button label="Adjust" quiet onPress={()=>{setSelectedPharmacyBatchId(b.id);setPharmacyAdjustmentKey(null);}}/></View>)}{selectedPharmacyBatchId&&<View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Rekebisha batch stock</Text><TextInput value={pharmacyAdjustment} onChangeText={v=>{setPharmacyAdjustment(v);setPharmacyAdjustmentKey(null);}} placeholder="Quantity change (+ kuongeza / - kupunguza)" keyboardType="numbers-and-punctuation" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={pharmacyAdjustmentReason} onChangeText={v=>{setPharmacyAdjustmentReason(v);setPharmacyAdjustmentKey(null);}} placeholder="Sababu ya adjustment (lazima)" placeholderTextColor="#8194A5" style={s.field}/><Button label="Thibitisha adjustment" onPress={()=>void adjustPharmacyBatch()}/><Button quiet label="Ghairi" onPress={()=>{setSelectedPharmacyBatchId(null);setPharmacyAdjustmentKey(null);}}/></View>}</View></>}
+   {screen==="Stock"&&businessMode!=="pharmacy"&&<><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Tawi la stock: {availableBranches.find(b=>b.id===activeBranchId)?.name??"Hakuna tawi"}</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:8}}>{availableBranches.map(branch=><Pressable key={branch.id} disabled={cart.length>0||Boolean(pendingCheckoutKey)} onPress={()=>setActiveBranchId(branch.id)} style={{paddingHorizontal:12,paddingVertical:8,borderRadius:18,borderWidth:1,borderColor:activeBranchId===branch.id?"#159A70":"#64748B",backgroundColor:activeBranchId===branch.id?"#D1FAE5":"transparent"}}><Text style={{color:activeBranchId===branch.id?"#065F46":darkMode?"#E2E8F0":"#142D42"}}>{branch.name}</Text></Pressable>)}</View>{(effectiveRole==="owner"||(effectiveRole==="manager"&&managerPermissions.includes("products.manage")))&&<ProductManagement darkMode={darkMode} shopId={shopId} onProductsChanged={()=>{void refreshProductsFromCloud();}}/>}<View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Pokea stock</Text><TextInput value={stockInAmount} onChangeText={setStockInAmount} placeholder="Kiasi cha stock kinachoingia" placeholderTextColor="#8194A5" keyboardType="decimal-pad" style={[s.field,!darkMode&&{backgroundColor:"#FFFFFF",borderColor:"#CBD5E1",color:"#142D42"}]}/></View>{products.filter(p=>p.active).map(p=><View key={p.id} style={[s.list,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><View style={s.productThumb}>{p.imageUrl?<Image source={{uri:p.imageUrl}} style={s.productPhoto} resizeMode="cover"/>:<Text style={s.productPlaceholder}>▣</Text>}</View><View style={s.flex}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{p.name}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>SKU {p.sku} · Stock {p.stockQuantity} {p.unit}</Text></View><Button label="＋ Stock in" quiet onPress={()=>receiveStock(p.id)}/></View>)}<Text style={[s.foot,!darkMode&&{color:"#142D42"}]}>Stock in huhifadhiwa kupitia RPC salama na historia ya stock movement. {effectiveRole==="stockkeeper"?"Mabadiliko ya katalogi yanasimamiwa na mmiliki au meneja.":""}</Text></>}
+   {screen==="Debts"&&<><Text style={[s.pageTitle,!darkMode&&{color:"#142D42"}]}>Kitabu cha Madeni</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Tawi: {availableBranches.find(b=>b.id===activeBranchId)?.name??"Hakuna tawi"}</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{availableBranches.map(branch=><Pressable key={branch.id} disabled={cart.length>0||Boolean(pendingCheckoutKey)||Object.keys(pendingStockReceipts).length>0||Boolean(pharmacyReceiptKey)||Boolean(pharmacyOpeningKey)||Boolean(pharmacyAdjustmentKey)} onPress={()=>setActiveBranchId(branch.id)} style={{paddingHorizontal:12,paddingVertical:8,borderRadius:18,borderWidth:1,borderColor:activeBranchId===branch.id?"#159A70":"#64748B",backgroundColor:activeBranchId===branch.id?"#D1FAE5":"transparent"}}><Text style={{color:activeBranchId===branch.id?"#065F46":darkMode?"#E2E8F0":"#142D42"}}>{branch.name}</Text></Pressable>)}</View><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Rekodi madeni ya wateja na malipo wanayorejesha.</Text><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Ongeza deni jipya</Text><TextInput value={debtorName} onChangeText={setDebtorName} placeholder="Jina la mteja" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={debtAmount} onChangeText={setDebtAmount} placeholder="Kiasi cha deni (TZS)" placeholderTextColor="#8194A5" keyboardType="numeric" style={s.field}/><Button label={supabaseConfigured ? "Hifadhi deni" : "Hifadhi deni (demo)"} onPress={addDebt}/></View><Metric darkMode={darkMode} label="JUMLA YA MADENI YALIYOBAKI" value={formatTZS(outstandingDebt)}/>{debts.map(d=><View key={d.id} style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{d.customerName}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Deni la awali: {formatTZS(d.originalAmount)} · Amelipa: {formatTZS(d.amountPaid)}</Text><Text style={s.total}>Baki: {formatTZS(d.balance)}</Text>{d.balance>0&&<><TextInput value={repaymentAmount} onChangeText={setRepaymentAmount} placeholder="Kiasi cha kurejesha (TZS)" placeholderTextColor="#8194A5" keyboardType="numeric" style={s.field}/><Button label="Rekodi marejesho" quiet onPress={()=>repayDebt(d.id)}/></>}</View>)}<Text style={[s.foot,!darkMode&&{color:"#142D42"}]}>{supabaseConfigured ? "Madeni na marejesho huhifadhiwa kwenye database ya duka." : "Data hii ni ya majaribio kwenye kumbukumbu ya muda ya app; bado haisawazishwi na database."}</Text></>}
+   {screen==="Expenses"&&<><Text style={[s.pageTitle,!darkMode&&{color:"#142D42"}]}>Gharama za Biashara</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Tawi: {availableBranches.find(b=>b.id===activeBranchId)?.name??"Hakuna tawi"}</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{availableBranches.map(branch=><Pressable key={branch.id} disabled={cart.length>0||Boolean(pendingCheckoutKey)} onPress={()=>setActiveBranchId(branch.id)} style={{paddingHorizontal:12,paddingVertical:8,borderRadius:18,borderWidth:1,borderColor:activeBranchId===branch.id?"#159A70":"#64748B",backgroundColor:activeBranchId===branch.id?"#D1FAE5":"transparent"}}><Text style={{color:activeBranchId===branch.id?"#065F46":darkMode?"#E2E8F0":"#142D42"}}>{branch.name}</Text></Pressable>)}</View><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Andika gharama ili ionekane kwenye makadirio ya faida.</Text><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Ongeza gharama</Text><TextInput value={expenseName} onChangeText={setExpenseName} placeholder="Mfano: Usafiri, kodi, umeme" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={expenseAmount} onChangeText={setExpenseAmount} placeholder="Kiasi (TZS)" placeholderTextColor="#8194A5" keyboardType="numeric" style={s.field}/><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Njia ya malipo ya gharama</Text><View style={{flexDirection:"row",gap:8,flexWrap:"wrap"}}>{(["cash","mobile_money","bank"] as const).map(method=><Pressable key={method} onPress={()=>setExpensePaymentMethod(method)} style={{padding:9,borderRadius:10,borderWidth:1,borderColor:expensePaymentMethod===method?"#159A70":"#64748B",backgroundColor:expensePaymentMethod===method?"#D1FAE5":"transparent"}}><Text style={{color:expensePaymentMethod===method?"#065F46":darkMode?"#E2E8F0":"#142D42"}}>{method==="cash"?"Cash":method==="mobile_money"?"Mobile Money":"Bank"}</Text></Pressable>)}</View><Button label={supabaseConfigured ? "Hifadhi gharama" : "Hifadhi gharama (demo)"} onPress={addExpense}/></View><Metric darkMode={darkMode} label="JUMLA YA GHARAMA" value={formatTZS(expenses.reduce((a,x)=>a+x.amount,0))}/>{expenses.map(e=><View key={e.id} style={[s.list,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><View style={s.flex}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{e.description}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>{new Date((e.expenseDate??e.createdAt).slice(0,10)+"T00:00:00").toLocaleDateString("sw-TZ")}</Text></View><Text style={s.stock}>{formatTZS(e.amount)}</Text></View>)}<Text style={[s.foot,!darkMode&&{color:"#142D42"}]}>{supabaseConfigured ? "Gharama hizi zimehifadhiwa kwenye database ya duka." : "Gharama zinawekwa kwenye demo tu; data haitadumu baada ya app kufungwa."}</Text></>}
    {screen==="Returns"&&<><Text style={[s.pageTitle,!darkMode&&{color:"#142D42"}]}>Returns & Refunds</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Chagua bidhaa na kiasi kinachorejeshwa. Mfumo huzuia kurejesha idadi iliyokwisha rudishwa na husasisha stock baada ya uthibitisho.</Text><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Sababu ya kurejesha</Text><TextInput value={refundReason} onChangeText={setRefundReason} placeholder="Mfano: Bidhaa imeharibika / mteja amerejesha" placeholderTextColor="#8194A5" style={[s.field,!darkMode&&{backgroundColor:"#FFFFFF",borderColor:"#CBD5E1",color:"#142D42"}]}/><Text style={[s.foot,!darkMode&&{color:"#142D42"}]}>Kwa sasa marejesho yanaruhusiwa kwa mauzo yaliyolipwa kikamilifu. Njia ya refund inayotumika ni cash.</Text></View>{sales.filter(sale=>sale.status==="completed"&&sale.amountPaid>=sale.total&&sale.lines.some(line=>line.quantity-returnedQuantity(sale,line)>0)).map(sale=><View key={sale.id} style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>Risiti {sale.receiptNumber}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>{new Date(sale.createdAt).toLocaleString("sw-TZ")} · {sale.lines.length} bidhaa</Text>{sale.lines.map((line,index)=>{const key=sale.id+":"+(line.id??line.productId+":"+index);const returned=returnedQuantity(sale,line);const remaining=Math.max(0,line.quantity-returned);return <View key={key} style={{marginTop:10,padding:10,borderWidth:1,borderColor:darkMode?"#2B4B61":"#CBD5E1",borderRadius:10}}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{line.productName}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Iliuzwa: {line.quantity} · Zilizorejeshwa: {returned} · Zilizobaki: {remaining}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Bei ya kipande: {formatTZS(line.unitPrice)}</Text>{remaining>0&&<TextInput value={refundQuantities[key]??""} onChangeText={value=>setRefundQuantities(v=>({...v,[key]:value.replace(/[^0-9.]/g,"")}))} placeholder={"Idadi ya kurejesha (max "+remaining+")"} placeholderTextColor="#8194A5" keyboardType="decimal-pad" style={[s.field,!darkMode&&{backgroundColor:"#FFFFFF",borderColor:"#CBD5E1",color:"#142D42"}]}/>}</View>})}<Text style={s.total}>Thamani ya risiti: {formatTZS(sale.total)}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Makadirio ya kiasi cha kurejeshwa: {estimateSelectedRefund(sale)===null?"—":formatTZS(estimateSelectedRefund(sale)!)}</Text><Button label={supabaseConfigured?"Thibitisha marejesho yaliyochaguliwa":"Rejesha bidhaa zilizochaguliwa (demo)"} quiet onPress={()=>refundSale(sale)}/></View>)}{sales.filter(sale=>sale.status==="refunded").length>0&&<Text style={[s.foot,!darkMode&&{color:"#142D42"}]}>Risiti zilizorejeshwa kikamilifu: {sales.filter(sale=>sale.status==="refunded").length}</Text>}</>}
    {screen==="Sync"&&<><Text style={[s.pageTitle,!darkMode&&{color:"#142D42"}]}>Offline Sync Review</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Mauzo yaliyohifadhiwa kwenye simu lakini bado hayajathibitishwa na server. Usifute rekodi hizi kama fedha tayari zimepokelewa.</Text><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Metric darkMode={darkMode} label="MAUZO YANAYOSUBIRI" value={String(pendingOutbox.length)}/><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Hali ya mtandao: {isConnected===true?"ONLINE":isConnected===false?"OFFLINE":"INAKAGUA"}</Text></View>{pendingOutbox.length===0?<Text style={s.notice}>Hakuna mauzo yanayosubiri kusawazishwa.</Text>:pendingOutbox.map(item=><View key={item.idempotencyKey} style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{item.sale.receiptNumber}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>{new Date(item.queuedAt).toLocaleString("sw-TZ")} · {item.items.length} bidhaa</Text>{item.sale.lines.map((line,index)=><Text key={line.productId+index} style={[s.muted,!darkMode&&{color:"#142D42"}]}>{line.productName} × {line.quantity} · {formatTZS(line.lineTotal)}</Text>)}<Text style={s.total}>{formatTZS(item.sale.total)}</Text><Text style={s.notice}>{item.syncIssue==="PRICE_CHANGED"?"Bei ya server imebadilika. Muamala umefungwa kwa ukaguzi wa mmiliki; thibitisha bei na mteja kabla ya kuamua hatua inayofuata.":item.syncIssue==="STOCK_CHANGED"?"Stock ya server haitoshi. Kagua stock na uthibitishe kama mauzo yalifanyika kabla ya kuendelea.":item.syncIssue==="SYNC_FAILED"?"Server haikupokea muamala. Jaribu tena baada ya kuthibitisha intaneti na hali ya database.":"Inasubiri kusawazishwa; bado si mauzo yaliyothibitishwa."}</Text>{(!item.syncIssue||item.syncIssue==="SYNC_FAILED")&&<Button label="Jaribu kusawazisha tena" quiet onPress={()=>retryPendingSale(item.idempotencyKey)}/>}</View>)}<Text style={[s.foot,!darkMode&&{color:"#142D42"}]}>Bei au stock ikibadilika, app haibadilishi bei kimyakimya wala haifuti mauzo. Mmiliki anapaswa kulinganisha risiti ya mteja na rekodi za server kabla ya kuchukua hatua.</Text></>}
    {screen==="Payments"&&<><Text style={[s.pageTitle,!darkMode&&{color:"#142D42"}]}>Payment Instructions</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Manual payment details supplied by the business owner. Confirm the recipient and amount before sending.</Text><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={s.eyebrow}>HALOPESA</Text><Text style={s.paymentNumber}>0621665181</Text><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>REORNADA BINARY RHESPICIOUS</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Use this number for HaloPesa payments.</Text></View><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={s.eyebrow}>M-PESA</Text><Text style={s.paymentNumber}>0797665181</Text><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>ELIAS PAUL MARWA</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Use this number for M-Pesa payments.</Text></View><Text style={s.notice}>IMPORTANT: These are manual payment instructions only. App payment verification, automatic Pro activation and provider API callbacks are not connected yet. Never mark a payment as successful based only on a screenshot or customer message.</Text></>}
-   {screen==="Reports"&&<><Text style={[s.pageTitle,!darkMode&&{color:"#142D42"}]}>Ripoti za Biashara</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>{supabaseConfigured ? "Muhtasari wa miamala iliyopakiwa kutoka database ya duka." : "Muhtasari wa data ya majaribio pekee."}</Text><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Chagua kipindi</Text><View style={s.row}>{([{id:"today",label:"Leo"},{id:"7d",label:"Siku 7"},{id:"30d",label:"Siku 30"}] as const).map(option=><Pressable key={option.id} onPress={()=>setReportRange(option.id)} style={[s.navItem,reportRange===option.id&&s.navOn]}><Text style={[s.navText,reportRange===option.id&&s.navTextOn]}>{option.label}</Text></Pressable>)}</View><View style={s.row}>{([{id:"year",label:"Mwaka huu"},{id:"all",label:"Tangu mwanzo"}] as const).map(option=><Pressable key={option.id} onPress={()=>setReportRange(option.id)} style={[s.navItem,reportRange===option.id&&s.navOn]}><Text style={[s.navText,reportRange===option.id&&s.navTextOn]}>{option.label}</Text></Pressable>)}</View></View><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Pakua / Shiriki Ripoti</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>PDF kwa ripoti rasmi, au CSV inayofunguka kwenye Microsoft Excel na programu nyingine za spreadsheet.</Text><View style={s.row}><View style={s.flex}><Button label="Tengeneza PDF" onPress={()=>exportReport("pdf")}/></View><View style={s.flex}><Button label="Export Excel (CSV)" quiet onPress={()=>exportReport("csv")}/></View></View></View><Metric darkMode={darkMode} label="MAUZO BAADA YA REFUNDS" value={reportRefundTotal===null?"Haijapatikana":formatTZS(reportSalesValue)}/><Metric darkMode={darkMode} label="IDADI YA MAUZO" value={String(countSales(reportSales))}/><Metric darkMode={darkMode} label="REFUNDS ZA KIPINDI" value={reportRefundTotal===null?"Haijapatikana":formatTZS(reportRefundTotal)}/><Metric darkMode={darkMode} label="GHARAMA ZA KIPINDI" value={formatTZS(reportExpenseValue)}/><Metric darkMode={darkMode} label="FAIDA HALISI YA MAKADIRIO" value={reportProfit===null?"Haijapatikana":formatTZS(reportProfit)}/><Text style={[s.foot,!darkMode&&{color:"#142D42"}]}>Ripoti inachuja mauzo kwa tarehe ya muamala, gharama kwa tarehe ya gharama, na refunds kwa tarehe ya kurejesha. Mauzo yanayosubiri sync hayahesabiwi. Faida ni makadirio kabla ya kodi na gharama ambazo hazijaingizwa.</Text></>}
+   {screen==="Reports"&&<><Text style={[s.pageTitle,!darkMode&&{color:"#142D42"}]}>Ripoti za Biashara</Text><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Ripoti ya Tawi</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Tawi: {availableBranches.find(b=>b.id===activeBranchId)?.name??"Hakuna tawi"}</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{availableBranches.map(branch=><Pressable key={branch.id} disabled={cart.length>0||Boolean(pendingCheckoutKey)} onPress={()=>{setActiveBranchId(branch.id);setDailyCloseSummary(null);setDailyCloseKey(null);}} style={{paddingHorizontal:12,paddingVertical:8,borderRadius:18,borderWidth:1,borderColor:activeBranchId===branch.id?"#159A70":"#64748B",backgroundColor:activeBranchId===branch.id?"#D1FAE5":"transparent"}}><Text style={{color:activeBranchId===branch.id?"#065F46":darkMode?"#E2E8F0":"#142D42"}}>{branch.name}</Text></Pressable>)}</View><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Mauzo: {formatTZS(Number(dailyCloseSummary?.gross_sales??0))} · Refunds: {formatTZS(Number(dailyCloseSummary?.refund_total??0))}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Cash: {formatTZS(Number(dailyCloseSummary?.cash_received??0))} · Mobile: {formatTZS(Number(dailyCloseSummary?.mobile_money_received??0))} · Bank: {formatTZS(Number(dailyCloseSummary?.bank_received??0))}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Gharama: {formatTZS(Number(dailyCloseSummary?.expense_total??0))} · Credit balance: {formatTZS(Number(dailyCloseSummary?.credit_outstanding??0))}</Text><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Historia ya daily close</Text>{branchCloseHistory.length===0?<Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Hakuna siku zilizofungwa kwenye tawi hili bado.</Text>:branchCloseHistory.map((row:any)=><View key={row.business_date} style={s.list}><View style={s.flex}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{row.business_date} · Mauzo {formatTZS(Number(row.gross_sales))}</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Net {formatTZS(Number(row.net_sales))} · Sales {row.sale_count}</Text></View><Text style={s.stock}>Δ {formatTZS(Number(row.cash_difference))}</Text></View>)}{dailyCloseSummary?.is_closed?<Text style={s.notice}>Siku imefungwa. Expected cash: {formatTZS(Number(dailyCloseSummary.expected_cash))} · Counted: {formatTZS(Number(dailyCloseSummary.counted_cash))} · Tofauti: {formatTZS(Number(dailyCloseSummary.cash_difference))}</Text>:<><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Funga siku ya biashara</Text><TextInput value={openingCash} onChangeText={setOpeningCash} placeholder="Opening cash (TZS)" keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={s.field}/><TextInput value={countedCash} onChangeText={setCountedCash} placeholder="Cash iliyohesabiwa (TZS)" keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={s.field}/><Button label={dailyCloseBusy?"Inafunga siku...":"Thibitisha Daily Close"} onPress={()=>void closeBranchDay()}/></>}</View><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>{supabaseConfigured ? "Muhtasari wa miamala iliyopakiwa kutoka database ya duka." : "Muhtasari wa data ya majaribio pekee."}</Text><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Chagua kipindi</Text><View style={s.row}>{([{id:"today",label:"Leo"},{id:"7d",label:"Siku 7"},{id:"30d",label:"Siku 30"}] as const).map(option=><Pressable key={option.id} onPress={()=>setReportRange(option.id)} style={[s.navItem,reportRange===option.id&&s.navOn]}><Text style={[s.navText,reportRange===option.id&&s.navTextOn]}>{option.label}</Text></Pressable>)}</View><View style={s.row}>{([{id:"year",label:"Mwaka huu"},{id:"all",label:"Tangu mwanzo"}] as const).map(option=><Pressable key={option.id} onPress={()=>setReportRange(option.id)} style={[s.navItem,reportRange===option.id&&s.navOn]}><Text style={[s.navText,reportRange===option.id&&s.navTextOn]}>{option.label}</Text></Pressable>)}</View></View><View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Pakua / Shiriki Ripoti</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>PDF kwa ripoti rasmi, au CSV inayofunguka kwenye Microsoft Excel na programu nyingine za spreadsheet.</Text><View style={s.row}><View style={s.flex}><Button label="Tengeneza PDF" onPress={()=>exportReport("pdf")}/></View><View style={s.flex}><Button label="Export Excel (CSV)" quiet onPress={()=>exportReport("csv")}/></View></View></View><Metric darkMode={darkMode} label="MAUZO BAADA YA REFUNDS" value={reportRefundTotal===null?"Haijapatikana":formatTZS(reportSalesValue)}/><Metric darkMode={darkMode} label="IDADI YA MAUZO" value={String(countSales(reportSales))}/><Metric darkMode={darkMode} label="REFUNDS ZA KIPINDI" value={reportRefundTotal===null?"Haijapatikana":formatTZS(reportRefundTotal)}/><Metric darkMode={darkMode} label="GHARAMA ZA KIPINDI" value={formatTZS(reportExpenseValue)}/><Metric darkMode={darkMode} label="FAIDA HALISI YA MAKADIRIO" value={reportProfit===null?"Haijapatikana":formatTZS(reportProfit)}/><Text style={[s.foot,!darkMode&&{color:"#142D42"}]}>Ripoti inachuja mauzo kwa tarehe ya muamala, gharama kwa tarehe ya gharama, na refunds kwa tarehe ya kurejesha. Mauzo yanayosubiri sync hayahesabiwi. Faida ni makadirio kabla ya kodi na gharama ambazo hazijaingizwa.</Text></>}
      {screen==="Settings"&&<><Text style={[s.pageTitle,!darkMode&&{color:"#142D42"}]}>Mipangilio</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Mipangilio yote ya akaunti na biashara inapatikana hapa.</Text>
      <View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Mwonekano wa App</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Chagua mwonekano unaokufaa. Mabadiliko yanatumika kwenye app nzima.</Text><Button label={darkMode?"Washa Light Mode":"Washa Dark Mode"} onPress={toggleTheme}/><Text style={[s.foot,!darkMode&&{color:"#142D42"}]}>Ukubwa wa maandishi umeachwa kama ulivyo.</Text></View>
      {effectiveRole==="owner"&&!isPlatformAdmin&&<View style={[s.panel,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Taarifa na Nembo ya Biashara</Text><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Biashara: {businessBrand.name}</Text>{businessBrand.logo?<Image source={{uri:businessBrand.logo}} resizeMode="contain" style={{width:"100%",height:120,marginVertical:10}}/>:<View style={[s.businessBrandPlaceholder,{marginVertical:10}]}><Text style={s.businessBrandAdd}>HAKUNA LOGO</Text></View>}<Button label={logoBusy?"Inahifadhi...":businessBrand.mediaType==="business_logo"?"Badilisha Logo":"Weka Logo"} onPress={()=>void changeBusinessLogo("business_logo")}/><Button quiet label={logoBusy?"Inahifadhi...":businessBrand.mediaType==="owner_photo"?"Badilisha Picha ya Mmiliki":"Weka Picha ya Mmiliki"} onPress={()=>void changeBusinessLogo("owner_photo")}/>{!!businessBrand.logo&&!confirmRemoveLogo&&<Button quiet label={businessBrand.mediaType==="owner_photo"?"Ondoa Picha ya Mmiliki":"Remove Logo"} onPress={()=>setConfirmRemoveLogo(true)}/>}{!!businessBrand.logo&&confirmRemoveLogo&&<><Text style={[s.muted,!darkMode&&{color:"#142D42"}]}>Una uhakika unataka kuondoa logo ya biashara?</Text><View style={s.row}><View style={s.flex}><Button label="Ndiyo, ondoa" onPress={()=>void removeBusinessLogo()}/></View><View style={s.flex}><Button quiet label="Ghairi" onPress={()=>setConfirmRemoveLogo(false)}/></View></View></>}{!!logoNotice&&<Text style={[s.notice,{marginTop:10}]}>{logoNotice}</Text>}</View>}
