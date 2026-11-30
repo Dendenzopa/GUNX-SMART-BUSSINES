@@ -276,7 +276,7 @@ function Dashboard() {
    supabase.rpc("get_branch_sales",{p_shop_id:shopId,p_branch_id:activeBranchId}),
    supabase.from("expenses").select("id,description,category,amount,expense_date,created_at").eq("shop_id",shopId).eq("branch_id",activeBranchId).order("created_at",{ascending:false}),
    supabase.from("debts").select("id,customer_id,description,original_amount,balance,created_at,customers(name)").eq("shop_id",shopId).eq("branch_id",activeBranchId).order("created_at",{ascending:false}),
-   supabase.from("sale_refunds").select("sale_id,refund_total,created_at,sale_refund_items(sale_item_id,quantity)").eq("shop_id",shopId)
+   supabase.from("sale_refunds").select("sale_id,refund_total,created_at,sale_refund_items(sale_item_id,quantity),sales!inner(branch_id)").eq("shop_id",shopId).eq("sales.branch_id",activeBranchId)
   ]).then(async([salesResult,expensesResult,debtsResult,refundsResult]) => {
    if(!active) return;
    const mappedSales:Sale[]|null=!salesResult.error&&salesResult.data?salesResult.data.map((r:any):Sale=>({id:r.id,receiptNumber:r.receipt_number,createdAt:r.created_at,lines:(r.sale_items??[]).map((x:any)=>({id:x.id,productId:x.product_id??"",productName:x.product_name_snapshot,quantity:Number(x.quantity),unitPrice:Number(x.unit_price),unitCost:x.unit_cost_snapshot==null?Number.NaN:Number(x.unit_cost_snapshot),lineTotal:Number(x.line_total)})),subtotal:Number(r.subtotal),discount:Number(r.discount),total:Number(r.total),amountPaid:Number(r.amount_paid),balance:Math.max(0,Number(r.total)-Number(r.amount_paid)),paymentMethod:r.payments?.[0]?.method??"cash",status:r.status==="refunded"?"refunded":r.status==="partially_paid"?"partially_paid":r.status==="voided"?"voided":"completed"})):null;
