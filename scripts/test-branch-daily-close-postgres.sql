@@ -117,8 +117,9 @@ BEGIN
   PERFORM public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,501,3500,
    '55555555-5555-4555-8555-555555555555');
   RAISE EXCEPTION 'Idempotency key with changed cash unexpectedly succeeded';
- EXCEPTION WHEN raise_exception THEN
+ EXCEPTION WHEN OTHERS THEN
   IF SQLERRM='Idempotency key with changed cash unexpectedly succeeded' THEN RAISE; END IF;
+  IF SQLERRM<>'Idempotency key was reused with different cash counts' THEN RAISE; END IF;
  END;
 END $daily_close$;
 RESET ROLE;
