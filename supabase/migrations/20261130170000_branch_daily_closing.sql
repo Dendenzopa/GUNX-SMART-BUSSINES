@@ -99,6 +99,9 @@ end;
 $record_branch_debt_payment$;
 revoke all on function public.record_branch_debt_payment(uuid,numeric,text,text) from public,anon;
 grant execute on function public.record_branch_debt_payment(uuid,numeric,text,text) to authenticated;
+-- Legacy shop-wide debt RPCs must not bypass branch access checks.
+revoke all on function public.create_manual_debt(uuid,text,numeric,text) from public,anon,authenticated;
+revoke all on function public.record_debt_payment(uuid,numeric,text,text) from public,anon,authenticated;
 
 
 
