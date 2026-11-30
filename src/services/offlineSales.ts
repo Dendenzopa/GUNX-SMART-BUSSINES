@@ -74,12 +74,12 @@ export interface CachedBusinessSnapshot {
   cachedAt: string;
 }
 
-const snapshotKeyFor = (shopId: string, userId: string | null, role: string, permissionScope: string) => `gunx:business-cache:v3:${shopId}:${userId ?? "unknown"}:${role}:${permissionScope}`;
+const snapshotKeyFor = (shopId: string, userId: string | null, role: string, permissionScope: string, branchId: string) => `gunx:business-cache:v4:${shopId}:${branchId || "unassigned"}:${userId ?? "unknown"}:${role}:${permissionScope}`;
 
-export async function readCachedBusinessSnapshot(shopId: string, userId: string | null, role: string, permissionScope = ""): Promise<CachedBusinessSnapshot | null> {
+export async function readCachedBusinessSnapshot(shopId: string, userId: string | null, role: string, permissionScope = "", branchId = ""): Promise<CachedBusinessSnapshot | null> {
   if (!shopId || !userId) return null;
   try {
-    const raw = await AsyncStorage.getItem(snapshotKeyFor(shopId,userId,role,permissionScope));
+    const raw = await AsyncStorage.getItem(snapshotKeyFor(shopId,userId,role,permissionScope,branchId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedBusinessSnapshot;
     if (!Array.isArray(parsed.sales) || !Array.isArray(parsed.expenses) || !Array.isArray(parsed.debts) || !Number.isFinite(parsed.refundTotal)) return null;
@@ -89,7 +89,7 @@ export async function readCachedBusinessSnapshot(shopId: string, userId: string 
   }
 }
 
-export async function writeCachedBusinessSnapshot(shopId: string, userId: string | null, role: string, snapshot: CachedBusinessSnapshot, permissionScope = ""): Promise<void> {
+export async function writeCachedBusinessSnapshot(shopId: string, userId: string | null, role: string, snapshot: CachedBusinessSnapshot, permissionScope = "", branchId = ""): Promise<void> {
   if (!shopId || !userId) return;
   await AsyncStorage.setItem(snapshotKeyFor(shopId,userId,role,permissionScope), JSON.stringify(snapshot));
 }
