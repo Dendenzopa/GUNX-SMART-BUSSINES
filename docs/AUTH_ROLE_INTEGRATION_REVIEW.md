@@ -56,3 +56,55 @@ The proposed migration narrows SELECT policies for sales, sale_items, payments, 
 - No production migration was applied.
 - No production deployment was performed.
 - The release integration branch still requires the actual code reconciliation and CI/device/RLS tests.
+
+
+## 2026-11-30 follow-up: current main baseline and production evidence
+
+The current `main` branch already contains a newer authentication implementation than the historical PR #7/#9/#10 snapshots. Do not overlay those stale AuthGate files on top of current main. The current implementation includes:
+- Owner onboarding with atomic `create_shop` followed by explicit verification that the signed-in user has an `owner` membership.
+- Employee invitation onboarding bound to a normalized Tanzanian phone number, invite token, SMS verification, and server-side `accept_shop_invitation`.
+- Existing-account OTP login uses `shouldCreateUser: false`; arbitrary employee self-registration without an invitation is blocked.
+- Role lookup rejects unknown roles and multiple shop memberships instead of choosing a tenant arbitrarily.
+- Platform admins are assigned no tenant context even if a stale membership row exists.
+- Manager permissions are stored in `shop_member_permissions`, with owner-only grant assignment and server-side RPC/RLS enforcement.
+
+### New integration-branch code change
+
+Updated `src/components/AuthGate.tsx` on the integration branch:
+- Clear `shopId`, `shopRole`, `needsShop`, and platform-admin state immediately when membership resolution starts.
+- If the membership/admin lookup promise rejects, clear all tenant/role context and set `membershipCheckError`; the dashboard remains blocked.
+- Commit: `1706fd515d49967e1d863b33b3a4ad0499a0ad3e`
+
+This closes a stale-context failure path: a rejected network/RPC promise must not leave the previous account's tenant ID available to the app.
+
+### Added automated contract checks
+
+- Added `scripts/test-auth-role-rls-contract.mjs`.
+- Added `npm run test:auth-role-rls`.
+- CI now runs the auth/role contract test and the existing account-recovery security test on the integration branch.
+- CI push trigger now includes `integration/gunx-release-2026-11-30`.
+- Commits:
+  - `0482cb32abd55006b6e8da47f1e5c4544ed4201a` — static auth/RLS contract test.
+  - `4bd818f4f79ea23b5dd7828770f489e439109fac` — package script.
+  - `7421090685c7cbe7bfeb3a5f8d11125eab42f6fe` — CI integration.
+
+### Read-only Production database snapshot
+
+The current Production migration ledger was refreshed on 2026-11-30. It contains migrations through `20261128212005_staff_sales_row_scope`. Production has one existing `owner` membership and no manager, cashier, or stockkeeper memberships. Therefore:
+- We can inspect effective RLS policies and run a limited owner/non-member visibility probe.
+- We cannot honestly claim a live multi-role or cross-tenant integration test: there are no separate employee or second-tenant fixtures in Production.
+- Do not create synthetic employee accounts or business rows in Production merely to make a test pass. Use a disposable PostgreSQL/Supabase staging project with two tenants and separate owner/manager/cashier/stockkeeper users for the full matrix.
+
+### Effective Production RLS observations
+
+The read-only `pg_policies` inspection confirms current role-aware policies are active for the inspected business tables. Sales are limited to owners, a cashier's own `created_by` rows, or explicit manager `sales.view` / `reports.view` grants. Sale items inherit the parent sale scope. Payments require owner, cashier-own-sale, or explicit `payments.view`. Expense visibility is owner or explicit `expenses.manage`. Refund history is owner or explicit `refunds.manage`. Stock movement reads are owner, stockkeeper, or explicit `stock.manage`. Product cost is exposed through a role-aware RPC rather than the direct client SELECT grant.
+
+The Security Advisor also reports:
+- Six RLS-enabled tables with no direct policies (`app_installations`, `app_user_activity`, `checkout_requests`, `platform_admins`, `shop_invitations`, `shop_member_permissions`). These appear intentionally closed to direct client access; verify their trusted RPC/Edge Function access paths rather than adding broad policies.
+- Two mutable search-path warnings for `gunx.lock_report_stock` and `gunx.lock_submitted_report`; these are follow-up hardening items.
+- A warning for authenticated-executable SECURITY DEFINER RPCs. These are intentional public RPC entry points only if each function body performs strict authorization and EXECUTE grants are restricted; review each function rather than blanket-revoking required app RPCs.
+- Leaked-password protection is disabled in Supabase Auth and should be enabled before production release.
+
+### Test and release status
+
+The new static contract tests are not a substitute for executing the app with separate JWTs against two tenants. The integration branch must pass GitHub Actions, then a disposable two-tenant RLS test matrix, before branch operations, Pharmacy, or GUNX AI are layered on. No Production migration or deployment was performed by this review.
