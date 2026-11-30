@@ -1,0 +1,230 @@
+\set ON_ERROR_STOP on
+CREATE SCHEMA auth;
+CREATE TABLE auth.users(id uuid PRIMARY KEY);
+DO $roles$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+END $roles$;
+CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid;
+$$;
+CREATE TABLE public.shops(id uuid PRIMARY KEY,owner_id uuid NOT NULL REFERENCES auth.users(id),name text NOT NULL,business_mode text NOT NULL DEFAULT 'general_business');
+CREATE TABLE public.shop_members(shop_id uuid NOT NULL REFERENCES public.shops(id),user_id uuid NOT NULL REFERENCES auth.users(id),role text NOT NULL,PRIMARY KEY(shop_id,user_id));
+CREATE TABLE public.shop_member_permissions(shop_id uuid NOT NULL,user_id uuid NOT NULL,permission text NOT NULL,PRIMARY KEY(shop_id,user_id,permission));
+CREATE TABLE public.products(
+ id uuid PRIMARY KEY,shop_id uuid NOT NULL REFERENCES public.shops(id),name text NOT NULL,active boolean NOT NULL DEFAULT true,
+ stock_quantity numeric(14,3) NOT NULL DEFAULT 0,reorder_level numeric(14,3) NOT NULL DEFAULT 0,
+ selling_price numeric(14,2) NOT NULL DEFAULT 1000,cost_price numeric(14,2) NOT NULL DEFAULT 500,UNIQUE(shop_id,id)
+);
+CREATE TABLE public.customers(id uuid PRIMARY KEY,shop_id uuid NOT NULL REFERENCES public.shops(id),name text NOT NULL);
+CREATE TABLE public.sales(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),shop_id uuid NOT NULL REFERENCES public.shops(id),receipt_number text NOT NULL,
+ customer_id uuid,status text NOT NULL,subtotal numeric(14,2) NOT NULL,discount numeric(14,2) NOT NULL DEFAULT 0,
+ total numeric(14,2) NOT NULL,amount_paid numeric(14,2) NOT NULL DEFAULT 0,created_by uuid,created_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE(shop_id,receipt_number)
+);
+CREATE TABLE public.sale_items(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),sale_id uuid NOT NULL REFERENCES public.sales(id),
+ product_id uuid,product_name_snapshot text NOT NULL,quantity numeric(14,3) NOT NULL,unit_price numeric(14,2) NOT NULL,
+ unit_cost_snapshot numeric(14,2) NOT NULL,line_total numeric(14,2) NOT NULL);
+CREATE TABLE public.payments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),shop_id uuid NOT NULL,sale_id uuid,customer_id uuid,
+ method text NOT NULL,amount numeric(14,2) NOT NULL,received_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE public.stock_movements(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),shop_id uuid NOT NULL,product_id uuid NOT NULL,
+ movement_type text NOT NULL,quantity_change numeric(14,3) NOT NULL,reference_id uuid,created_by uuid,created_at timestamptz DEFAULT now());
+CREATE TABLE public.checkout_requests(shop_id uuid NOT NULL,idempotency_key uuid NOT NULL,sale_id uuid,created_at timestamptz DEFAULT now(),
+ PRIMARY KEY(shop_id,idempotency_key));
+CREATE TABLE public.shop_subscriptions(shop_id uuid,plan_code text,status text,expires_at timestamptz);
+CREATE TABLE public.debts(shop_id uuid,customer_id uuid,balance numeric);
+CREATE OR REPLACE FUNCTION public.is_shop_member(p_shop_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$ SELECT EXISTS(SELECT 1 FROM public.shop_members WHERE shop_id=p_shop_id AND user_id=auth.uid()); $$;
+CREATE OR REPLACE FUNCTION public.has_shop_role(p_shop_id uuid,p_roles text[]) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$ SELECT EXISTS(SELECT 1 FROM public.shop_members WHERE shop_id=p_shop_id AND user_id=auth.uid() AND role=ANY(p_roles)); $$;
+CREATE OR REPLACE FUNCTION public.has_shop_permission(p_shop_id uuid,p_permission text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$ SELECT EXISTS(SELECT 1 FROM public.shop_member_permissions WHERE shop_id=p_shop_id AND user_id=auth.uid() AND permission=p_permission) AND public.has_shop_role(p_shop_id,ARRAY['manager']::text[]); $$;
+INSERT INTO auth.users(id) VALUES
+ ('10000000-0000-0000-0000-000000000001'),('10000000-0000-0000-0000-000000000002'),('10000000-0000-0000-0000-000000000003');
+INSERT INTO public.shops(id,owner_id,name,business_mode) VALUES
+ ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','General','general_business'),
+ ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','Pharmacy','pharmacy');
+INSERT INTO public.shop_members(shop_id,user_id,role) VALUES
+ ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','owner'),
+ ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','manager'),
+ ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','owner');
+INSERT INTO public.shop_member_permissions(shop_id,user_id,permission) VALUES
+ ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','stock.manage'),
+ ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','pos.use'),
+ ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','sales.view');
+INSERT INTO public.products(id,shop_id,name,active,stock_quantity,reorder_level,selling_price,cost_price) VALUES
+ ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','General product',true,20,2,1000,500),
+ ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','Medicine',true,0,1,1500,700);
+
+GRANT USAGE ON SCHEMA public,auth TO authenticated;
+GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_shop_member(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.has_shop_role(uuid,text[]) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.has_shop_permission(uuid,text) TO authenticated;
+GRANT SELECT ON public.shops,public.shop_members,public.products,auth.users TO authenticated;
+
+-- The fixture deliberately matches the deployed checkout's function contract.
+CREATE OR REPLACE FUNCTION public.checkout_sale(
+ p_shop_id uuid,p_idempotency_key uuid,p_items jsonb,p_payment_method text DEFAULT 'cash',
+ p_amount_paid numeric DEFAULT NULL,p_customer_id uuid DEFAULT NULL,p_expected_total numeric DEFAULT NULL
+)
+RETURNS TABLE(sale_id uuid,receipt_number text,sale_total numeric)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $function$
+declare
+ v_sale_id uuid; v_receipt text; v_total numeric(14,2):=0; v_paid numeric(14,2);
+ v_item record; v_product public.products%rowtype; v_line numeric(14,2); v_status text;
+begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
+ if not (public.has_shop_role(p_shop_id, array['owner','cashier']) or public.has_shop_permission(p_shop_id,'pos.use')) then
+   raise exception 'Not permitted to make sales for this shop';
+ end if;
+ if p_idempotency_key is null then raise exception 'Idempotency key required'; end if;
+ if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'At least one item is required'; end if;
+ if p_payment_method not in ('cash','mobile_money','bank','credit') then raise exception 'Unsupported payment method'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(p_shop_id::text||p_idempotency_key::text,0));
+ select cr.sale_id into v_sale_id from public.checkout_requests cr
+ where cr.shop_id=p_shop_id and cr.idempotency_key=p_idempotency_key;
+ if v_sale_id is not null then
+   return query select s.id,s.receipt_number,s.total from public.sales s where s.id=v_sale_id;
+   return;
+ end if;
+ if p_customer_id is not null and not exists(select 1 from public.customers c where c.id=p_customer_id and c.shop_id=p_shop_id) then
+   raise exception 'Customer does not belong to this shop';
+ end if;
+ for v_item in select x.product_id,x.quantity from jsonb_to_recordset(p_items) x(product_id uuid,quantity numeric) order by x.product_id loop
+   if v_item.product_id is null or v_item.quantity is null or v_item.quantity<=0 then raise exception 'Invalid product or quantity'; end if;
+   select * into v_product from public.products p where p.id=v_item.product_id and p.shop_id=p_shop_id and p.active for update;
+   if not found then raise exception 'Product not found or inactive'; end if;
+   if v_product.stock_quantity < v_item.quantity then
+     raise exception 'Insufficient stock for %',v_product.name;
+   end if;
+   v_line:=round(v_product.selling_price*v_item.quantity,2); v_total:=v_total+v_line;
+ end loop;
+ if p_expected_total is not null and round(p_expected_total,2)<>v_total then raise exception 'PRICE_CHANGED'; end if;
+ v_paid:=coalesce(p_amount_paid,case when p_payment_method='credit' then 0 else v_total end);
+ if v_paid<0 or v_paid>v_total then raise exception 'Invalid amount paid'; end if;
+ v_status:=case when v_paid>=v_total then 'completed' else 'partially_paid' end;
+ v_receipt:='GX-TEST-'||replace(gen_random_uuid()::text,'-','');
+ insert into public.sales(shop_id, receipt_number, customer_id, status, subtotal, discount, total, amount_paid, created_by)
+ values(p_shop_id, v_receipt, p_customer_id, v_status, v_total, 0, v_total, v_paid, auth.uid())
+ returning id into v_sale_id;
+ for v_item in select x.product_id,x.quantity from jsonb_to_recordset(p_items) x(product_id uuid,quantity numeric) order by x.product_id loop
+   select * into v_product from public.products p where p.id=v_item.product_id and p.shop_id=p_shop_id for update;
+   v_line:=round(v_product.selling_price*v_item.quantity,2);
+   insert into public.sale_items(sale_id,product_id,product_name_snapshot,quantity,unit_price,unit_cost_snapshot,line_total)
+   values(v_sale_id,v_product.id,v_product.name,v_item.quantity,v_product.selling_price,v_product.cost_price,v_line);
+   update public.products set stock_quantity=stock_quantity-v_item.quantity where id=v_product.id;
+   insert into public.stock_movements(shop_id, product_id, movement_type, quantity_change, reference_id, created_by)
+   values(p_shop_id, v_product.id, 'sale', -v_item.quantity, v_sale_id, auth.uid());
+ end loop;
+ if v_paid>0 then insert into public.payments(shop_id,sale_id,customer_id,method,amount) values(p_shop_id,v_sale_id,p_customer_id,p_payment_method,v_paid); end if;
+ insert into public.checkout_requests(shop_id, idempotency_key, sale_id) values(p_shop_id,p_idempotency_key,v_sale_id);
+ return query select v_sale_id,v_receipt,v_total;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_shop_sales(p_shop_id uuid,p_sale_id uuid DEFAULT NULL)
+RETURNS SETOF jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
+BEGIN
+ RETURN QUERY SELECT jsonb_build_object('id',s.id,'receipt_number',s.receipt_number)
+ FROM public.sales s WHERE s.shop_id=p_shop_id AND (p_sale_id IS NULL OR s.id=p_sale_id);
+END;
+$$;
+
+\ir ../supabase/migrations/20261130100000_branch_schema_foundation.sql
+\ir ../supabase/migrations/20261130120000_branch_inventory_foundation.sql
+\ir ../supabase/migrations/20261130140000_branch_stock_transfers.sql
+\ir ../supabase/migrations/20261130150000_branch_stock_receiving.sql
+
+-- Assign manager to the second branch, and seed branch stock there through the approved RPC.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+SET ROLE authenticated;
+DO $setup$
+DECLARE b2 uuid;
+BEGIN
+ INSERT INTO public.branches(shop_id,name,code,is_primary) VALUES
+ ('00000000-0000-0000-0000-000000000001','Branch Two','BR2',false) RETURNING id INTO b2;
+ INSERT INTO public.shop_member_branches(shop_id,branch_id,user_id,assigned_by)
+ VALUES('00000000-0000-0000-0000-000000000001',b2,'10000000-0000-0000-0000-000000000002',auth.uid());
+END $setup$;
+RESET ROLE;
+
+\ir ../supabase/migrations/20261130160000_branch_aware_checkout.sql
+
+-- Owner receives and checks out at the primary branch.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+SET ROLE authenticated;
+DO $owner_checkout$
+DECLARE b1 uuid;b2 uuid;rid uuid;sid uuid;again uuid;qty numeric;aggregate numeric;ledger integer;wrong_branch boolean;
+BEGIN
+ SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
+ SELECT id INTO b2 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND code='BR2';
+ rid:=public.receive_branch_stock('00000000-0000-0000-0000-000000000001',b1,
+ '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":5}]'::jsonb,'recv-main-0001','seed stock');
+ SELECT sale_id INTO sid FROM public.checkout_sale_in_branch(
+ '00000000-0000-0000-0000-000000000001',b1,'11111111-1111-4111-8111-111111111111',
+ '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":3}]'::jsonb,'cash',3000,NULL,3000);
+ SELECT sale_id INTO again FROM public.checkout_sale_in_branch(
+ '00000000-0000-0000-0000-000000000001',b1,'11111111-1111-4111-8111-111111111111',
+ '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":3}]'::jsonb,'cash',3000,NULL,3000);
+ IF sid<>again THEN RAISE EXCEPTION 'Checkout idempotent replay returned a different sale'; END IF;
+ SELECT quantity INTO qty FROM public.branch_stock WHERE branch_id=b1 AND product_id='20000000-0000-0000-0000-000000000001';
+ SELECT stock_quantity INTO aggregate FROM public.products WHERE id='20000000-0000-0000-0000-000000000001';
+ SELECT count(*) INTO ledger FROM public.branch_stock_movements WHERE sale_id=sid AND movement_type='sale_out';
+ IF qty<>22 OR aggregate<>22 OR ledger<>1 THEN RAISE EXCEPTION 'Branch checkout stock/ledger mismatch: %, %, %',qty,aggregate,ledger; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.sales WHERE id=sid AND branch_id=b1) THEN RAISE EXCEPTION 'Sale branch attribution missing'; END IF;
+ BEGIN
+  PERFORM public.checkout_sale_in_branch('00000000-0000-0000-0000-000000000001',b2,
+   '11111111-1111-4111-8111-111111111111','[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,'cash',1000,NULL,1000);
+  RAISE EXCEPTION 'Cross-branch idempotency key reuse unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Cross-branch idempotency key reuse unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+ BEGIN
+  PERFORM public.checkout_sale('00000000-0000-0000-0000-000000000001','11111111-1111-4111-8111-111111111112',
+   '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,'cash',1000,NULL,1000);
+  RAISE EXCEPTION 'Legacy shop-wide checkout unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Legacy shop-wide checkout unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+END $owner_checkout$;
+RESET ROLE;
+
+-- Manager can checkout only at assigned branch; other branch is denied.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
+SET ROLE authenticated;
+DO $manager_checkout$
+DECLARE b1 uuid;b2 uuid;sid uuid;qty numeric;
+BEGIN
+ SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
+ SELECT id INTO b2 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND code='BR2';
+ PERFORM public.receive_branch_stock('00000000-0000-0000-0000-000000000001',b2,
+ '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":6}]'::jsonb,'recv-branch2-01','branch stock');
+ SELECT sale_id INTO sid FROM public.checkout_sale_in_branch(
+ '00000000-0000-0000-0000-000000000001',b2,'22222222-2222-4222-8222-222222222222',
+ '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":2}]'::jsonb,'cash',2000,NULL,2000);
+ BEGIN
+  PERFORM public.checkout_sale_in_branch('00000000-0000-0000-0000-000000000001',b1,
+   '33333333-3333-4333-8333-333333333333','[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,'cash',1000,NULL,1000);
+  RAISE EXCEPTION 'Unassigned manager branch checkout unexpectedly succeeded';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+ IF NOT EXISTS(SELECT 1 FROM public.sales WHERE id=sid AND branch_id=b2) THEN RAISE EXCEPTION 'Manager sale not assigned to branch'; END IF;
+END $manager_checkout$;
+RESET ROLE;
+
+-- Pharmacy is denied the generic checkout function.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',false);
+SET ROLE authenticated;
+DO $pharmacy_checkout$
+DECLARE b uuid;
+BEGIN
+ SELECT id INTO b FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000002' AND is_primary;
+ BEGIN
+  PERFORM public.checkout_sale_in_branch('00000000-0000-0000-0000-000000000002',b,
+   '44444444-4444-4444-8444-444444444444','[{"product_id":"20000000-0000-0000-0000-000000000002","quantity":1}]'::jsonb,'cash',1500,NULL,1500);
+  RAISE EXCEPTION 'Pharmacy generic checkout unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Pharmacy generic checkout unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+END $pharmacy_checkout$;
+RESET ROLE;
+SELECT 'Branch-aware checkout, branch stock decrement, aggregate balance, idempotency, branch RLS and Pharmacy block passed.' AS result;
