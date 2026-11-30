@@ -255,7 +255,7 @@ alter table public.branch_stock_movements
  drop constraint if exists branch_stock_movements_movement_type_check;
 alter table public.branch_stock_movements
  add constraint branch_stock_movements_movement_type_check
- check(movement_type in ('transfer_out','transfer_in','receive_in','sale_out','pharmacy_receive_in','pharmacy_opening_in','pharmacy_dispense_out'));
+ check(movement_type in ('transfer_out','transfer_in','receive_in','sale_out','pharmacy_receive_in','pharmacy_opening_in','pharmacy_dispense_out','pharmacy_adjust_in','pharmacy_adjust_out'));
 alter table public.branch_stock_movements
  drop constraint if exists branch_stock_movements_reference_check;
 alter table public.branch_stock_movements
@@ -270,8 +270,8 @@ alter table public.branch_stock_movements
 alter table public.branch_stock_movements
  add constraint branch_stock_movements_sign_check check(
   (movement_type='transfer_out' and quantity_change<0)
-  or (movement_type in ('transfer_in','receive_in','pharmacy_receive_in','pharmacy_opening_in') and quantity_change>0)
-  or (movement_type in ('sale_out','pharmacy_dispense_out') and quantity_change<0)
+  or (movement_type in ('transfer_in','receive_in','pharmacy_receive_in','pharmacy_opening_in','pharmacy_adjust_in') and quantity_change>0)
+  or (movement_type in ('sale_out','pharmacy_dispense_out','pharmacy_adjust_out') and quantity_change<0)
  );
 create unique index if not exists branch_stock_movements_pharmacy_receipt_once
  on public.branch_stock_movements(pharmacy_receipt_id,product_id,movement_type)
