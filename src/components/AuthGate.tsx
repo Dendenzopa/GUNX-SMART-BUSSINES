@@ -185,8 +185,12 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }, [session?.user.id]);
 
   useEffect(() => {
+    // Clear every tenant-scoped privilege before resolving a new session or invite.
+    // A failed membership lookup must never leave the previous account's shop context mounted.
     setIsPlatformAdmin(false);
+    setShopId(null);
     setShopRole(null);
+    setNeedsShop(false);
     if (!session || !supabase) { setShopLoading(false); setMembershipCheckError(null); return; }
     if (inviteToken) { setShopLoading(false); setMembershipCheckError(null); return; }
     let active = true;
@@ -231,7 +235,14 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       setShopLoading(false);
     }).catch((error: unknown) => {
       if (!active) return;
-      setMessage(error instanceof Error ? error.message : "Imeshindikana kuthibitisha ruhusa za akaunti.");
+      const reason = error instanceof Error ? error.message : "Imeshindikana kuthibitisha ruhusa za akaunti.";
+      // Fail closed: never render a prior tenant's data after a rejected auth/RLS lookup.
+      setShopId(null);
+      setShopRole(null);
+      setNeedsShop(false);
+      setIsPlatformAdmin(false);
+      setMembershipCheckError("Imeshindikana kuthibitisha role na biashara ya akaunti hii: " + reason);
+      setMessage(reason);
       setShopLoading(false);
     });
     return () => { active = false; };
