@@ -212,6 +212,6 @@ begin
  if v_new_quantity is null then raise exception 'Product not found'; end if;
  return v_new_quantity;
 end;
-$$
-revoke all on function public.receive_stock(uuid,uuid,numeric,text) from public,anon;
+$$;
+(uuid,uuid,numeric,text) from public,anon;
 grant execute on function public.receive_stock(uuid,uuid,numeric,text) to authenticated;
