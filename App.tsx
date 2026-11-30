@@ -93,10 +93,11 @@ function Dashboard() {
   return rows.map((p:any)=>{const stock=stockByProduct.get(p.id) as any;return {id:p.id,name:p.name,sku:p.sku??"",unit:p.unit,costPrice:Number(p.cost_price??0),sellingPrice:Number(p.selling_price),stockQuantity:Number(stock?.quantity??0),reorderLevel:Number(stock?.reorder_level??p.reorder_level),active:p.active};});
  }
  useEffect(() => {
-  if(!supabase||!shopId||!userId){setLowStockAlerts([]);seenLowStockAlertsRef.current.clear();lowStockAlertBaselineRef.current=false;return;}
+  const client=supabase;
+  if(!client||!shopId||!userId){setLowStockAlerts([]);seenLowStockAlertsRef.current.clear();lowStockAlertBaselineRef.current=false;return;}
   let active=true;
   const refreshLowStockAlerts=async()=>{
-   const {data,error}=await supabase.rpc("get_my_branch_stock_alerts",{p_shop_id:shopId});
+   const {data,error}=await client.rpc("get_my_branch_stock_alerts",{p_shop_id:shopId});
    if(!active||error)return;
    const rows=data??[];
    const unread=rows.filter((row:any)=>!row.read_at);
