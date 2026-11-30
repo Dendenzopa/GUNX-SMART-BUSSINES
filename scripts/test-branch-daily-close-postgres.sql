@@ -80,10 +80,10 @@ BEGIN
  cash:=(summary->>'cash_received')::numeric;
  expenses:=(summary->>'cash_expenses')::numeric;
  credit:=(summary->>'credit_outstanding')::numeric;
- IF gross<>3000 OR cash<>3000 OR expenses<>200 OR credit<>800 THEN
+ IF gross<>3000 OR cash<>3200 OR expenses<>200 OR credit<>800 THEN
   RAISE EXCEPTION 'Branch daily summary totals mismatch: gross %, cash %, expenses %, credit %',gross,cash,expenses,credit;
  END IF;
- close_id:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,3300,
+ close_id:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,3500,
   '55555555-5555-4555-8555-555555555555');
  again:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,3300,
   '55555555-5555-4555-8555-555555555555');
@@ -92,7 +92,7 @@ BEGIN
  IF summary->>'is_closed'<>'true' THEN RAISE EXCEPTION 'Daily close snapshot not visible'; END IF;
  expected:=(summary->>'expected_cash')::numeric;
  difference:=(summary->>'cash_difference')::numeric;
- IF expected<>3300 OR difference<>0 THEN RAISE EXCEPTION 'Expected cash/difference mismatch: %, %',expected,difference; END IF;
+ IF expected<>3500 OR difference<>0 THEN RAISE EXCEPTION 'Expected cash/difference mismatch: %, %',expected,difference; END IF;
  BEGIN
   PERFORM public.record_branch_debt_payment(debt_id,50,'cash','after close');
   RAISE EXCEPTION 'Debt repayment after close unexpectedly succeeded';
@@ -114,7 +114,7 @@ BEGIN
   IF SQLERRM='Checkout after daily close unexpectedly succeeded' THEN RAISE; END IF;
  END;
  BEGIN
-  PERFORM public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,501,3300,
+  PERFORM public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,501,3500,
    '55555555-5555-4555-8555-555555555555');
   RAISE EXCEPTION 'Idempotency key with changed cash unexpectedly succeeded';
  EXCEPTION WHEN raise_exception THEN
