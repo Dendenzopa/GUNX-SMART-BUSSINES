@@ -18,6 +18,40 @@ alter table public.stock_movements add constraint stock_movements_branch_fk
 create index if not exists stock_movements_shop_branch_created_idx
   on public.stock_movements(shop_id,branch_id,created_at desc);
 
+-- Existing employees and newly accepted invitations start on the primary branch.
+-- Boss can subsequently assign additional branches through the owner workflow.
+insert into public.shop_member_branches(shop_id,branch_id,user_id,assigned_by)
+select sm.shop_id,b.id,sm.user_id,s.owner_id
+from public.shop_members sm
+join public.shops s on s.id=sm.shop_id
+join public.branches b on b.shop_id=sm.shop_id and b.is_primary
+where sm.role<>'owner'
+on conflict do nothing;
+
+create or replace function public.assign_new_member_to_primary_branch()
+returns trigger
+language plpgsql
+security definer
+set search_path=public,pg_temp
+as $
+declare v_owner_id uuid;
+begin
+ if new.role='owner' then return new; end if;
+ select owner_id into v_owner_id from public.shops where id=new.shop_id;
+ insert into public.shop_member_branches(shop_id,branch_id,user_id,assigned_by)
+ select new.shop_id,b.id,new.user_id,v_owner_id
+ from public.branches b
+ where b.shop_id=new.shop_id and b.is_primary
+ on conflict do nothing;
+ return new;
+end;
+$;
+revoke all on function public.assign_new_member_to_primary_branch() from public,anon,authenticated;
+drop trigger if exists shop_member_assign_primary_branch on public.shop_members;
+create trigger shop_member_assign_primary_branch
+after insert on public.shop_members
+for each row execute function public.assign_new_member_to_primary_branch();
+
 alter table public.branch_stock_movements add column if not exists sale_id uuid;
 alter table public.branch_stock_movements
   drop constraint if exists branch_stock_movements_movement_type_check;
