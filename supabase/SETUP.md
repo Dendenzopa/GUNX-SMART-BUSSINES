@@ -38,6 +38,13 @@
 7. Ensure the staff invitation Edge Function environment has the platform-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`.
 8. Install dependencies with `npm install`, then run `npx expo start`.
 
+## GUNX AI (Boss-only MVP)
+
+- Deploy the authenticated Edge Function with `supabase functions deploy gunx-ai` and keep JWT verification enabled.
+- Set `OPENAI_API_KEY` only in Supabase Edge Function secrets with `supabase secrets set OPENAI_API_KEY=...`; never put provider keys in the mobile app, web bundle, or repository.
+- The function verifies the signed-in Boss owns the requested shop, uses the caller JWT and RLS for tenant-scoped reads, and is read-only. It does not read customer names, phone numbers, or notes.
+- If the provider returns an exhausted-quota response, GUNX AI displays a clear setup message; it does not mutate sales, stock, payments, refunds, or permissions.
+
 ## Security
 
 - Apply migrations `0015_restrict_direct_ledger_writes.sql`, `0016_require_audited_opening_stock.sql`, and `0017_product_catalogue_management_only.sql` after `0014`. Authenticated clients can no longer insert sales, sale items, payments, stock movements, debts, debt repayments or refunds directly; use the atomic RPC workflows. Direct stock-quantity edits and non-zero opening stock on direct product inserts are blocked; opening stock must be recorded through `receive_stock`. Product creation/deletion and cost/selling-price edits are restricted to owners/managers; stockkeepers receive stock for existing products through audited workflows.
