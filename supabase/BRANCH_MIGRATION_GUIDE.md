@@ -29,7 +29,7 @@ Apply `0032_branch_low_stock_alerts.sql` only after migrations `0024` through `0
 - Resolves the active alert when stock is replenished above the threshold or the threshold is disabled (set to zero). A later downward crossing creates a new event.
 - Always addresses the Boss; managers and stockkeepers receive alerts only when explicitly assigned to the affected branch.
 - Exposes recipient-scoped read and mark-as-read RPCs. It does not grant direct client writes to alert or recipient tables.
-- This migration creates durable in-app alert events. Native push delivery and the 3–5 second POS alarm sound require the corresponding client notification listener and device permission handling; they are not claimed complete by this SQL migration.
+- This migration creates durable in-app alert events. The current app client polls the recipient-scoped RPC, displays an alert banner, and triggers approximately 3.5 seconds of device vibration for newly received alerts. Audible alarm playback and native push delivery still require dedicated audio/notification integration and device permission testing; they are not claimed complete.
 
 ## Applying with Supabase CLI
 
