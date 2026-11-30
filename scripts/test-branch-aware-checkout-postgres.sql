@@ -161,7 +161,7 @@ WHERE shop_id='00000000-0000-0000-0000-000000000001'
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
 DO $owner_checkout$
-DECLARE b1 uuid;b2 uuid;rid uuid;sid uuid;again uuid;qty numeric;aggregate numeric;ledger integer;wrong_branch boolean;visible integer;
+DECLARE b1 uuid;b2 uuid;rid uuid;sid uuid;again uuid;qty numeric;aggregate numeric;ledger integer;wrong_branch boolean;visible integer;v_constraint text;
 BEGIN
  SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
  SELECT id INTO b2 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND code='BR2';
@@ -191,11 +191,8 @@ BEGIN
   );
   RAISE EXCEPTION 'Positive sale_out quantity unexpectedly passed the sign constraint';
  EXCEPTION WHEN check_violation THEN
-  DECLARE v_constraint text;
-  BEGIN
-   GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
-   IF v_constraint <> 'branch_stock_movements_sign_check' THEN RAISE; END IF;
-  END;
+  GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+  IF v_constraint <> 'branch_stock_movements_sign_check' THEN RAISE; END IF;
  END;
  IF qty<>22 OR aggregate<>22 OR ledger<>1 THEN RAISE EXCEPTION 'Branch checkout stock/ledger mismatch: %, %, %',qty,aggregate,ledger; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.sales WHERE id=sid AND branch_id=b1) THEN RAISE EXCEPTION 'Sale branch attribution missing'; END IF;
