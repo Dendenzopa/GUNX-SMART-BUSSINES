@@ -63,7 +63,7 @@ export async function readCachedProducts(shopId: string, userId: string | null, 
 
 export async function writeCachedProducts(shopId: string, userId: string | null, role: string, products: Product[], permissionScope = "", branchId = ""): Promise<void> {
   if (!shopId) return;
-  await AsyncStorage.setItem(productsKeyFor(shopId,userId,role,permissionScope), JSON.stringify(products));
+  await AsyncStorage.setItem(productsKeyFor(shopId,userId,role,permissionScope,branchId), JSON.stringify(products));
 }
 
 export interface CachedBusinessSnapshot {
