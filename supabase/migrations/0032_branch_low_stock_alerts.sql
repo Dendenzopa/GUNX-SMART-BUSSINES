@@ -49,7 +49,10 @@ alter table public.branch_stock_alert_recipients enable row level security;
 drop policy if exists branch_stock_alerts_branch_read on public.branch_stock_alerts;
 create policy branch_stock_alerts_branch_read on public.branch_stock_alerts
 for select to authenticated
-using (public.has_branch_access(shop_id, branch_id));
+using (
+  public.has_branch_access(shop_id, branch_id)
+  and public.has_shop_role(shop_id, array['owner','manager','stockkeeper'])
+);
 
 drop policy if exists branch_stock_alert_recipients_self_read on public.branch_stock_alert_recipients;
 create policy branch_stock_alert_recipients_self_read on public.branch_stock_alert_recipients
