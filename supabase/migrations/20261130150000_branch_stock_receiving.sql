@@ -188,7 +188,7 @@ returns numeric
 language plpgsql
 security definer
 set search_path=public,pg_temp
-as $
+as $$
 declare
  v_branch_id uuid;
  v_receipt_id uuid;
@@ -212,6 +212,6 @@ begin
  if v_new_quantity is null then raise exception 'Product not found'; end if;
  return v_new_quantity;
 end;
-$;
+$$
 revoke all on function public.receive_stock(uuid,uuid,numeric,text) from public,anon;
 grant execute on function public.receive_stock(uuid,uuid,numeric,text) to authenticated;
