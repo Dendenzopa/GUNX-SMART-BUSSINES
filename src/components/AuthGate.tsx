@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, AppState, Linking, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, TextInput, View, Image } from "react-native";
+import { ActivityIndicator, AppState, Linking, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, NativeTextInput, View, Image } from "react-native";
+import LocalizedTextInput from "./LocalizedTextInput";
+const TextInput = LocalizedTextInput;
 import LocalizedText from "./LocalizedText";
 const Text = LocalizedText;
 import * as ImagePicker from "expo-image-picker";
