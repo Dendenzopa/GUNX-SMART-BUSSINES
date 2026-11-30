@@ -536,7 +536,6 @@ function Dashboard() {
  }
  async function queueOfflineCheckout(key:string) {
    if(businessMode==="pharmacy"){setNotice("Pharmacy dispensing haiwezi kufanyika offline. Unganisha mtandao ili FEFO ihakikiwe server.");return;}
-  if(businessMode==="pharmacy"){setNotice("Pharmacy Mode: mauzo ya dawa hayawezi kuwekwa offline. Subiri huduma salama ya batch na FEFO iwe tayari.");return;}
   if(!shopId||!activeBranchId){setNotice("Chagua tawi lililoruhusiwa kabla ya kuweka mauzo offline.");return;}
   if(!hasShopProductCache){setNotice("Hatujahifadhi orodha ya bidhaa ya duka hili kwenye simu. Unganisha intaneti kwanza ili kupakua bidhaa kabla ya kutumia POS offline.");return;}
   const lines=cart.map(line=>{const p=products.find(item=>item.id===line.productId);if(!p)throw new Error("Bidhaa haipo kwenye orodha ya ndani.");if(line.quantity>p.stockQuantity)throw new Error("Stock ya "+p.name+" haitoshi kulingana na cache ya mwisho.");return {productId:p.id,productName:p.name,quantity:line.quantity,unitPrice:p.sellingPrice,unitCost:p.costPrice,lineTotal:p.sellingPrice*line.quantity};});
@@ -552,10 +551,7 @@ function Dashboard() {
   resetToHome();
  }
  async function checkout() {
-  if(businessMode==="pharmacy"){
-   setNotice("Pharmacy Mode bado haijaruhusiwa kukamilisha mauzo: mfumo unasubiri Pharmacy FEFO RPC inayothibitisha batch, expiry na stock ya tawi moja kwa moja. Hakuna dawa iliyouzwa wala kuhifadhiwa offline.");
-   return;
-  }
+
   if(!cart.length){setNotice("Add a product before checkout.");return;}
   if (supabaseConfigured) {
    if(isConnected===false){try{await queueOfflineCheckout(pendingCheckoutKey??makeIdempotencyKey());}catch(e){setNotice("Haikuweza kuhifadhi mauzo offline: "+(e instanceof Error?e.message:"hitilafu"));}return;}
