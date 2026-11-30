@@ -160,7 +160,7 @@ function Dashboard() {
  const [refundQuantities,setRefundQuantities]=useState<Record<string,string>>({});
  const [cart,setCart]=useState<CartLine[]>([]);
  const [notice,setNotice]=useState(supabaseConfigured ? "" : "Huduma za biashara hazijaunganishwa. Wasiliana na msimamizi.");
- useEffect(()=>{setNotice(current=>current==="Data ya mwisho iliyohifadhiwa kwenye simu inaonyeshwa. Inatafuta taarifa mpya mtandaoni."?(language==="sw"?"Data ya mwisho iliyohifadhiwa kwenye kifaa chako inaonyeshwa. Tunatafuta taarifa mpya kutoka kwenye seva. Tafadhali subiri...":"Showing the last data saved on your device. Looking for updated information from the server. Please wait..."):current);},[language]);
+ useEffect(()=>{setNotice(current=>{if(current==="Data ya mwisho iliyohifadhiwa kwenye simu inaonyeshwa. Inatafuta taarifa mpya mtandaoni."||current==="Data ya mwisho iliyohifadhiwa kwenye kifaa chako inaonyeshwa. Tunatafuta taarifa mpya kutoka kwenye seva. Tafadhali subiri..."||current==="Showing the last data saved on your device. Looking for updated information from the server. Please wait...")return language==="sw"?"Data ya mwisho iliyohifadhiwa kwenye kifaa chako inaonyeshwa. Tunatafuta taarifa mpya kutoka kwenye seva. Tafadhali subiri...":"Showing the last data saved on your device. Looking for updated information from the server. Please wait...";return current;});},[language]);
  const [cloudLoading,setCloudLoading]=useState(false);
  const [pendingCheckoutKey,setPendingCheckoutKey]=useState<string | null>(null);
  const [isConnected,setIsConnected]=useState<boolean | null>(null);
