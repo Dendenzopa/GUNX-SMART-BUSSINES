@@ -435,7 +435,7 @@ begin
  if position('units_per_pack' in v_def)=0 then raise exception 'Could not add Pharmacy pack conversion'; end if;
 
  v_def:=regexp_replace(v_def,
-  $pattern$values\(v_sale_id, v_product\.id, v_product\.name, v_item\.quantity, v_product\.selling_price, v_product\.cost_price, v_line\);$pattern$,
+  $pattern$values\s*\(\s*v_sale_id\s*,\s*v_product\.id\s*,\s*v_product\.name\s*,\s*v_item\.quantity\s*,\s*v_product\.selling_price\s*,\s*v_product\.cost_price\s*,\s*v_line\s*\);$pattern$,
   $replacement$values(v_sale_id, v_product.id, v_product.name, v_item.quantity, v_product.selling_price, v_product.cost_price, v_line)
    returning id into v_sale_item_id;
    v_remaining:=v_item.quantity;
