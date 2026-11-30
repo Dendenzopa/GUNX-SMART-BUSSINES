@@ -665,7 +665,7 @@ function Dashboard() {
     </View>
     <View style={{backgroundColor:"#112233",borderColor:"#29475D",borderWidth:1,borderRadius:17,padding:15,marginBottom:13}}>
      <Text style={{color:"#F1F5F9",fontSize:15,fontWeight:"900",marginBottom:12}}>Mwenendo wa mauzo · Siku 7</Text>
-     {posWeek.map((day,index)=><View key={day.label+index} style={{flexDirection:"row",alignItems:"center",gap:9,marginBottom:9}}><Text style={{color:"#AFC0CE",width:34,fontSize:10,fontWeight:"800"}}>{day.label}</Text><View style={{flex:1,height:9,backgroundColor:"#20384B",borderRadius:8,overflow:"hidden"}}><View style={{width:(day.amount/posWeekMax*100)+"%",height:9,backgroundColor:"#1E9E6A",borderRadius:8}}/></View><Text style={{color:"#F2C879",fontSize:10,width:76,textAlign:"right"}}>{formatTZS(day.amount)}</Text></View>)}
+     {posWeek.map((day,index)=><View key={day.label+index} style={{flexDirection:"row",alignItems:"center",gap:9,marginBottom:9}}><Text style={{color:"#AFC0CE",width:34,fontSize:10,fontWeight:"800"}}>{day.label}</Text><View style={{flex:1,height:9,backgroundColor:"#20384B",borderRadius:8,overflow:"hidden"}}><View style={{width:((day.amount/posWeekMax*100)+"%") as any,height:9,backgroundColor:"#1E9E6A",borderRadius:8}}/></View><Text style={{color:"#F2C879",fontSize:10,width:76,textAlign:"right"}}>{formatTZS(day.amount)}</Text></View>)}
     </View>
     <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:13}}>
      <Pressable onPress={()=>setNotice("Chagua bidhaa hapa chini ili kuanza kuuza.")} style={{backgroundColor:"#1E9E6A",paddingVertical:13,paddingHorizontal:16,borderRadius:12}}><Text style={{color:"#FFFFFF",fontWeight:"900",fontSize:12}}>＋ UZA</Text></Pressable>
