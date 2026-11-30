@@ -587,13 +587,13 @@ begin
       raise exception 'Invalid medicine unit or missing pharmacy product details';
     end if;
     select jsonb_agg(jsonb_build_object(
-      'product_id',x.product_id,
-      'quantity',case when lower(coalesce(x.unit,d.base_unit))=lower(coalesce(d.pack_unit,'')) or lower(coalesce(x.unit,''))='pack'
-        then x.quantity*d.units_per_pack else x.quantity end
-    ) order by x.ordinality)
+      'product_id',(item.value->>'product_id')::uuid,
+      'quantity',case when lower(coalesce(item.value->>'unit',d.base_unit))=lower(coalesce(d.pack_unit,'')) or lower(coalesce(item.value->>'unit',''))='pack'
+        then (item.value->>'quantity')::numeric*d.units_per_pack else (item.value->>'quantity')::numeric end
+    ) order by item.ordinality)
     into p_items
-    from jsonb_to_recordset(p_items) with ordinality as x(product_id uuid,quantity numeric,unit text,ordinality bigint)
-    join public.pharmacy_product_details d on d.shop_id=p_shop_id and d.product_id=x.product_id;
+    from jsonb_array_elements(p_items) with ordinality as item(value,ordinality)
+    join public.pharmacy_product_details d on d.shop_id=p_shop_id and d.product_id=(item.value->>'product_id')::uuid;
     select cr.sale_id,cr.branch_id into v_sale_id,v_existing_branch$conversion$);
  if position('units_per_pack' in v_def)=0 then raise exception 'Could not add Pharmacy pack conversion'; end if;
 
