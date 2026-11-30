@@ -99,7 +99,7 @@ function Dashboard() {
    const {data,error}=await supabase.rpc("get_my_branch_stock_alerts",{p_shop_id:shopId});
    if(!active||error)return;
    const rows=data??[];
-   const unread=rows.filter((row:any)=>row.status==="active"&&!row.read_at);
+   const unread=rows.filter((row:any)=>!row.read_at);
    setLowStockAlerts(unread);
    const fresh=unread.filter((row:any)=>!seenLowStockAlertsRef.current.has(row.alert_id));
    if(!lowStockAlertBaselineRef.current){rows.forEach((row:any)=>seenLowStockAlertsRef.current.add(row.alert_id));lowStockAlertBaselineRef.current=true;return;}
@@ -107,7 +107,7 @@ function Dashboard() {
     fresh.forEach((row:any)=>seenLowStockAlertsRef.current.add(row.alert_id));
     const first=fresh[0];
     Vibration.vibrate([0,900,300,900,300,900]);
-    Alert.alert("TAHADHARI: STOCK INAKARIBIA KUISHA",fresh.length===1?first.product_name+" · "+first.branch_name+" · Imebaki "+first.quantity_at_alert:"Kuna bidhaa "+fresh.length+" zinazokaribia kuisha kwenye matawi yako.");
+    Alert.alert("TAHADHARI: STOCK INAKARIBIA KUISHA",fresh.length===1?first.product_name+" · "+first.branch_name+" · "+(first.status==="resolved"?"stock imeongezwa; tahadhari imefungwa":"imebaki "+first.quantity_at_alert):"Kuna taarifa mpya za stock "+fresh.length+" kwenye matawi yako.");
     setNotice("Tahadhari mpya ya stock: "+first.product_name+" — "+first.branch_name+". Boss na wafanyakazi walioidhinishwa wamearifiwa.");
    }
   };
@@ -523,7 +523,7 @@ function Dashboard() {
   <View style={s.header}><Image source={require("./assets/GUNX20Smart20Business20Logo-1.jpg")} style={s.logoImage} resizeMode="contain"/><View style={s.headerText}><Text style={s.eyebrow}>GUNX BUSINESS SUITE</Text><Text style={s.brand}>GUNX <Text style={s.gold}>SMART</Text> BUSINESS</Text><Text style={s.muted}>Sales · Stock · Finance</Text></View></View>
   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.navScroll}><View style={s.nav}>{visibleScreens.map(x=><Pressable key={x} onPress={()=>setScreen(x)} style={[s.navItem,screen===x&&s.navOn]}><Text style={[s.navText,screen===x&&s.navTextOn]}>{x==="Owner"?"PLATFORM OWNER":x}</Text></Pressable>)}</View></ScrollView>
   {branches.length>0&&<ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.navScroll}><View style={s.nav}>{branches.map(branch=><Pressable key={branch.id} onPress={()=>{setBranchId(branch.id);setCart([]);setTransferTargetBranchId("");setTransferProductId("");setTransferIdempotencyKey(null);setNotice("Tawi limebadilishwa: "+branch.name+". Cart ya awali imeondolewa ili kuzuia mauzo kwenye tawi lisilo sahihi.");}} style={[s.navItem,branchId===branch.id&&s.navOn]}><Text style={[s.navText,branchId===branch.id&&s.navTextOn]}>{branch.name}</Text></Pressable>)}</View></ScrollView>}
-  {lowStockAlerts.length>0&&<View style={s.alertBanner}><Text style={s.alertTitle}>⚠ STOCK INAKARIBIA KUISHA · {lowStockAlerts.length}</Text>{lowStockAlerts.slice(0,3).map((alert:any)=><View key={alert.alert_id} style={s.alertRow}><View style={s.flex}><Text style={s.alertProduct}>{alert.product_name}</Text><Text style={s.alertDetail}>{alert.branch_name} · Imebaki {alert.quantity_at_alert} (Kiwango {alert.reorder_level})</Text></View><Pressable onPress={()=>void markLowStockAlertRead(alert.alert_id)} style={s.alertButton}><Text style={s.alertButtonText}>Soma</Text></Pressable></View>)}</View>}
+  {lowStockAlerts.length>0&&<View style={s.alertBanner}><Text style={s.alertTitle}>⚠ TAHADHARI ZA STOCK · {lowStockAlerts.length}</Text>{lowStockAlerts.slice(0,3).map((alert:any)=><View key={alert.alert_id} style={s.alertRow}><View style={s.flex}><Text style={s.alertProduct}>{alert.product_name}</Text><Text style={s.alertDetail}>{alert.branch_name} · {alert.status==="resolved"?"Stock imeongezwa; tahadhari imefungwa":"Imebaki "+alert.quantity_at_alert+" (Kiwango "+alert.reorder_level+")"}</Text></View><Pressable onPress={()=>void markLowStockAlertRead(alert.alert_id)} style={s.alertButton}><Text style={s.alertButtonText}>Soma</Text></Pressable></View>)}</View>}
   <ScrollView contentContainerStyle={s.content}>
     {screen==="Home"&&<>
      <View style={s.hero}><Text style={s.eyebrow}>{effectiveRole==="owner"?"BUSINESS OWNER DASHBOARD":effectiveRole==="manager"?"BUSINESS MANAGER DASHBOARD":effectiveRole==="cashier"?"CASHIER DASHBOARD":"STOCKKEEPER DASHBOARD"}</Text><Text style={s.heroTitle}>Welcome back</Text><Text style={s.muted}>{effectiveRole==="owner"?"Muhtasari wa biashara yako.":effectiveRole==="manager"?"Muhtasari wa shughuli za biashara.":effectiveRole==="cashier"?"Mauzo yako na kazi za kaunta.":"Bidhaa na hali ya stock."}</Text></View>
