@@ -511,16 +511,18 @@ const translations: Record<string, string> = {
   "07XXXXXXXX": "07XXXXXXXX"
 };
 
-export function translateText(value: string, language: "sw" | "en"): string {\n  if (language !== "en") return value;\n  const exact = translations[value.trim()];\n  if (exact) return value.replace(value.trim(), exact);\n  return Object.keys(translations).sort((left, right) => right.length - left.length).reduce((result, key) => result.split(key).join(translations[key]), value);\n}\n\nfunction translateNode(node: React.ReactNode, language: "sw" | "en"): React.ReactNode {
-  if (language !== "en") return node;
-  if (typeof node === "string") {
-    const trimmed = node.trim();
-    const translated = translations[trimmed];
-    if (!translated) return node;
-    const leading = node.match(/^\\s*/)?.[0] ?? "";
-    const trailing = node.match(/\\s*$/)?.[0] ?? "";
-    return leading + translated + trailing;
-  }
+export function translateText(value: string, language: "sw" | "en"): string {\n  if (language !== "en") return value;\n  const exact = translations[value.trim()];\n  if (exact) return value.replace(value.trim(), exact);\n  return Object.keys(translations).sort((left, right) => right.length - left.length).reduce((result, key) => result.split(key).join(translations[key]), value);\n}\n\nexport function translateText(value: string, language: "sw" | "en"): string {
+  if (language !== "en") return value;
+  const trimmed = value.trim();
+  const exact = translations[trimmed];
+  if (exact) return value.replace(trimmed, exact);
+  return Object.keys(translations)
+    .sort((left, right) => right.length - left.length)
+    .reduce((result, key) => result.split(key).join(translations[key]), value);
+}
+
+function translateNode(node: React.ReactNode, language: "sw" | "en"): React.ReactNode {
+  if (typeof node === "string") return translateText(node, language);
   if (Array.isArray(node)) return node.map(child => translateNode(child, language));
   return node;
 }
