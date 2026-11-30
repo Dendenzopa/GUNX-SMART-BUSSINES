@@ -36,6 +36,7 @@ alter table public.branch_stock_movements
   drop constraint if exists branch_stock_movements_sign_check;
 alter table public.branch_stock_movements
   add constraint branch_stock_movements_sign_check
+  -- Preserve negative sale_out entries for the branch-aware POS ledger.
   check (
     (movement_type='transfer_out' and quantity_change < 0)
     or (movement_type in ('transfer_in','receive_in') and quantity_change > 0)
@@ -181,16 +182,37 @@ $$;
 revoke all on function public.receive_branch_stock(uuid,uuid,jsonb,text,text) from public,anon;
 grant execute on function public.receive_branch_stock(uuid,uuid,jsonb,text,text) to authenticated;
 
--- Close the legacy shop-wide receiving endpoint; callers must provide a branch.
+-- Backward-compatible receiving adapter for older app clients.
+-- Until the app exposes branch selection, legacy receiving is routed to the tenant's
+-- primary branch. New clients should call receive_branch_stock with an explicit branch.
 create or replace function public.receive_stock(p_shop_id uuid,p_product_id uuid,p_quantity numeric,p_note text default null)
 returns numeric
 language plpgsql
 security definer
 set search_path=public,pg_temp
 as $$
+declare
+ v_branch_id uuid;
+ v_receipt_id uuid;
+ v_new_quantity numeric(14,3);
 begin
  if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
- raise exception 'BRANCH_REQUIRED: use receive_branch_stock with an explicit branch id';
+ if p_quantity is null or p_quantity<=0 or p_quantity>100000000 then
+   raise exception 'A positive receiving quantity is required';
+ end if;
+ select b.id into v_branch_id
+ from public.branches b
+ where b.shop_id=p_shop_id and b.is_primary and b.active;
+ if v_branch_id is null then raise exception 'PRIMARY_BRANCH_REQUIRED: create an active primary branch first'; end if;
+ v_receipt_id:=public.receive_branch_stock(
+   p_shop_id,v_branch_id,
+   jsonb_build_array(jsonb_build_object('product_id',p_product_id,'quantity',p_quantity)),
+   'legacy-receive-'||gen_random_uuid()::text,p_note
+ );
+ select p.stock_quantity into v_new_quantity
+ from public.products p where p.shop_id=p_shop_id and p.id=p_product_id;
+ if v_new_quantity is null then raise exception 'Product not found'; end if;
+ return v_new_quantity;
 end;
 $$;
 revoke all on function public.receive_stock(uuid,uuid,numeric,text) from public,anon;
