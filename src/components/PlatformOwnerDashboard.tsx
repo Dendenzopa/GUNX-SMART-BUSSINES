@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { GUNX_OFFICIAL_LOGO } from "../branding";
 import { BackHandler } from "react-native";
-import { ActivityIndicator, Image, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, NativeTextInput, View } from "react-native";
+import LocalizedTextInput from "./LocalizedTextInput";
+const TextInput = LocalizedTextInput;
 import LocalizedText from "./LocalizedText";
 const Text = LocalizedText;
 import * as ImagePicker from "expo-image-picker";
