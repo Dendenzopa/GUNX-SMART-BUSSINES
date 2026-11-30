@@ -16,7 +16,7 @@ BEGIN
   ARRAY['pharmacy.catalogue.manage','pharmacy.batch.receive','pharmacy.stock.adjust','pharmacy.dispense','pharmacy.expiry.view']::text[]);
  perms:=public.get_pharmacy_member_permissions(
   '00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002');
- IF cardinality(perms)<>4 THEN RAISE EXCEPTION 'Owner Pharmacy permission assignment did not persist'; END IF;
+ IF cardinality(perms)<>5 THEN RAISE EXCEPTION 'Owner Pharmacy permission assignment did not persist'; END IF;
 END $grant_pharmacy$;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',false);
