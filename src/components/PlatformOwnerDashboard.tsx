@@ -3,7 +3,7 @@ import { GUNX_OFFICIAL_LOGO } from "../branding";
 import { BackHandler } from "react-native";
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useInterfaceLanguage } from "../services/interfaceLanguage";
 import { supabase } from "../lib/supabase";
 import { useShopContext } from "./AuthGate";
 
@@ -259,9 +259,8 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
   const [health,setHealth]=useState<PlatformHealthRow[]>([]);
   const [userSearch,setUserSearch]=useState("");
   const [settingDrafts,setSettingDrafts]=useState<Record<string,string>>({});
-  const [selectedLanguage,setSelectedLanguage]=useState<"sw"|"en">("sw");
-  useEffect(()=>{ void AsyncStorage.getItem("@gunx/interface-language").then(value=>{if(value==="sw"||value==="en")setSelectedLanguage(value);}).catch(()=>{}); },[]);
-  const chooseLanguage=async (language:"sw"|"en")=>{setSelectedLanguage(language);try{await AsyncStorage.setItem("@gunx/interface-language",language);}catch{setError("Chaguo la lugha halikuweza kuhifadhiwa kwenye kifaa.");}};
+  const { language: selectedLanguage, setLanguage } = useInterfaceLanguage();
+  const chooseLanguage=async (language:"sw"|"en")=>{try{await setLanguage(language);}catch{setError("Chaguo la lugha halikuweza kuhifadhiwa kwenye kifaa.");}};
   const loadPage = async () => {
     if (!supabase) { setError("Supabase haijaunganishwa."); return; }
     setBusy(true); setError("");
