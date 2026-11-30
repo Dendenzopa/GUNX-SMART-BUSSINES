@@ -165,7 +165,10 @@ as $$
       and (p.received_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0),
   coalesce((select sum(greatest(s.total-s.amount_paid,0)) from public.sales s
     where s.shop_id=p_shop_id and s.branch_id=p_branch_id and s.status not in ('voided','refunded')
-      and (s.created_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0),
+      and (s.created_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0)
+  + coalesce((select sum(d.balance) from public.debts d
+    where d.shop_id=p_shop_id and d.branch_id=p_branch_id
+      and (d.created_at at time zone 'Africa/Dar_es_Salaam')::date=p_business_date),0),
   coalesce((select sum(r.refund_total) from public.sale_refunds r
     join public.sales s on s.id=r.sale_id and s.shop_id=r.shop_id
     where r.shop_id=p_shop_id and s.branch_id=p_branch_id and r.refund_method='cash'
