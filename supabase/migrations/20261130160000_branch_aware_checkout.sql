@@ -103,7 +103,7 @@ begin
   if position('Insufficient branch stock for' in v_def)=0 then raise exception 'Could not replace shop-wide stock guard'; end if;
 
   v_def:=regexp_replace(v_def,
-    $pattern$insert into public\\.sales\\(shop_id, receipt_number, customer_id, status, subtotal, discount, total, amount_paid, created_by\\)\\s+values\\(p_shop_id, v_receipt, p_customer_id, v_status, v_total, 0, v_total, v_paid, auth\\.uid\\(\\)\\);$pattern$,
+    $pattern$insert into public\.sales\(shop_id, receipt_number, customer_id, status, subtotal, discount, total, amount_paid, created_by\)\s+values\(p_shop_id, v_receipt, p_customer_id, v_status, v_total, 0, v_total, v_paid, auth\.uid\(\)\);$pattern$,
     $replacement$insert into public.sales(shop_id, branch_id, receipt_number, customer_id, status, subtotal, discount, total, amount_paid, created_by)
   values(p_shop_id, p_branch_id, v_receipt, p_customer_id, v_status, v_total, 0, v_total, v_paid, auth.uid());$replacement$,
     's');
@@ -119,7 +119,7 @@ begin
      where shop_id=p_shop_id and id=v_product.id;');
 
   v_def:=regexp_replace(v_def,
-    $pattern$insert into public\\.stock_movements\\(shop_id, product_id, movement_type, quantity_change, reference_id, created_by\\)\\s+values\\(p_shop_id, v_product\\.id, ''sale'', -v_item\\.quantity, v_sale_id, auth\\.uid\\(\\)\\);$pattern$,
+    $pattern$insert into public\.stock_movements\(shop_id, product_id, movement_type, quantity_change, reference_id, created_by\)\s+values\(p_shop_id, v_product\.id, ''sale'', -v_item\.quantity, v_sale_id, auth\.uid\(\)\);$pattern$,
     $replacement$insert into public.stock_movements(shop_id, branch_id, product_id, movement_type, quantity_change, reference_id, created_by)
   values(p_shop_id, p_branch_id, v_product.id, 'sale', -v_item.quantity, v_sale_id, auth.uid());
   insert into public.branch_stock_movements(shop_id,branch_id,product_id,sale_id,movement_type,quantity_change,created_by)
@@ -130,7 +130,7 @@ begin
   end if;
 
   v_def:=regexp_replace(v_def,
-    $pattern$insert into public\\.checkout_requests\\(shop_id, idempotency_key, sale_id\\)\\s+values\\(p_shop_id, p_idempotency_key, v_sale_id\\);$pattern$,
+    $pattern$insert into public\.checkout_requests\(shop_id, idempotency_key, sale_id\)\s+values\(p_shop_id, p_idempotency_key, v_sale_id\);$pattern$,
     $replacement$insert into public.checkout_requests(shop_id, idempotency_key, sale_id, branch_id)
   values(p_shop_id, p_idempotency_key, v_sale_id, p_branch_id);$replacement$,
     's');
