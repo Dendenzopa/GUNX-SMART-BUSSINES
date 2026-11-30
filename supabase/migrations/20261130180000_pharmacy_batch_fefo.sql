@@ -213,6 +213,7 @@ begin
   units_per_pack=excluded.units_per_pack,requires_prescription=excluded.requires_prescription,
   notes=excluded.notes,updated_at=now()
  returning id into v_id;
+ update public.products set unit=trim(p_base_unit) where shop_id=p_shop_id and id=p_product_id;
  return v_id;
 end;
 $pharmacy_catalogue$;
@@ -408,6 +409,30 @@ begin
       raise exception 'INSUFFICIENT_NON_EXPIRED_BATCH_STOCK: %',v_product.name;
     end if;$replacement$,'s');
  if position('INSUFFICIENT_NON_EXPIRED_BATCH_STOCK' in v_def)=0 then raise exception 'Could not replace Pharmacy stock validation'; end if;
+
+ -- Convert pack quantities into the product's base dispensing unit before
+ -- idempotency hashing, stock validation, pricing and sale item creation.
+ v_def:=replace(v_def,
+  'select cr.sale_id,cr.branch_id into v_sale_id,v_existing_branch',
+  $conversion$if exists(
+      select 1
+      from jsonb_to_recordset(p_items) as x(product_id uuid,quantity numeric,unit text)
+      left join public.pharmacy_product_details d on d.shop_id=p_shop_id and d.product_id=x.product_id
+      where d.product_id is null
+       or lower(coalesce(x.unit,d.base_unit)) not in (lower(d.base_unit),lower(coalesce(d.pack_unit,'')),'pack')
+    ) then
+      raise exception 'Invalid medicine unit or missing pharmacy product details';
+    end if;
+    select jsonb_agg(jsonb_build_object(
+      'product_id',x.product_id,
+      'quantity',case when lower(coalesce(x.unit,d.base_unit))=lower(coalesce(d.pack_unit,'')) or lower(coalesce(x.unit,''))='pack'
+        then x.quantity*d.units_per_pack else x.quantity end
+    ) order by x.ordinality)
+    into p_items
+    from jsonb_to_recordset(p_items) with ordinality as x(product_id uuid,quantity numeric,unit text,ordinality bigint)
+    join public.pharmacy_product_details d on d.shop_id=p_shop_id and d.product_id=x.product_id;
+    select cr.sale_id,cr.branch_id into v_sale_id,v_existing_branch$conversion$);
+ if position('units_per_pack' in v_def)=0 then raise exception 'Could not add Pharmacy pack conversion'; end if;
 
  v_def:=regexp_replace(v_def,
   $pattern$values\(v_sale_id, v_product\.id, v_product\.name, v_item\.quantity, v_product\.selling_price, v_product\.cost_price, v_line\);$pattern$,
