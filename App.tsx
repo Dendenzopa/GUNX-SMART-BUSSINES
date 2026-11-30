@@ -43,7 +43,7 @@ function Dashboard() {
   const loadBranches=async()=>{
    const {data:all,error}=await supabase!.from("branches").select("id,name,is_primary").eq("shop_id",shopId).eq("active",true).order("is_primary",{ascending:false}).order("name");
    if(!active)return;
-   if(error){setAvailableBranches([]);setActiveBranchId(null);setNotice("Matawi hayajapakiwa: "+error.message);return;}
+   if(error){setAvailableBranches([]);setActiveBranchId(null);setNotice("Imeshindikana kupakia matawi. Tafadhali jaribu tena.");return;}
    let allowed=all??[];
    if(effectiveRole!=="owner"){
     const {data:assignments,error:assignmentError}=await supabase!.from("shop_member_branches").select("branch_id").eq("shop_id",shopId).eq("user_id",userId);
