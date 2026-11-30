@@ -5,7 +5,7 @@ export interface PendingSale {
   shopId: string;
   idempotencyKey: string;
   branchId?: string;
-  items: { product_id: string; quantity: number }[];
+  items: { product_id: string; quantity: number; unit?: string }[];
   sale: Sale;
   queuedAt: string;
   syncIssue?: string;
