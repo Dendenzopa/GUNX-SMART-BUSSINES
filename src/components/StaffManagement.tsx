@@ -87,7 +87,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
       : "gunxsmartbusiness://auth/callback?invite=" + encodeURIComponent(String(token));
     setPhone("");
     setInviteLink(link);
-    setNotice("Mwaliko wa " + target + " umetengenezwa. Mfanyakazi lazima athibitishe namba hii kwa SMS.");
+    setNotice("Mwaliko umetengenezwa na kushirikishwa na mfanyakazi.");
     await shareInvitation(link);
   }
 
