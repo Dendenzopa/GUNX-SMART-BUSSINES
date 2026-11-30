@@ -13,7 +13,7 @@ DECLARE perms text[];
 BEGIN
  PERFORM public.set_pharmacy_member_permissions(
   '00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002',
-  ARRAY['pharmacy.catalogue.manage','pharmacy.batch.receive','pharmacy.dispense','pharmacy.expiry.view']::text[]);
+  ARRAY['pharmacy.catalogue.manage','pharmacy.batch.receive','pharmacy.stock.adjust','pharmacy.dispense','pharmacy.expiry.view']::text[]);
  perms:=public.get_pharmacy_member_permissions(
   '00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002');
  IF cardinality(perms)<>4 THEN RAISE EXCEPTION 'Owner Pharmacy permission assignment did not persist'; END IF;
@@ -125,6 +125,17 @@ BEGIN
   'cash',15000,NULL,15000);
  IF NOT EXISTS(SELECT 1 FROM public.sale_items WHERE sale_id=sid AND quantity=10 AND unit_cost_snapshot=890) THEN
   RAISE EXCEPTION 'Pack-to-base-unit conversion or weighted batch cost snapshot failed';
+ END IF;
+ PERFORM public.adjust_pharmacy_batch_stock(
+  '00000000-0000-0000-0000-000000000002',b,
+  (SELECT id FROM public.pharmacy_batches WHERE shop_id='00000000-0000-0000-0000-000000000002' AND batch_number='BATCH-C'),
+  -1,'Damaged unit removed','77777777-7777-4777-8777-777777777775');
+ SELECT quantity_remaining INTO batch_b FROM public.pharmacy_batches
+ WHERE shop_id='00000000-0000-0000-0000-000000000002' AND batch_number='BATCH-C';
+ SELECT quantity INTO qty FROM public.branch_stock WHERE branch_id=b AND product_id='20000000-0000-0000-0000-000000000002';
+ SELECT stock_quantity INTO aggregate FROM public.products WHERE id='20000000-0000-0000-0000-000000000002';
+ IF batch_b<>10 OR qty<>20 OR aggregate<>20 THEN
+  RAISE EXCEPTION 'Audited batch adjustment failed: batch %, branch %, aggregate %',batch_b,qty,aggregate;
  END IF;
 END $fefo$;
 RESET ROLE;
