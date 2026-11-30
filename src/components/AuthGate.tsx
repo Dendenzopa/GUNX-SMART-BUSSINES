@@ -242,7 +242,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       }
       let resolvedBusinessMode: BusinessMode = "general_business";
       if (!admin && membership?.shop_id) {
-        const { data: shopModeRow, error: shopModeError } = await supabase.from("shops").select("business_mode").eq("id", membership.shop_id).maybeSingle();
+        const { data: shopModeRow, error: shopModeError } = await supabase!.from("shops").select("business_mode").eq("id", membership.shop_id).maybeSingle();
         if (shopModeError) {
           const modeColumnNotInstalled = shopModeError.code === "42703" || /business_mode/i.test(shopModeError.message);
           if (!modeColumnNotInstalled) {
