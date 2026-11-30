@@ -14,6 +14,7 @@ assert.match(sql, /smb\.branch_id = new\.branch_id/);
 assert.match(sql, /get_my_branch_stock_alerts/);
 assert.match(sql, /mark_branch_stock_alert_read/);
 assert.match(sql, /has_branch_access\(shop_id, branch_id\)/);
+assert.match(sql, /has_shop_role\(shop_id, array\['owner','manager','stockkeeper'\]\)/);
 assert.match(sql, /revoke all on public\.branch_stock_alert_recipients from public, anon, authenticated/i);
 assert.match(sql, /set_branch_stock_reorder_level/);
 assert.match(sql, /after insert or update of quantity, reorder_level on public\.branch_stock/i);
