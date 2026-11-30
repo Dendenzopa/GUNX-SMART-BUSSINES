@@ -17,6 +17,7 @@ import SubscriptionManagement from "./src/components/SubscriptionManagement";
 import ProductManagement from "./src/components/ProductManagement";
 import PlatformOwnerDashboard from "./src/components/PlatformOwnerDashboard";
 import OwnerBusinessDashboard from "./src/components/OwnerBusinessDashboard";
+import GunxAIChat from "./src/components/GunxAIChat";
 type Screen = "Home" | "POS" | "Stock" | "Debts" | "Expenses" | "Returns" | "Sync" | "Payments" | "Reports" | "Staff" | "Subscription" | "Settings" | "Owner";
 type CartLine = { productId: string; quantity: number };
 function Button({label,onPress,quiet=false}:{label:string;onPress:()=>void;quiet?:boolean}) { return <Pressable onPress={onPress} style={[s.button,quiet&&s.quiet]}><Text style={s.buttonText}>{label}</Text></Pressable>; }
@@ -495,6 +496,7 @@ function Dashboard() {
      {screen==="Subscription"&&effectiveRole==="owner"&&<SubscriptionManagement darkMode={darkMode}/>}
   </ScrollView>
   <View style={[s.bottomNav,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}>{[["⌂","Home"],["▣","POS"],["▤","Stock"],["☰","More"]].filter(([icon,label])=>label==="More"||visibleScreens.includes(label as Screen)).map(([icon,label])=><Pressable key={label} onPress={()=>label==="More"?setShowMore(v=>!v):navigateTo(label as Screen)} style={s.bottomItem}><Text style={[s.bottomIcon,(label==="More"?showMore:screen===label)&&s.bottomActive]}>{icon}</Text><Text style={[s.bottomLabel,(label==="More"?showMore:screen===label)&&s.bottomActive]}>{label}</Text></Pressable>)}</View>
+  {effectiveRole==="owner"&&!isPlatformAdmin&&!!shopId&&<GunxAIChat shopId={shopId} darkMode={darkMode}/>}
  </SafeAreaView>;
 }
 const s=StyleSheet.create({
