@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import NetInfo from "@react-native-community/netinfo";
-import { SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, View, Pressable, TextInput, Image } from "react-native";
+import { Alert, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, View, Pressable, TextInput, Image, Vibration } from "react-native";
 import { demoProducts, demoSales, demoExpenses } from "./src/data/demoData";
 import { formatTZS, netProfit, totalSales } from "./src/domain/money";
 import type { Product, Sale, Expense, DebtEntry } from "./src/domain/types";
@@ -70,6 +70,9 @@ function Dashboard() {
  const [countedCash,setCountedCash]=useState("");
  const [sessionBusy,setSessionBusy]=useState(false);
  const [dailyClosings,setDailyClosings]=useState<any[]>([]);
+ const [lowStockAlerts,setLowStockAlerts]=useState<any[]>([]);
+ const seenLowStockAlertsRef=useRef<Set<string>>(new Set());
+ const lowStockAlertBaselineRef=useRef(false);
  const syncingOutboxRef=useRef(false);
  const cartTotal=useMemo(()=>cart.reduce((sum,line)=>sum+(products.find(p=>p.id===line.productId)?.sellingPrice||0)*line.quantity,0),[cart,products]);
  const lowStock=products.filter(p=>p.stockQuantity<=p.reorderLevel).length;
@@ -86,6 +89,35 @@ function Dashboard() {
   if(error) throw new Error("Imeshindikana kusoma stock ya tawi: "+error.message);
   const stockByProduct=new Map((data??[]).map((row:any)=>[row.product_id,row]));
   return rows.map((p:any)=>{const stock=stockByProduct.get(p.id) as any;return {id:p.id,name:p.name,sku:p.sku??"",unit:p.unit,costPrice:Number(p.cost_price??0),sellingPrice:Number(p.selling_price),stockQuantity:Number(stock?.quantity??0),reorderLevel:Number(stock?.reorder_level??p.reorder_level),active:p.active};});
+ }
+ useEffect(() => {
+  if(!supabase||!shopId||!userId){setLowStockAlerts([]);seenLowStockAlertsRef.current.clear();lowStockAlertBaselineRef.current=false;return;}
+  let active=true;
+  const refreshLowStockAlerts=async()=>{
+   const {data,error}=await supabase.rpc("get_my_branch_stock_alerts",{p_shop_id:shopId});
+   if(!active||error)return;
+   const rows=data??[];
+   const unread=rows.filter((row:any)=>row.status==="active"&&!row.read_at);
+   setLowStockAlerts(unread);
+   const fresh=unread.filter((row:any)=>!seenLowStockAlertsRef.current.has(row.alert_id));
+   if(!lowStockAlertBaselineRef.current){rows.forEach((row:any)=>seenLowStockAlertsRef.current.add(row.alert_id));lowStockAlertBaselineRef.current=true;return;}
+   if(fresh.length){
+    fresh.forEach((row:any)=>seenLowStockAlertsRef.current.add(row.alert_id));
+    const first=fresh[0];
+    Vibration.vibrate([0,900,300,900,300,900]);
+    Alert.alert("TAHADHARI: STOCK INAKARIBIA KUISHA",fresh.length===1?first.product_name+" · "+first.branch_name+" · Imebaki "+first.quantity_at_alert:"Kuna bidhaa "+fresh.length+" zinazokaribia kuisha kwenye matawi yako.");
+    setNotice("Tahadhari mpya ya stock: "+first.product_name+" — "+first.branch_name+". Boss na wafanyakazi walioidhinishwa wamearifiwa.");
+   }
+  };
+  void refreshLowStockAlerts();
+  const timer=setInterval(()=>void refreshLowStockAlerts(),15000);
+  return ()=>{active=false;clearInterval(timer);};
+ },[shopId,userId]);
+ async function markLowStockAlertRead(alertId:string){
+  if(!supabase)return;
+  const {error}=await supabase.rpc("mark_branch_stock_alert_read",{p_alert_id:alertId});
+  if(error){setNotice("Tahadhari haijawekwa kuwa imesomwa: "+error.message);return;}
+  setLowStockAlerts(rows=>rows.filter(row=>row.alert_id!==alertId));
  }
  useEffect(() => {
   if(!supabaseConfigured||!supabase||!shopId||!branchId){setActiveSession(null);return;}
@@ -476,6 +508,7 @@ function Dashboard() {
   <View style={s.header}><Image source={require("./assets/GUNX20Smart20Business20Logo-1.jpg")} style={s.logoImage} resizeMode="contain"/><View style={s.headerText}><Text style={s.eyebrow}>GUNX BUSINESS SUITE</Text><Text style={s.brand}>GUNX <Text style={s.gold}>SMART</Text> BUSINESS</Text><Text style={s.muted}>Sales · Stock · Finance</Text></View></View>
   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.navScroll}><View style={s.nav}>{visibleScreens.map(x=><Pressable key={x} onPress={()=>setScreen(x)} style={[s.navItem,screen===x&&s.navOn]}><Text style={[s.navText,screen===x&&s.navTextOn]}>{x==="Owner"?"PLATFORM OWNER":x}</Text></Pressable>)}</View></ScrollView>
   {branches.length>0&&<ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.navScroll}><View style={s.nav}>{branches.map(branch=><Pressable key={branch.id} onPress={()=>{setBranchId(branch.id);setCart([]);setTransferTargetBranchId("");setTransferProductId("");setTransferIdempotencyKey(null);setNotice("Tawi limebadilishwa: "+branch.name+". Cart ya awali imeondolewa ili kuzuia mauzo kwenye tawi lisilo sahihi.");}} style={[s.navItem,branchId===branch.id&&s.navOn]}><Text style={[s.navText,branchId===branch.id&&s.navTextOn]}>{branch.name}</Text></Pressable>)}</View></ScrollView>}
+  {lowStockAlerts.length>0&&<View style={s.alertBanner}><Text style={s.alertTitle}>⚠ STOCK INAKARIBIA KUISHA · {lowStockAlerts.length}</Text>{lowStockAlerts.slice(0,3).map((alert:any)=><View key={alert.alert_id} style={s.alertRow}><View style={s.flex}><Text style={s.alertProduct}>{alert.product_name}</Text><Text style={s.alertDetail}>{alert.branch_name} · Imebaki {alert.quantity_at_alert} (Kiwango {alert.reorder_level})</Text></View><Pressable onPress={()=>void markLowStockAlertRead(alert.alert_id)} style={s.alertButton}><Text style={s.alertButtonText}>Soma</Text></Pressable></View>)}</View>}
   <ScrollView contentContainerStyle={s.content}>
     {screen==="Home"&&<>
      <View style={s.hero}><Text style={s.eyebrow}>{effectiveRole==="owner"?"BUSINESS OWNER DASHBOARD":effectiveRole==="manager"?"BUSINESS MANAGER DASHBOARD":effectiveRole==="cashier"?"CASHIER DASHBOARD":"STOCKKEEPER DASHBOARD"}</Text><Text style={s.heroTitle}>Welcome back</Text><Text style={s.muted}>{effectiveRole==="owner"?"Muhtasari wa biashara yako.":effectiveRole==="manager"?"Muhtasari wa shughuli za biashara.":effectiveRole==="cashier"?"Mauzo yako na kazi za kaunta.":"Bidhaa na hali ya stock."}</Text></View>
@@ -502,7 +535,7 @@ function Dashboard() {
  </SafeAreaView>;
 }
 const s=StyleSheet.create({
- safe:{flex:1,backgroundColor:"#081522"},header:{paddingTop:12,paddingBottom:14,paddingHorizontal:17,alignItems:"center",justifyContent:"center"},eyebrow:{color:"#43C99A",fontSize:10,fontWeight:"800",letterSpacing:1.5},brand:{color:"#F4F7FA",fontSize:19,fontWeight:"900"},gold:{color:"#D7B56D"},logoImage:{width:230,height:145,alignSelf:"center",marginBottom:7},headerText:{alignItems:"center"},navScroll:{maxHeight:52},nav:{flexDirection:"row",gap:7,paddingHorizontal:12,paddingBottom:8},navItem:{paddingHorizontal:16,paddingVertical:11,alignItems:"center",backgroundColor:"#102438",borderRadius:11},field:{backgroundColor:"#0B1B2A",borderWidth:1,borderColor:"#2B4B61",borderRadius:9,color:"#F4F7FA",paddingHorizontal:12,paddingVertical:11,marginTop:9,fontSize:13},paymentNumber:{color:"#F2D99F",fontSize:25,fontWeight:"900",letterSpacing:1,marginTop:9,marginBottom:6},navOn:{backgroundColor:"#174A40",borderWidth:1,borderColor:"#43C99A"},navText:{color:"#91A4B5",fontSize:12,fontWeight:"700"},navTextOn:{color:"#75E0B8"},content:{padding:16,paddingBottom:40,maxWidth:900,width:"100%",alignSelf:"center"},hero:{padding:20,backgroundColor:"#102438",borderRadius:17,borderWidth:1,borderColor:"#1D3A50",marginBottom:12},heroTitle:{color:"#FFF",fontSize:25,fontWeight:"900",marginTop:8},muted:{color:"#91A4B5",fontSize:12,marginTop:4},row:{flexDirection:"row",gap:10,marginBottom:10},flex:{flex:1},metric:{flex:1,minHeight:82,padding:13,backgroundColor:"#102438",borderRadius:14,borderWidth:1,borderColor:"#1D3A50",marginBottom:9,justifyContent:"center"},label:{color:"#91A4B5",fontSize:9,fontWeight:"800"},value:{color:"#F4F7FA",fontSize:17,fontWeight:"900",marginTop:8},heading:{color:"#FFF",fontSize:17,fontWeight:"800",marginTop:12,marginBottom:8},pageTitle:{color:"#FFF",fontSize:24,fontWeight:"900"},button:{backgroundColor:"#16785C",padding:13,borderRadius:11,alignItems:"center",justifyContent:"center",marginTop:7},quiet:{backgroundColor:"#173247",borderWidth:1,borderColor:"#2B4B61"},buttonText:{color:"#F5FFFA",fontSize:12,fontWeight:"800"},notice:{color:"#75E0B8",backgroundColor:"#102D2C",padding:12,borderRadius:10,fontSize:12,marginTop:14},foot:{color:"#8194A5",fontSize:11,lineHeight:17,marginTop:15},list:{flexDirection:"row",alignItems:"center",gap:10,padding:13,backgroundColor:"#102438",borderWidth:1,borderColor:"#1D3A50",borderRadius:13,marginTop:9},item:{color:"#F4F7FA",fontSize:14,fontWeight:"800"},stock:{color:"#75E0B8",fontWeight:"900",backgroundColor:"#173D36",padding:9,borderRadius:8,fontSize:11},panel:{backgroundColor:"#102438",borderWidth:1,borderColor:"#1D3A50",padding:14,borderRadius:14,marginTop:15},total:{color:"#F2D99F",fontSize:18,fontWeight:"900",marginTop:14}
+ safe:{flex:1,backgroundColor:"#081522"},alertBanner:{marginHorizontal:12,marginBottom:8,padding:12,backgroundColor:"#482B16",borderColor:"#D7A34B",borderWidth:1,borderRadius:12},alertTitle:{color:"#FFD78A",fontSize:12,fontWeight:"900",marginBottom:6},alertRow:{flexDirection:"row",alignItems:"center",gap:8,paddingVertical:6,borderTopWidth:1,borderTopColor:"#70451F"},alertProduct:{color:"#FFF3D7",fontSize:13,fontWeight:"900"},alertDetail:{color:"#E8C99B",fontSize:11,marginTop:3},alertButton:{paddingHorizontal:10,paddingVertical:7,backgroundColor:"#7C4B1F",borderRadius:8},alertButtonText:{color:"#FFF3D7",fontSize:11,fontWeight:"800"},header:{paddingTop:12,paddingBottom:14,paddingHorizontal:17,alignItems:"center",justifyContent:"center"},eyebrow:{color:"#43C99A",fontSize:10,fontWeight:"800",letterSpacing:1.5},brand:{color:"#F4F7FA",fontSize:19,fontWeight:"900"},gold:{color:"#D7B56D"},logoImage:{width:230,height:145,alignSelf:"center",marginBottom:7},headerText:{alignItems:"center"},navScroll:{maxHeight:52},nav:{flexDirection:"row",gap:7,paddingHorizontal:12,paddingBottom:8},navItem:{paddingHorizontal:16,paddingVertical:11,alignItems:"center",backgroundColor:"#102438",borderRadius:11},field:{backgroundColor:"#0B1B2A",borderWidth:1,borderColor:"#2B4B61",borderRadius:9,color:"#F4F7FA",paddingHorizontal:12,paddingVertical:11,marginTop:9,fontSize:13},paymentNumber:{color:"#F2D99F",fontSize:25,fontWeight:"900",letterSpacing:1,marginTop:9,marginBottom:6},navOn:{backgroundColor:"#174A40",borderWidth:1,borderColor:"#43C99A"},navText:{color:"#91A4B5",fontSize:12,fontWeight:"700"},navTextOn:{color:"#75E0B8"},content:{padding:16,paddingBottom:40,maxWidth:900,width:"100%",alignSelf:"center"},hero:{padding:20,backgroundColor:"#102438",borderRadius:17,borderWidth:1,borderColor:"#1D3A50",marginBottom:12},heroTitle:{color:"#FFF",fontSize:25,fontWeight:"900",marginTop:8},muted:{color:"#91A4B5",fontSize:12,marginTop:4},row:{flexDirection:"row",gap:10,marginBottom:10},flex:{flex:1},metric:{flex:1,minHeight:82,padding:13,backgroundColor:"#102438",borderRadius:14,borderWidth:1,borderColor:"#1D3A50",marginBottom:9,justifyContent:"center"},label:{color:"#91A4B5",fontSize:9,fontWeight:"800"},value:{color:"#F4F7FA",fontSize:17,fontWeight:"900",marginTop:8},heading:{color:"#FFF",fontSize:17,fontWeight:"800",marginTop:12,marginBottom:8},pageTitle:{color:"#FFF",fontSize:24,fontWeight:"900"},button:{backgroundColor:"#16785C",padding:13,borderRadius:11,alignItems:"center",justifyContent:"center",marginTop:7},quiet:{backgroundColor:"#173247",borderWidth:1,borderColor:"#2B4B61"},buttonText:{color:"#F5FFFA",fontSize:12,fontWeight:"800"},notice:{color:"#75E0B8",backgroundColor:"#102D2C",padding:12,borderRadius:10,fontSize:12,marginTop:14},foot:{color:"#8194A5",fontSize:11,lineHeight:17,marginTop:15},list:{flexDirection:"row",alignItems:"center",gap:10,padding:13,backgroundColor:"#102438",borderWidth:1,borderColor:"#1D3A50",borderRadius:13,marginTop:9},item:{color:"#F4F7FA",fontSize:14,fontWeight:"800"},stock:{color:"#75E0B8",fontWeight:"900",backgroundColor:"#173D36",padding:9,borderRadius:8,fontSize:11},panel:{backgroundColor:"#102438",borderWidth:1,borderColor:"#1D3A50",padding:14,borderRadius:14,marginTop:15},total:{color:"#F2D99F",fontSize:18,fontWeight:"900",marginTop:14}
 });
 
 
