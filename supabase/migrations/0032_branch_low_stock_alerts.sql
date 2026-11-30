@@ -73,8 +73,8 @@ as $$
 declare
   v_alert_id uuid;
 begin
-  -- Resolve the active alert after replenishment crosses back above threshold.
-  if new.quantity > new.reorder_level then
+  -- Resolve an active alert after replenishment or when the threshold is disabled.
+  if new.reorder_level <= 0 or new.quantity > new.reorder_level then
     update public.branch_stock_alerts
     set status = 'resolved', resolved_at = now()
     where shop_id = new.shop_id
@@ -84,48 +84,44 @@ begin
     return new;
   end if;
 
-  -- A threshold of zero disables alerts and resolves any existing active event.
-  if new.reorder_level <= 0 then
-    update public.branch_stock_alerts
-    set status = 'resolved', resolved_at = now()
-    where shop_id = new.shop_id
-      and branch_id = new.branch_id
-      and product_id = new.product_id
-      and status = 'active';
-    return new;
-  end if;
-
-  -- Fire only when stock crosses from above threshold to at/below it.
-  -- This prevents an alert on every write, refresh, or retry while low stock persists.
-  if old.quantity > old.reorder_level
-     and new.quantity <= new.reorder_level then
-    insert into public.branch_stock_alerts(
-      shop_id, branch_id, product_id, quantity_at_alert, reorder_level_at_alert
-    ) values (
-      new.shop_id, new.branch_id, new.product_id, new.quantity, new.reorder_level
-    )
-    on conflict (shop_id, branch_id, product_id) where status = 'active'
-    do nothing
-    returning id into v_alert_id;
-
-    if v_alert_id is not null then
-      -- Always notify the Boss; notify managers and stockkeepers only when
-      -- explicitly assigned to this branch. No other branch receives the event.
-      insert into public.branch_stock_alert_recipients(alert_id, shop_id, branch_id, user_id)
-      select v_alert_id, new.shop_id, new.branch_id, sm.user_id
-      from public.shop_members sm
-      where sm.shop_id = new.shop_id
-        and sm.role = 'owner'
-      union
-      select v_alert_id, new.shop_id, new.branch_id, smb.user_id
-      from public.shop_member_branches smb
-      join public.shop_members sm
-        on sm.shop_id = smb.shop_id and sm.user_id = smb.user_id
-      where smb.shop_id = new.shop_id
-        and smb.branch_id = new.branch_id
-        and sm.role in ('manager','stockkeeper')
-      on conflict (alert_id, user_id) do nothing;
+  if tg_op = 'UPDATE' then
+    -- Only a downward crossing, or enabling a positive threshold for an
+    -- already-low item, creates an event. Repeated writes while low do not.
+    if not (
+      old.quantity > old.reorder_level
+      or (old.reorder_level <= 0 and new.reorder_level > 0)
+    ) then
+      return new;
     end if;
+  end if;
+  -- On INSERT, a seeded zero-balance branch item is immediately eligible.
+
+  insert into public.branch_stock_alerts(
+    shop_id, branch_id, product_id, quantity_at_alert, reorder_level_at_alert
+  ) values (
+    new.shop_id, new.branch_id, new.product_id, new.quantity, new.reorder_level
+  )
+  on conflict (shop_id, branch_id, product_id) where status = 'active'
+  do nothing
+  returning id into v_alert_id;
+
+  if v_alert_id is not null then
+    -- Always notify the Boss; notify managers and stockkeepers only when
+    -- explicitly assigned to this branch. No other branch receives the event.
+    insert into public.branch_stock_alert_recipients(alert_id, shop_id, branch_id, user_id)
+    select v_alert_id, new.shop_id, new.branch_id, sm.user_id
+    from public.shop_members sm
+    where sm.shop_id = new.shop_id
+      and sm.role = 'owner'
+    union
+    select v_alert_id, new.shop_id, new.branch_id, smb.user_id
+    from public.shop_member_branches smb
+    join public.shop_members sm
+      on sm.shop_id = smb.shop_id and sm.user_id = smb.user_id
+    where smb.shop_id = new.shop_id
+      and smb.branch_id = new.branch_id
+      and sm.role in ('manager','stockkeeper')
+    on conflict (alert_id, user_id) do nothing;
   end if;
   return new;
 end;
@@ -133,10 +129,36 @@ $$;
 
 drop trigger if exists branch_stock_low_alert_trigger on public.branch_stock;
 create trigger branch_stock_low_alert_trigger
-after update of quantity, reorder_level on public.branch_stock
+after insert or update of quantity, reorder_level on public.branch_stock
 for each row
-when (old.quantity is distinct from new.quantity or old.reorder_level is distinct from new.reorder_level)
 execute function public.emit_branch_low_stock_alert();
+
+-- Notify authorized recipients about stock that was already below threshold
+-- before this migration was installed. Existing balances are not modified.
+with inserted_alerts as (
+  insert into public.branch_stock_alerts(
+    shop_id, branch_id, product_id, quantity_at_alert, reorder_level_at_alert
+  )
+  select shop_id, branch_id, product_id, quantity, reorder_level
+  from public.branch_stock
+  where reorder_level > 0 and quantity <= reorder_level
+  on conflict (shop_id, branch_id, product_id) where status = 'active'
+  do nothing
+  returning id, shop_id, branch_id
+)
+insert into public.branch_stock_alert_recipients(alert_id, shop_id, branch_id, user_id)
+select ia.id, ia.shop_id, ia.branch_id, sm.user_id
+from inserted_alerts ia
+join public.shop_members sm on sm.shop_id = ia.shop_id and sm.role = 'owner'
+union
+select ia.id, ia.shop_id, ia.branch_id, smb.user_id
+from inserted_alerts ia
+join public.shop_member_branches smb
+  on smb.shop_id = ia.shop_id and smb.branch_id = ia.branch_id
+join public.shop_members sm
+  on sm.shop_id = smb.shop_id and sm.user_id = smb.user_id
+where sm.role in ('manager','stockkeeper')
+on conflict (alert_id, user_id) do nothing;
 
 create or replace function public.get_my_branch_stock_alerts(p_shop_id uuid)
 returns table (
