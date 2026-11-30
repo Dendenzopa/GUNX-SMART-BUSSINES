@@ -1,6 +1,7 @@
 \set ON_ERROR_STOP on
 \ir test-branch-daily-close-postgres.sql
 \ir ../supabase/migrations/20261130180000_pharmacy_batch_fefo.sql
+\ir ../supabase/migrations/20261130190000_branch_assignment_management.sql
 
 -- Give the manager explicit Pharmacy permissions and access to the Pharmacy branch.
 INSERT INTO public.shop_members(shop_id,user_id,role)
@@ -18,11 +19,19 @@ BEGIN
  IF cardinality(perms)<>4 THEN RAISE EXCEPTION 'Owner Pharmacy permission assignment did not persist'; END IF;
 END $grant_pharmacy$;
 RESET ROLE;
-INSERT INTO public.shop_member_branches(shop_id,branch_id,user_id,assigned_by)
-SELECT '00000000-0000-0000-0000-000000000002',b.id,'10000000-0000-0000-0000-000000000002',
- '10000000-0000-0000-0000-000000000003'
-FROM public.branches b WHERE b.shop_id='00000000-0000-0000-0000-000000000002' AND b.is_primary
-ON CONFLICT DO NOTHING;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',false);
+SET ROLE authenticated;
+DO $branch_assign$
+DECLARE b uuid;ids uuid[];
+BEGIN
+ SELECT id INTO b FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000002' AND is_primary;
+ PERFORM public.set_member_branch_assignments('00000000-0000-0000-0000-000000000002',
+  '10000000-0000-0000-0000-000000000002',ARRAY[b]::uuid[]);
+ ids:=public.get_member_branch_assignments('00000000-0000-0000-0000-000000000002',
+  '10000000-0000-0000-0000-000000000002');
+ IF cardinality(ids)<>1 OR ids[1]<>b THEN RAISE EXCEPTION 'Owner branch assignment workflow failed'; END IF;
+END $branch_assign$;
+RESET ROLE;
 
 -- Manager configures medicine details, then receives two valid batches.
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
