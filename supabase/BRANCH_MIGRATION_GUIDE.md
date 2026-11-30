@@ -21,6 +21,16 @@ Apply exactly in this order:
 6. `0029_branch_opening_and_daily_closing.sql` — adds branch cash sessions and daily close reports.
 7. `0030_require_open_branch_session_for_sales.sql` — requires an open branch session for new POS sales.\n8. `0031_branch_stock_counts_and_adjustments.sql` — adds auditable branch stock counts, damage/loss write-offs and signed corrections with idempotent RPC writes.
 
+## Migration 0032 — branch low-stock alerts
+
+Apply `0032_branch_low_stock_alerts.sql` only after migrations `0024` through `0031` and their app/RLS dependencies have been reconciled and tested in a disposable database.
+
+- Creates one active alert event per product and branch when stock crosses from above its reorder threshold to at-or-below it.
+- Resolves the active alert when stock is replenished above the threshold or the threshold is disabled (set to zero). A later downward crossing creates a new event.
+- Always addresses the Boss; managers and stockkeepers receive alerts only when explicitly assigned to the affected branch.
+- Exposes recipient-scoped read and mark-as-read RPCs. It does not grant direct client writes to alert or recipient tables.
+- This migration creates durable in-app alert events. Native push delivery and the 3–5 second POS alarm sound require the corresponding client notification listener and device permission handling; they are not claimed complete by this SQL migration.
+
 ## Applying with Supabase CLI
 
 From the repository root, after checking the target project link:
