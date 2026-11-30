@@ -45,3 +45,35 @@ Status: active integration workspace; not approved for production.
 - Keep all AI queries tenant-scoped and advisory/read-only.
 - Pharmacy dispensing must allocate only valid, unexpired batches using FEFO and must be atomic, idempotent, branch-scoped, and audited.
 - Record test evidence, migration checksums, deployed commit SHA, and rollback instructions in the release record.
+
+
+## 2026-11-30 follow-up: authentication matrix and feature-chain audit
+
+### Authentication / RLS CI result
+
+- Integration PR #58 head: `3c22d983396c084515faa6114525ae68d4bbfd8b`.
+- GitHub Actions run `46391492671` completed successfully.
+- TypeScript, refund regression, invitation migration checks, auth/role static contracts, account recovery, platform privacy, product-photo/premium UI checks, splash-logo preparation, and Expo web export passed.
+- Disposable PostgreSQL employee-invitation lifecycle, four-migration/refund/platform-privacy/Storage RLS checks, and the two-tenant role fixture job all passed.
+- The two-tenant fixture covers owner A, owner B, manager A, cashier A, stockkeeper A, and a non-member.
+- Fixture limitation: the script creates/replaces selected permission helper and stock-movement policy objects inside the disposable database. Therefore this is a useful PostgreSQL role/tenant regression fixture, but not yet a complete proof of every deployed Production policy or a full end-to-end REST/RPC matrix. Retain read-only Production checks and a separate Supabase staging JWT test as release gates.
+- PR #58 remains Draft and unmerged. No Production migration/deployment was performed.
+
+### Feature branch ancestry / CI audit
+
+- PR #11 -> #12 -> #13 form a dependency chain rooted in PR #10's `feature/platform-owner-analytics` / `feature/role-aware-dashboards` ancestry. Comparing these heads with current `main` shows a large divergent history (PR #11 head was 50 commits ahead and 26 behind; PR #12 53 ahead/26 behind; PR #13 106 ahead/26 behind at audit). Do not merge these stacked PRs directly into the current integration branch or blindly rebase them; reconstruct/review the branch, cost-privacy and branch changes on the current main-based integration ancestry, preserving only needed changes.
+- PR #12 head CI run `45258363910`: success on its own stacked branch.
+- PR #13 head CI run `45263119529`: success on its own stacked branch. This does not prove compatibility with PR #58/current main-based integration.
+- PR #56 General Business / Pharmacy mode head CI run `46347335850`: success; branch is 20 commits ahead of main and 0 behind main. It is a cleaner integration candidate, but still overlaps `App.tsx` and `AuthGate.tsx` with other features and has not been merged or migrated to Production.
+- PR #57 Pharmacy dashboard/POS UI integration currently has no workflow run returned for head `37de9f4c741ce7c0665955b23b0588604ddfe8e0`. Treat as unverified until a fresh CI run passes.
+- PR #55 GUNX AI head CI run `46357985516`: success on its own main-based branch. It overlaps `App.tsx` with PR #57 and must be reconciled deliberately. Live AI provider quota/billing and tenant-scoped staging tests remain release gates.
+- Vercel preview status on the integration PR has failed due to the Free plan daily deployment limit (100 deployments/day). This is an external preview quota constraint, not a GitHub Actions failure.
+
+### Next integration sequence
+
+1. Keep PR #58 unmerged while staging JWT/RLS verification and final review are outstanding.
+2. Reconstruct the cost-privacy and branch foundation/operations changes against the current integration ancestry, rather than importing their old divergent ancestry wholesale.
+3. Integrate and test PR #56's business-mode contract; rerun CI and inspect migration compatibility against the integration schema.
+4. Resolve PR #57's missing CI and App.tsx overlap; keep Pharmacy checkout blocked until the batch/FEFO RPC exists.
+5. Reconcile PR #55 GUNX AI with the final App.tsx and Boss dashboard; verify provider quota, rate limits, privacy and tenant isolation.
+6. Only then proceed to Pharmacy batch/expiry/FEFO/alerts and final release gates.
