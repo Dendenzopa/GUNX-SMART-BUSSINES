@@ -59,7 +59,16 @@ Retries with the same idempotency key must return the original sale without allo
 
 The generic `checkout_sale_in_branch` must reject Pharmacy Mode tenants after the dedicated pharmacy RPC is deployed, so an old client cannot bypass FEFO.
 
-## 5. Expiry alerts
+
+## 5. Offline and synchronization boundary
+
+General Business Mode may continue to use the existing offline queue. Pharmacy Mode must not treat a locally queued sale as a completed or accepted dispensing transaction: a device without a live server connection cannot prove that a batch is still unexpired, available, assigned to that branch, or not already consumed by another device.
+
+Until a separately designed server-side reservation protocol exists, Pharmacy POS checkout must require a live authenticated RPC response from `checkout_pharmacy_sale_in_branch`. When offline, disable the final dispense/checkout action and clearly explain that the sale was not recorded. Do not enqueue pharmacy sales into the generic `offlineSales` queue, and do not sync them later through `checkout_sale_in_branch`; that would bypass batch-level FEFO and expiry validation.
+
+The client may display cached medicine catalogue and read-only stock/expiry information with a visible stale-data timestamp, but cached data must never authorize dispensing. A failed or timed-out RPC must retain the cart as a draft, not display a completed receipt, and retry only with the same idempotency key for the unchanged checkout payload.
+
+## 6. Expiry alerts
 
 Expose a branch-authorized read function for:
 - expired batches with remaining quantity
@@ -68,7 +77,7 @@ Expose a branch-authorized read function for:
 
 Expired stock is never sellable even if an alert has not been viewed. Alert visibility follows branch assignment. The UI should show product, batch, expiry date, branch and remaining quantity; alert acknowledgement must not change stock.
 
-## 6. Pharmacy permissions
+## 7. Pharmacy permissions
 
 Retain existing tenant roles (owner, manager, cashier, stockkeeper), then add explicit owner-managed pharmacy capabilities rather than assuming every manager or cashier can perform every medicine action.
 
@@ -81,13 +90,13 @@ Permission codes:
 
 Owner has all permissions. Other roles require explicit grants scoped to the tenant and assigned branch. The database RPC must enforce each permission; hiding a button in the app is not authorization. Permission grants and revocations must record who changed them and when.
 
-## 7. RLS and tenant isolation
+## 8. RLS and tenant isolation
 
 Every pharmacy table must have RLS enabled. Reads require both tenant membership and `has_branch_access` for the row's branch. Do not grant direct INSERT/UPDATE/DELETE to authenticated clients for batch balances, allocations or movement ledgers. Use narrowly scoped RPCs with `auth.uid()` checks, fixed `search_path`, explicit role/permission checks, and revoked PUBLIC/anon execute privileges.
 
 Super Admin must not gain routine access to individual tenant medicine stock, sales or customer records. Platform reporting remains aggregate-only unless a separately authorized and audited support/investigation process is used.
 
-## 8. Required automated tests before merge/deploy
+## 9. Required automated tests before merge/deploy
 
 - General Business tenant cannot create or call pharmacy records/RPCs.
 - Tenant A cannot read or mutate Tenant B's products, batches, alerts or allocations.
