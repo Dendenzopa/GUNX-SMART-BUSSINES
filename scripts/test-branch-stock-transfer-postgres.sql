@@ -102,20 +102,23 @@ BEGIN
 END $$;
 RESET ROLE;
 
--- Tenant B cannot initiate transfers against Tenant A.
+-- Tenant B cannot initiate transfers against Tenant A. Resolve branch IDs
+-- before switching to Tenant B so the denial tests the RPC, not RLS-hidden lookups.
+SELECT set_config('test.branch_a', (SELECT id::text FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary), false);
+SELECT set_config('test.branch_b', (SELECT id::text FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND code='BR2'), false);
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',false);
 SET ROLE authenticated;
-DO $$
+DO $
 BEGIN
  BEGIN
   PERFORM public.transfer_branch_stock('00000000-0000-0000-0000-000000000001',
-   (SELECT id FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary),
-   (SELECT id FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND code='BR2'),
+   current_setting('test.branch_a')::uuid,
+   current_setting('test.branch_b')::uuid,
    '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
    'cross-tenant-0001','forbidden');
   RAISE EXCEPTION 'Cross-tenant transfer unexpectedly succeeded';
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
-END $$;
+END $;
 RESET ROLE;
 SELECT 'Atomic branch transfer, idempotency, audit ledger, manager permission and tenant isolation passed.' AS result;
