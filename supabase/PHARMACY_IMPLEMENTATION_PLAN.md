@@ -112,3 +112,56 @@ Super Admin must not gain routine access to individual tenant medicine stock, sa
 - Legacy/general checkout cannot bypass pharmacy FEFO.
 
 No pharmacy migration should be applied to Production until these tests pass against a disposable PostgreSQL database and the complete migration chain is verified.
+
+
+## 10. Pharmacy checkout RPC interface (proposed contract)
+
+The exact PostgreSQL argument types must be aligned with the deployed sales/payment schema before implementation. Keep the public contract narrow and versionable:
+
+Request fields:
+- `p_shop_id`, `p_branch_id`: UUID tenant and branch identifiers; both are checked against the authenticated user, never trusted from the client.
+- `p_idempotency_key`: client-generated UUID, required for every attempt.
+- `p_items`: JSON array of product ID, requested quantity, and requested dispense unit. Reject empty arrays, duplicate product lines unless normalized server-side, non-positive quantities, unknown units and unreasonable precision.
+- `p_payment_method` and payment details: allow only methods supported by the existing payment model; validate amounts and references server-side.
+- Optional customer/reference fields must be tenant-owned and must not allow arbitrary cross-tenant IDs.
+
+Successful response:
+- `sale_id`, `receipt_number`, `shop_id`, `branch_id`, `total`, `currency`, `created_at`
+- `allocations[]`: sale item ID, product ID, batch ID, batch number, expiry date, dispense quantity and normalized stock quantity
+- `replayed`: true when the idempotency key returned an already committed sale
+
+Stable failure codes (no partial success):
+- `AUTH_REQUIRED`, `PHARMACY_MODE_REQUIRED`, `BRANCH_ACCESS_DENIED`, `PHARMACY_PERMISSION_REQUIRED`
+- `INVALID_IDEMPOTENCY_KEY`, `IDEMPOTENCY_PAYLOAD_MISMATCH`
+- `INVALID_ITEM`, `INVALID_UNIT_CONVERSION`, `PRICE_CHANGED`
+- `NO_ELIGIBLE_BATCH`, `INSUFFICIENT_ELIGIBLE_BATCH_STOCK`
+- `CASH_SESSION_REQUIRED`, `PAYMENT_INVALID`, `CHECKOUT_CONFLICT`
+
+Do not return internal SQL errors, privileged identifiers or other tenants' data to the client. The client must preserve the same key for a retry of the same immutable payload; if cart, branch, payment or quantities change, generate a new key.
+
+### Transaction and locking rules
+
+- Normalize and validate all lines before writing; acquire product/batch locks in deterministic product-ID order to reduce deadlocks.
+- For each product, select eligible rows for the exact tenant and branch ordered by expiry date, received timestamp, then batch ID, and lock them with `FOR UPDATE`. Do not use `SKIP LOCKED` as the default FEFO strategy: it can skip an earlier-expiry batch held by a concurrent checkout and incorrectly report insufficient stock or allocate a later batch first.
+- Re-check expiry and `quantity_remaining` after acquiring locks, using the database's current date/time. Compute the complete allocation plan before persisting any sale rows.
+- Insert the idempotency record under a unique constraint in the same transaction as sale and stock writes. Handle a concurrent duplicate-key race by reading and returning the committed original result only after verifying the stored request fingerprint matches.
+- Apply all batch decrements with guarded updates (`quantity_remaining >= allocated_quantity`) and verify affected row counts. Update branch aggregate stock and append movement/allocation rows in that same transaction.
+- A transaction failure at any stage must roll back all writes. Never catch an exception and return a success-shaped response after partial work.
+
+## 11. Acceptance scenarios and concurrency tests
+
+| Scenario | Setup / action | Required result |
+|---|---|---|
+| FEFO split | Earlier batch has 3 units, next valid batch has 5; request 6 | Allocate 3 then 3; balances become 0 and 2 |
+| Expired-first | Expired batch has stock; later valid batch has stock | Expired batch allocation is zero |
+| Branch isolation | Same medicine exists in two branches; checkout at branch A | Only branch A batches and branch A aggregate stock change |
+| Insufficient stock | Request exceeds all eligible batches | Stable insufficient-stock error; no sale, payment, movement or balance changes |
+| Two simultaneous sales | Two transactions request more combined units than one batch contains | At most available quantity is sold; no negative balance or oversell |
+| Concurrent FEFO | Earlier batch is locked by transaction A while transaction B checks out | B waits/re-evaluates after lock; it must not silently skip to a later batch |
+| Idempotent replay | Same key and identical payload submitted twice | One sale and one allocation set; second response marks replay |
+| Key misuse | Same key reused with different item, branch or payment payload | Reject with idempotency mismatch |
+| Mid-transaction failure | Force payment or ledger insert failure | Full rollback including batch and branch stock |
+| Legacy bypass | Pharmacy tenant calls generic branch checkout RPC | Explicit rejection; no stock/sale mutation |
+| Offline client | Pharmacy POS has no live authenticated connection | Cart remains draft; no receipt and no queued generic sale |
+
+Run these tests with two independent database sessions for concurrency cases. A single-session unit test is not sufficient to prove race safety.
