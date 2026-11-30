@@ -299,6 +299,10 @@ begin
  if not public.has_branch_access(p_shop_id,p_branch_id) then raise exception 'Not assigned to this branch' using errcode='42501'; end if;
  perform 1 from public.branches b where b.shop_id=p_shop_id and b.id=p_branch_id and b.active for update;
  if not found then raise exception 'Branch not found or inactive'; end if;
+ if not exists(select 1 from public.products p join public.pharmacy_product_details d on d.shop_id=p.shop_id and d.product_id=p.id
+   where p.shop_id=p_shop_id and p.id=p_product_id and p.active) then
+  raise exception 'Create pharmacy product details before recording opening batches';
+ end if;
  if p_batch_number is null or length(trim(p_batch_number))<1 or p_expiry_date is null
    or p_quantity is null or p_quantity<=0 or p_unit_cost is null or p_unit_cost<0 or p_idempotency_key is null then
   raise exception 'Invalid opening batch details';
@@ -327,8 +331,7 @@ begin
   p_quantity,p_quantity,p_unit_cost,'Opening balance',v_user) returning id into v_batch;
  insert into public.pharmacy_batch_movements(shop_id,branch_id,product_id,batch_id,receipt_id,movement_type,quantity_change,unit_cost_snapshot,note,created_by)
  values(p_shop_id,p_branch_id,p_product_id,v_batch,v_receipt,'opening',p_quantity,p_unit_cost,left(nullif(trim(p_note),''),500),v_user);
- insert into public.branch_stock_movements(shop_id,branch_id,product_id,pharmacy_receipt_id,movement_type,quantity_change,created_by)
- values(p_shop_id,p_branch_id,p_product_id,v_receipt,'pharmacy_opening_in',p_quantity,v_user);
+ -- This classifies existing branch stock; it is not a new stock movement.
  return v_receipt;
 end;
 $pharmacy_opening$;
