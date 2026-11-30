@@ -4,6 +4,7 @@ import type { DebtEntry, Expense, Product, Sale } from "../domain/types";
 export interface PendingSale {
   shopId: string;
   idempotencyKey: string;
+  branchId?: string;
   items: { product_id: string; quantity: number }[];
   sale: Sale;
   queuedAt: string;
@@ -46,12 +47,12 @@ export async function writePendingSales(shopId: string, userId: string | null, r
   await AsyncStorage.setItem(keyFor(shopId,userId,role), JSON.stringify(items));
 }
 
-const productsKeyFor = (shopId: string, userId: string | null, role: string, permissionScope: string) => `gunx:product-cache:v3:${shopId}:${userId ?? "unknown"}:${role}:${permissionScope}`;
+const productsKeyFor = (shopId: string, userId: string | null, role: string, permissionScope: string, branchId: string) => `gunx:product-cache:v4:${shopId}:${branchId || "unassigned"}:${userId ?? "unknown"}:${role}:${permissionScope}`;
 
-export async function readCachedProducts(shopId: string, userId: string | null, role: string, permissionScope = ""): Promise<Product[]> {
+export async function readCachedProducts(shopId: string, userId: string | null, role: string, permissionScope = "", branchId = ""): Promise<Product[]> {
   if (!shopId) return [];
   try {
-    const raw = await AsyncStorage.getItem(productsKeyFor(shopId,userId,role,permissionScope));
+    const raw = await AsyncStorage.getItem(productsKeyFor(shopId,userId,role,permissionScope,branchId));
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed as Product[] : [];
@@ -60,7 +61,7 @@ export async function readCachedProducts(shopId: string, userId: string | null, 
   }
 }
 
-export async function writeCachedProducts(shopId: string, userId: string | null, role: string, products: Product[], permissionScope = ""): Promise<void> {
+export async function writeCachedProducts(shopId: string, userId: string | null, role: string, products: Product[], permissionScope = "", branchId = ""): Promise<void> {
   if (!shopId) return;
   await AsyncStorage.setItem(productsKeyFor(shopId,userId,role,permissionScope), JSON.stringify(products));
 }
