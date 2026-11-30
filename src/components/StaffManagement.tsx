@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabase";
 
 type Role = "manager" | "cashier" | "stockkeeper";
 type Member = { user_id: string; role: string };
+type Branch = { id: string; name: string; code: string; is_primary: boolean };
 const permissionOptions = [
   { id: "products.read", label: "Kuona bidhaa", detail: "Kuona katalogi na bei za kuuza" },
   { id: "products.manage", label: "Kusimamia bidhaa", detail: "Kuongeza, kuhariri na kuficha bidhaa" },
@@ -43,6 +44,10 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
   const [owner, setOwner] = useState(false);
   const [permissionTarget, setPermissionTarget] = useState<Member | null>(null);
   const [pharmacyPermissionTarget, setPharmacyPermissionTarget] = useState<Member | null>(null);
+  const [branchTarget, setBranchTarget] = useState<Member | null>(null);
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [branchAssignments, setBranchAssignments] = useState<{user_id:string;branch_id:string}[]>([]);
+  const [selectedBranchIds, setSelectedBranchIds] = useState<string[]>([]);
   const [pharmacyPermissions, setPharmacyPermissions] = useState<string[]>([]);
   const [permissions, setPermissions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,7 +63,14 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     if (error) { setNotice("Imeshindikana kupakia wafanyakazi: " + error.message); setLoading(false); return; }
     const rows = (data ?? []) as Member[];
     setMembers(rows);
-    setOwner(Boolean(rows.find(row => row.user_id === currentId && row.role === "owner")));
+    const isOwner = Boolean(rows.find(row => row.user_id === currentId && row.role === "owner"));
+    setOwner(isOwner);
+    const branchResult = await supabase.from("branches").select("id,name,code,is_primary").eq("shop_id",shopId).eq("active",true).order("is_primary",{ascending:false});
+    if(!branchResult.error)setBranches((branchResult.data??[]) as Branch[]);
+    if(isOwner){
+      const assignmentResult=await supabase.rpc("get_shop_member_branch_assignments",{p_shop_id:shopId});
+      if(!assignmentResult.error)setBranchAssignments(assignmentResult.data??[]);
+    }
     setNotice(rows.length + " wanachama kwenye duka hili.");
     setLoading(false);
   }, [shopId]);
@@ -118,6 +130,36 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     setPermissionTarget(member);
     setPermissions(Array.isArray(data) ? data : []);
     setNotice("Badilisha ruhusa za meneja kisha uhifadhi. Ruhusa ambazo hazijachaguliwa zitafungwa.");
+  }
+
+  async function openBranchAssignments(member: Member) {
+    if (!supabase || !shopId || !owner || member.role === "owner") return;
+    setBusy(true);
+    const { data, error } = await supabase.rpc("get_member_branch_assignments", { p_shop_id: shopId, p_user_id: member.user_id });
+    setBusy(false);
+    if (error) { setNotice("Matawi ya mfanyakazi hayajapakiwa: " + error.message); return; }
+    setBranchTarget(member);
+    setSelectedBranchIds(Array.isArray(data) ? data : []);
+    setNotice("Chagua matawi ambayo mfanyakazi huyu anaruhusiwa kuyatumia.");
+  }
+
+  function toggleBranchAssignment(branchId: string) {
+    setSelectedBranchIds(current => current.includes(branchId)
+      ? current.filter(id => id !== branchId)
+      : [...current, branchId]);
+  }
+
+  async function saveBranchAssignments() {
+    if (!supabase || !shopId || !owner || !branchTarget) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("set_member_branch_assignments", {
+      p_shop_id: shopId, p_user_id: branchTarget.user_id, p_branch_ids: selectedBranchIds
+    });
+    setBusy(false);
+    if (error) { setNotice("Matawi hayajahifadhiwa: " + error.message); return; }
+    setNotice("Matawi ya mfanyakazi yamehifadhiwa.");
+    setBranchTarget(null);
+    await load();
   }
 
   async function openPharmacyPermissions(member: Member) {
@@ -209,9 +251,20 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
         {roles.filter(r => r.id !== member.role).map(r => <Pressable key={r.id} disabled={busy} onPress={() => changeRole(member, r.id)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>{r.label}</Text></Pressable>)}
         {member.role === "manager" && <Pressable disabled={busy} onPress={() => void openPermissions(member)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ruhusa</Text></Pressable>}
         <Pressable disabled={busy} onPress={() => void openPharmacyPermissions(member)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Pharmacy</Text></Pressable>
+        <Pressable disabled={busy} onPress={() => void openBranchAssignments(member)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Matawi</Text></Pressable>
         <Pressable disabled={busy} onPress={() => remove(member)} style={[s.small, s.remove]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ondoa</Text></Pressable>
       </View>}
     </View>)}
+    {owner && branchTarget && <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
+      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Matawi ya Mfanyakazi</Text>
+      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Mfanyakazi ••••{branchTarget.user_id.slice(-6)}. Bila tawi lililochaguliwa, mfanyakazi hataweza kutumia POS au stock ya tawi lolote.</Text>
+      {branches.map(branch => <Pressable key={branch.id} disabled={busy} onPress={() => toggleBranchAssignment(branch.id)} style={[s.role, selectedBranchIds.includes(branch.id) && s.selected]}>
+        <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{selectedBranchIds.includes(branch.id) ? "✓ " : "○ "}{branch.name} {branch.is_primary ? "(Primary)" : ""}</Text>
+        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{branch.code}</Text>
+      </Pressable>)}
+      <Pressable disabled={busy} onPress={() => void saveBranchAssignments()} style={s.button}><Text style={s.buttonText}>{busy ? "Inahifadhi..." : "Hifadhi matawi"}</Text></Pressable>
+      <Pressable disabled={busy} onPress={() => setBranchTarget(null)} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ghairi</Text></Pressable>
+    </View>}
     {owner && pharmacyPermissionTarget && <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Pharmacy Permissions</Text>
       <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Mfanyakazi ••••{pharmacyPermissionTarget.user_id.slice(-6)}. Ruhusa hizi zinatumika kwenye Pharmacy Mode na zinahakikiwa na server pamoja na branch assignment.</Text>
