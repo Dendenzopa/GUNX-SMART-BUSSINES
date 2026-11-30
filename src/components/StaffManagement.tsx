@@ -19,7 +19,7 @@ const permissionOptions = [
   { id: "reports.view", label: "Ripoti", detail: "Kuona ripoti za biashara" },
   { id: "reports.profit", label: "Faida na gharama za bidhaa", detail: "Kuona gharama ya bidhaa na makadirio ya faida" },
   { id: "costs.view", label: "Bei za kununua", detail: "Kuona cost price ya bidhaa" },
-  { id: "sync.manage", label: "Offline sync", detail: "Kusimamia mauzo yanayosubiri kusawazishwa" },
+  { id: "sync.manage", label: "Mauzo Yanayosubiri", detail: "Kusimamia mauzo yanayosubiri kuunganishwa" },
 ];
 const roles: { id: Role; label: string; detail: string }[] = [
   { id: "manager", label: "Meneja", detail: "Usimamizi wa shughuli za duka" },
