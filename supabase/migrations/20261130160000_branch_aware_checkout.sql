@@ -249,7 +249,7 @@ begin
        OR (public.has_shop_role(p_shop_id,ARRAY['cashier']::text[]) AND s.created_by=auth.uid())
        OR public.has_shop_permission(p_shop_id,'sales.view')
        OR public.has_shop_permission(p_shop_id,'reports.view'))$replacement$,
-   's');
+   'si');
   if position('s.branch_id IS NOT NULL' in v_def)=0 then raise exception 'Could not branch-scope get_shop_sales'; end if;
   execute v_def;
  end if;
