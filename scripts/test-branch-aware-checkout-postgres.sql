@@ -60,6 +60,7 @@ GRANT EXECUTE ON FUNCTION public.is_shop_member(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.has_shop_role(uuid,text[]) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.has_shop_permission(uuid,text) TO authenticated;
 GRANT SELECT ON public.shops,public.shop_members,public.products,auth.users TO authenticated;
+GRANT SELECT ON public.sales,public.sale_items,public.payments,public.checkout_requests,public.stock_movements TO authenticated;
 
 -- The fixture deliberately matches the deployed checkout's function contract.
 CREATE OR REPLACE FUNCTION public.checkout_sale(
