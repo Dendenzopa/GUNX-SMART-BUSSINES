@@ -64,7 +64,7 @@ GRANT SELECT ON public.sale_refunds,public.sale_refund_items TO authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
 DO $daily_close$
-DECLARE b1 uuid;close_id uuid;again uuid;summary jsonb;gross numeric;cash numeric;expenses numeric;expected numeric;difference numeric;debt_id uuid;debt_balance numeric;
+DECLARE b1 uuid;close_id uuid;again uuid;summary jsonb;gross numeric;cash numeric;expenses numeric;expected numeric;difference numeric;debt_id uuid;debt_balance numeric;credit numeric;
 BEGIN
  SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
  debt_id:=public.create_branch_manual_debt('00000000-0000-0000-0000-000000000001',b1,'Branch Customer',1000,'Manual credit');
@@ -79,8 +79,9 @@ BEGIN
  gross:=(summary->>'gross_sales')::numeric;
  cash:=(summary->>'cash_received')::numeric;
  expenses:=(summary->>'cash_expenses')::numeric;
- IF gross<>3000 OR cash<>3000 OR expenses<>200 THEN
-  RAISE EXCEPTION 'Branch daily summary totals mismatch: gross %, cash %, expenses %',gross,cash,expenses;
+ credit:=(summary->>'credit_outstanding')::numeric;
+ IF gross<>3000 OR cash<>3000 OR expenses<>200 OR credit<>800 THEN
+  RAISE EXCEPTION 'Branch daily summary totals mismatch: gross %, cash %, expenses %, credit %',gross,cash,expenses,credit;
  END IF;
  close_id:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,3300,
   '55555555-5555-4555-8555-555555555555');
