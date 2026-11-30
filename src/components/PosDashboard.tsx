@@ -4,6 +4,7 @@ import type { Product, Sale, Expense, DebtEntry } from "../domain/types";
 import { formatTZS } from "../domain/money";
 
 type Props = {
+  businessMode?: "general_business" | "pharmacy";
   language: "SW" | "EN";
   products: Product[];
   sales: Sale[];
@@ -26,6 +27,7 @@ export default function PosDashboard(p: Props) {
   const [displayTotal, setDisplayTotal] = useState(0);
   useEffect(() => { Animated.timing(fade,{toValue:1,duration:360,useNativeDriver:true}).start(); return () => fade.setValue(0); },[fade]);
   const sw = p.language === "SW";
+  const pharmacyMode = p.businessMode === "pharmacy";
   const t = (a: string, b: string) => sw ? a : b;
   const todayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
   const today = todayKey(new Date());
@@ -63,7 +65,7 @@ export default function PosDashboard(p: Props) {
   const visibleProducts=p.products.filter(x=>x.active&&x.name.toLowerCase().includes(search.toLowerCase()));
   const cartTotal=p.cart.reduce((sum,line)=>sum+(p.products.find(x=>x.id===line.productId)?.sellingPrice??0)*line.quantity,0);
   return <View style={s.content}>
-    <View style={s.titleRow}><View style={{flex:1}}><Text style={s.title}>{t("Muhtasari wa POS","POS Overview")}</Text><Text style={s.muted}>{t("Mauzo na shughuli za biashara yako","Your store sales and activity")}</Text></View><View style={s.status}><View style={[s.dot,{backgroundColor:p.online===false?"#F59E0B":"#1E9E6A"}]}/><Text style={s.statusText}>{p.online===false?"OFFLINE":"ONLINE"}</Text></View></View>
+    <View style={s.titleRow}><View style={{flex:1}}><Text style={s.title}>{pharmacyMode ? t("Pharmacy POS","Pharmacy POS") : t("Muhtasari wa POS","POS Overview")}</Text><Text style={s.muted}>{pharmacyMode ? t("Uuzaji wa dawa na udhibiti wa stock","Medicine sales and inventory control") : t("Mauzo na shughuli za biashara yako","Your store sales and activity")}</Text></View><View style={s.status}><View style={[s.dot,{backgroundColor:p.online===false?"#F59E0B":"#1E9E6A"}]}/><Text style={s.statusText}>{p.online===false?"OFFLINE":"ONLINE"}</Text></View></View>
     {p.online===false&&<View style={s.offline}><Text style={s.offlineText}>● {t("Uko OFFLINE — mauzo yanayosubiri yatasawazishwa mtandao utakaporejea.","You are OFFLINE — pending sales will sync when your connection returns.")}{p.pendingSales>0?" "+p.pendingSales+" "+t("mauzo yanasubiri.","sales pending."):""}</Text></View>}
     <Animated.View style={{opacity:fade}}><View style={s.hero}><Text style={s.eyebrow}>{t("MAUZO YA LEO","TODAY'S SALES")}</Text><Text style={s.heroValue}>{formatTZS(displayTotal)}</Text><Text style={s.compare}>{change===null?t("Hakuna mauzo ya jana ya kulinganisha","No sales yesterday to compare"):`${change>=0?"▲":"▼"} ${Math.abs(change).toFixed(1)}% ${t("ikilinganishwa na jana","compared with yesterday")}`}</Text><View style={s.spark}>{chart.slice(-7).map((x,i)=><View key={i} style={[s.sparkBar,{height:Math.max(5,x.value/chartMax*35)}]}/>)}</View></View>
     <View style={s.metrics}>
