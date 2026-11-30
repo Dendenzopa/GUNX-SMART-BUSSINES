@@ -187,7 +187,7 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
     subtitle: "Ufuatiliaji wa uingiaji, ruhusa, matukio na usalama wa tenant.",
     status: "Taarifa za usalama na shughuli za akaunti zitaonekana hapa zinapopatikana.",
     sections: [
-      { heading: "Ulinzi wa data", body: "Msingi wa usalama unaotumika kwenye mfumo.", items: ["Row Level Security imewashwa kwenye jedwali za biashara", "Biashara zinatenganishwa kwa shop_id", "Vitendo vya Super Admin vinapaswa kuthibitisha platform_admins"] },
+      { heading: "Ulinzi wa data", body: "Msingi wa usalama unaotumika kwenye mfumo.", items: ["Taarifa za kila biashara zinalindwa", "Kila mtumiaji huona taarifa anazoruhusiwa", "Mabadiliko muhimu hufuatiliwa"] },
       { heading: "Kumbukumbu za usalama", body: "Audit trail itaonyesha nani alifanya nini, lini na kwa akaunti gani.", items: ["Majaribio ya kuingia na kutoka", "Mabadiliko ya majukumu na usajili", "Vitendo vya uthibitishaji wa malipo", "Tahadhari za matumizi yasiyo ya kawaida"] }
     ]
   },
@@ -221,7 +221,7 @@ const MODULE_PAGES: Record<string, ModulePageData> = {
   Account: {
     icon: "♙", title: "Akaunti ya Super Admin",
     subtitle: "Wasifu wa mmiliki na mamlaka ya usimamizi wa jukwaa.",
-    status: "Akaunti hii inatambuliwa kupitia uthibitisho wa platform_admins. Mabadiliko ya wasifu na usalama wa session yataunganishwa kwenye hatua inayofuata.",
+    status: "Akaunti ya msimamizi imetambuliwa. Mipangilio ya ziada itaonekana hapa itakapopatikana.",
     sections: [
       { heading: "Mamlaka ya akaunti", body: "Super Admin ana uwezo wa kusimamia jukwaa zima, si tenant moja tu.", items: ["Muhtasari wa idadi ya biashara na hali za usajili", "Watumiaji na majukumu ya jukwaa bila data binafsi za tenant", "Usajili, mipango na malipo", "Ripoti na usalama wa mfumo"] },
       { heading: "Usalama wa akaunti", body: "Vitendo nyeti vitahitaji uthibitisho wa ziada.", items: ["Uthibitishaji wa akaunti", "Usimamizi wa session na vifaa", "Historia ya mabadiliko ya akaunti"] }
@@ -263,7 +263,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
   useEffect(()=>{ void AsyncStorage.getItem("@gunx/interface-language").then(value=>{if(value==="sw"||value==="en")setSelectedLanguage(value);}).catch(()=>{}); },[]);
   const chooseLanguage=async (language:"sw"|"en")=>{setSelectedLanguage(language);try{await AsyncStorage.setItem("@gunx/interface-language",language);}catch{setError("Chaguo la lugha halikuweza kuhifadhiwa kwenye kifaa.");}};
   const loadPage = async () => {
-    if (!supabase) { setError("Supabase haijaunganishwa."); return; }
+    if (!supabase) { setError("Huduma haipatikani kwa sasa. Tafadhali jaribu tena."); return; }
     setBusy(true); setError("");
     try {
       if (moduleKey === "Users") {
