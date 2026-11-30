@@ -46,7 +46,6 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
   const [pharmacyPermissionTarget, setPharmacyPermissionTarget] = useState<Member | null>(null);
   const [branchTarget, setBranchTarget] = useState<Member | null>(null);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [branchAssignments, setBranchAssignments] = useState<{user_id:string;branch_id:string}[]>([]);
   const [selectedBranchIds, setSelectedBranchIds] = useState<string[]>([]);
   const [pharmacyPermissions, setPharmacyPermissions] = useState<string[]>([]);
   const [permissions, setPermissions] = useState<string[]>([]);
@@ -67,10 +66,6 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     setOwner(isOwner);
     const branchResult = await supabase.from("branches").select("id,name,code,is_primary").eq("shop_id",shopId).eq("active",true).order("is_primary",{ascending:false});
     if(!branchResult.error)setBranches((branchResult.data??[]) as Branch[]);
-    if(isOwner){
-      const assignmentResult=await supabase.rpc("get_shop_member_branch_assignments",{p_shop_id:shopId});
-      if(!assignmentResult.error)setBranchAssignments(assignmentResult.data??[]);
-    }
     setNotice(rows.length + " wanachama kwenye duka hili.");
     setLoading(false);
   }, [shopId]);
