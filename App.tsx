@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import NetInfo from "@react-native-community/netinfo";
-import { SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, View, Pressable, TextInput, Image, BackHandler } from "react-native";
+import { SafeAreaView, ScrollView, StatusBar, StyleSheet, View, Pressable, TextInput, Image, BackHandler } from "react-native";
+import LocalizedText from "./src/components/LocalizedText";
+const Text = LocalizedText;
 import * as ImagePicker from "expo-image-picker";
 import { demoProducts, demoSales, demoExpenses } from "./src/data/demoData";
 import type { RefundRecord } from "./src/domain/money";
