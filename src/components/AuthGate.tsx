@@ -8,7 +8,8 @@ import { supabase, supabaseConfigured } from "../lib/supabase";
 import { registerAppInstallation, recordSignedInActivity } from "../services/appAnalytics";
 
 type ShopRole = "owner" | "manager" | "cashier" | "stockkeeper";
-const ShopContext = createContext<{ shopId: string | null; isPlatformAdmin: boolean; userId: string | null; shopRole: ShopRole | null; darkMode: boolean; toggleTheme: () => void; signOut: () => Promise<void> }>({ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, darkMode: true, toggleTheme: () => {}, signOut: async () => {} });
+type BusinessMode = "general_business" | "pharmacy";
+const ShopContext = createContext<{ shopId: string | null; isPlatformAdmin: boolean; userId: string | null; shopRole: ShopRole | null; businessMode: BusinessMode; darkMode: boolean; toggleTheme: () => void; signOut: () => Promise<void> }>({ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode: true, toggleTheme: () => {}, signOut: async () => {} });
 export function useShopContext() { return useContext(ShopContext); }
 
 const AUTH_REDIRECT_URL = "gunxsmartbusiness://auth/callback";
@@ -52,6 +53,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [shopName, setShopName] = useState("");
+  const [businessMode, setBusinessMode] = useState<BusinessMode>("general_business");
+  const [businessModeSelected, setBusinessModeSelected] = useState(false);
   const [onboardingStep, setOnboardingStep] = useState<"business" | "photo">("business");
   const [businessImageUri, setBusinessImageUri] = useState<string | null>(null);
   const [ownerDisplayName, setOwnerDisplayName] = useState("Mmiliki wa Biashara");
@@ -199,7 +202,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     Promise.all([
       supabase.rpc("is_platform_admin"),
       supabase.from("shop_members").select("shop_id,role").eq("user_id", session.user.id).limit(2)
-    ]).then(([adminResult, membershipResult]) => {
+    ]).then(async ([adminResult, membershipResult]) => {
       if (!active) return;
       if (adminResult.error || membershipResult.error) {
         const reason = adminResult.error?.message ?? membershipResult.error?.message ?? "Taarifa za ruhusa hazijapatikana.";
@@ -221,6 +224,23 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         setShopLoading(false);
         return;
       }
+      let resolvedBusinessMode: BusinessMode = "general_business";
+      if (!admin && membership?.shop_id) {
+        const { data: shopModeRow, error: shopModeError } = await supabase!.from("shops").select("business_mode").eq("id", membership.shop_id).maybeSingle();
+        if (shopModeError) {
+          const modeColumnNotInstalled = shopModeError.code === "42703" || /business_mode/i.test(shopModeError.message);
+          if (!modeColumnNotInstalled) {
+            setMembershipCheckError("Imeshindikana kuthibitisha aina ya biashara: " + shopModeError.message);
+            setShopLoading(false);
+            return;
+          }
+        } else if (shopModeRow?.business_mode === "pharmacy") {
+          resolvedBusinessMode = "pharmacy";
+        }
+      }
+      if (!active) return;
+      setBusinessMode(resolvedBusinessMode);
+      setBusinessModeSelected(Boolean(membership) || admin);
       setIsPlatformAdmin(admin);
       const hasMembership = Boolean(membership);
       setNeedsShop(!hasMembership && !admin);
@@ -406,14 +426,16 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     const name = shopName.trim() || (skipName ? "Biashara Yangu" : "");
     if (name.length < 2) { setMessage("Tafadhali andika jina la biashara yako."); return; }
     if (name.length > 120) { setMessage("Jina la biashara lisizidi herufi 120."); return; }
+    if (!businessModeSelected) { setMessage("Tafadhali chagua General Business Mode au Pharmacy Mode."); return; }
     setBusy(true); setMessage("");
-    const { data: createdShopId, error } = await supabase.rpc("create_shop", { p_name: name });
+    const { data: createdShopId, error } = await supabase.rpc("create_shop", { p_name: name, p_business_mode: businessMode });
     if (error) { setBusy(false); setMessage("Biashara haikuundwa: " + error.message); return; }
     const { data, error: membershipError } = await supabase.from("shop_members").select("shop_id,role").eq("user_id", session?.user.id).eq("shop_id", createdShopId).maybeSingle();
     setBusy(false);
     if (membershipError || !createdShopId || !data || data.role !== "owner") { setMessage("Biashara imeundwa lakini jukumu la mmiliki halikuweza kuthibitishwa. Wasiliana na msaada kabla ya kuendelea."); return; }
     setShopId(createdShopId);
     setShopRole("owner");
+    setBusinessModeSelected(true);
     setOnboardingStep("photo");
     setMessage("Taarifa za biashara zimehifadhiwa. Sasa unaweza kuweka picha au logo.");
   }
@@ -453,7 +475,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     setMessage("");
   }
 
-  if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, darkMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
+  if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
   if (loading) return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}><ActivityIndicator color="#43C99A" size="large"/></SafeAreaView>;
   if (!session || mode === "reset") return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}>
     <ScrollView contentContainerStyle={a.authScroll} keyboardShouldPersistTaps="handled">
@@ -517,7 +539,16 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         {onboardingStep === "business" ? <>
           <Text style={[a.prompt, darkMode && { color: "#F4F7FA" }]}>Tafadhali Andika Jina la Kampuni yako au Biashara yako</Text>
           <TextInput value={shopName} onChangeText={setShopName} placeholder="Jina la Kampuni / Biashara" placeholderTextColor="#8291A8" style={a.onboardingInput} maxLength={120}/>
-          <Pressable disabled={busy} onPress={()=>void createShopAndContinue(false)} style={a.onboardingButton}><Text style={a.onboardingButtonText}>{busy ? "Inahifadhi..." : "Create"}</Text></Pressable>
+          <Text style={[a.prompt, { marginTop: 20 }, darkMode && { color: "#F4F7FA" }]}>Chagua Aina ya Biashara</Text>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: businessModeSelected && businessMode === "general_business" }} onPress={()=>{setBusinessMode("general_business");setBusinessModeSelected(true);setMessage("");}} style={[a.modeCard, businessModeSelected && businessMode === "general_business" && a.modeCardSelected, darkMode && { backgroundColor: "#102438", borderColor: businessModeSelected && businessMode === "general_business" ? "#43C99A" : "#2B4B61" }]}>
+            <Text style={[a.modeCardTitle, darkMode && { color: "#F4F7FA" }]}>General Business Mode</Text>
+            <Text style={[a.modeCardDescription, darkMode && { color: "#C1CED8" }]}>Maduka, supermarket, wholesale, boutique, restaurant na biashara nyingine.</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: businessModeSelected && businessMode === "pharmacy" }} onPress={()=>{setBusinessMode("pharmacy");setBusinessModeSelected(true);setMessage("");}} style={[a.modeCard, businessModeSelected && businessMode === "pharmacy" && a.modeCardSelected, darkMode && { backgroundColor: "#102438", borderColor: businessModeSelected && businessMode === "pharmacy" ? "#43C99A" : "#2B4B61" }]}>
+            <Text style={[a.modeCardTitle, darkMode && { color: "#F4F7FA" }]}>Pharmacy Mode</Text>
+            <Text style={[a.modeCardDescription, darkMode && { color: "#C1CED8" }]}>Duka la dawa lenye batch, expiry dates, FEFO na prescription workflows.</Text>
+          </Pressable>
+          <Pressable disabled={busy || !businessModeSelected} onPress={()=>void createShopAndContinue(false)} style={[a.onboardingButton, !businessModeSelected && { opacity: 0.55 }]}><Text style={a.onboardingButtonText}>{busy ? "Inahifadhi..." : "Create"}</Text></Pressable>
           <Pressable disabled={busy} onPress={()=>void createShopAndContinue(true)} style={a.skipButton}><Text style={[a.skipText, darkMode && { color: "#75E0B8" }]}>Skip</Text></Pressable>
         </> : <>
           <Text style={[a.prompt, darkMode && { color: "#F4F7FA" }]}>Pakia Picha ya Biashara yako, Logo au Icon</Text>
@@ -532,7 +563,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       </View>
     </ScrollView>
   </SafeAreaView>;
-  return <ShopContext.Provider value={{ shopId, isPlatformAdmin, userId: session.user.id, shopRole, darkMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
+  return <ShopContext.Provider value={{ shopId, isPlatformAdmin, userId: session.user.id, shopRole, businessMode, darkMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
 }
 
 const a = StyleSheet.create({
@@ -548,6 +579,10 @@ const a = StyleSheet.create({
   tagline:{color:"#0B1F4A",fontSize:14,fontWeight:"800",letterSpacing:.4,textAlign:"center",marginTop:11,marginBottom:27},
   prompt:{color:"#102B63",fontSize:16,lineHeight:24,fontWeight:"800",marginBottom:12},
   onboardingInput:{minHeight:56,borderWidth:1.4,borderColor:"#B7C5D9",borderRadius:13,backgroundColor:"#FFFFFF",paddingHorizontal:15,color:"#14264A",fontSize:15},
+  modeCard:{borderWidth:1.3,borderColor:"#CBD5E1",borderRadius:14,backgroundColor:"#FFFFFF",padding:14,marginTop:9},
+  modeCardSelected:{borderColor:"#079B45",backgroundColor:"#EAF8F0"},
+  modeCardTitle:{color:"#102B63",fontSize:15,fontWeight:"900"},
+  modeCardDescription:{color:"#53647A",fontSize:12,lineHeight:18,marginTop:5},
   onboardingButton:{minHeight:54,backgroundColor:"#079B45",borderRadius:13,alignItems:"center",justifyContent:"center",marginTop:17,elevation:2},
   onboardingButtonText:{color:"#FFFFFF",fontSize:17,fontWeight:"900",letterSpacing:.5},
   skipButton:{alignItems:"center",justifyContent:"center",paddingVertical:15},
