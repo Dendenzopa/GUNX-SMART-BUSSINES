@@ -33,6 +33,9 @@ INSERT INTO public.shop_members(shop_id,user_id,role) VALUES
  ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','owner'),
  ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','manager'),
  ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','owner');
+-- Seed an owner-approved manager permission as the disposable database fixture.
+INSERT INTO public.shop_member_permissions(shop_id,user_id,permission)
+VALUES('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','stock.manage');
 INSERT INTO public.products(id,shop_id,name,active,stock_quantity,reorder_level) VALUES
  ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','Product A',true,25,5),
  ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','Product B',true,9,2);
@@ -59,8 +62,6 @@ BEGIN
  VALUES ('00000000-0000-0000-0000-000000000001',b2,auth.uid(),auth.uid()),
         ('00000000-0000-0000-0000-000000000001',b1,'10000000-0000-0000-0000-000000000002',auth.uid()),
         ('00000000-0000-0000-0000-000000000001',b2,'10000000-0000-0000-0000-000000000002',auth.uid());
- INSERT INTO public.shop_member_permissions(shop_id,user_id,permission)
- VALUES('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','stock.manage');
  tid:=public.transfer_branch_stock('00000000-0000-0000-0000-000000000001',b1,b2,
  '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":7}]'::jsonb,
  'test-transfer-0001','initial test');
