@@ -85,15 +85,6 @@ alter table public.pharmacy_batch_receipts drop constraint if exists pharmacy_ba
 alter table public.pharmacy_batch_receipts add constraint pharmacy_batch_receipts_receipt_type_check
  check(receipt_type in ('supplier_receive','opening_balance','adjustment'));
 
-alter table public.pharmacy_batch_movements drop constraint if exists pharmacy_batch_movements_movement_type_check;
-alter table public.pharmacy_batch_movements add constraint pharmacy_batch_movements_movement_type_check
- check(movement_type in ('receive','opening','dispense','adjust_in','adjust_out'));
-alter table public.pharmacy_batch_movements drop constraint if exists pharmacy_batch_movements_sign_check;
-alter table public.pharmacy_batch_movements add constraint pharmacy_batch_movements_sign_check check(
- (movement_type in ('receive','opening','adjust_in') and quantity_change>0)
- or (movement_type in ('dispense','adjust_out') and quantity_change<0)
-);
-
 alter table public.branch_stock_movements drop constraint if exists branch_stock_movements_movement_type_check;
 alter table public.branch_stock_movements add constraint branch_stock_movements_movement_type_check
  check(movement_type in ('transfer_out','transfer_in','receive_in','sale_out','pharmacy_receive_in','pharmacy_opening_in','pharmacy_dispense_out','pharmacy_adjust_in','pharmacy_adjust_out'));
@@ -141,6 +132,15 @@ create unique index if not exists pharmacy_batch_movements_sale_once
  on public.pharmacy_batch_movements(sale_id,batch_id,movement_type) where sale_id is not null;
 create index if not exists pharmacy_batch_movements_branch_created_idx
  on public.pharmacy_batch_movements(shop_id,branch_id,created_at desc);
+alter table public.pharmacy_batch_movements drop constraint if exists pharmacy_batch_movements_movement_type_check;
+alter table public.pharmacy_batch_movements add constraint pharmacy_batch_movements_movement_type_check
+ check(movement_type in ('receive','opening','dispense','adjust_in','adjust_out'));
+alter table public.pharmacy_batch_movements drop constraint if exists pharmacy_batch_movements_sign_check;
+alter table public.pharmacy_batch_movements add constraint pharmacy_batch_movements_sign_check check(
+ (movement_type in ('receive','opening','adjust_in') and quantity_change>0)
+ or (movement_type in ('dispense','adjust_out') and quantity_change<0)
+);
+
 
 create table if not exists public.pharmacy_sale_batch_allocations(
  id uuid primary key default gen_random_uuid(),
