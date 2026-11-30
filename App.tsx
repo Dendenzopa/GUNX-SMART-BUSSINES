@@ -356,6 +356,14 @@ function Dashboard() {
   if(!alerts.error)setPharmacyExpiryAlerts(alerts.data??[]);
  }
  useEffect(()=>{if((screen==="Stock"||screen==="POS")&&businessMode==="pharmacy"&&shopId&&activeBranchId)void loadPharmacyData();},[screen,businessMode,shopId,activeBranchId,pharmacyProductId]);
+ useEffect(()=>{
+  if(businessMode!=="pharmacy")return;
+  const today=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Dar_es_Salaam"});
+  const available=new Map<string,number>();
+  for(const batch of pharmacyBatches){if(batch.expiry_date>=today&&Number(batch.quantity_remaining)>0)available.set(batch.product_id,(available.get(batch.product_id)??0)+Number(batch.quantity_remaining));}
+  setProducts(current=>current.map(product=>({...product,stockQuantity:available.get(product.id)??0})));
+ },[businessMode,pharmacyBatches]);
+
  useEffect(()=>{if(!pharmacyProductId&&products.length)setPharmacyProductId(products[0].id);},[products,pharmacyProductId]);
  async function savePharmacyProductDetails(){
   if(!supabase||!shopId||!pharmacyProductId){setNotice("Chagua dawa kabla ya kuhifadhi taarifa zake.");return;}
