@@ -149,6 +149,13 @@ END $setup$;
 RESET ROLE;
 
 \ir ../supabase/migrations/20261130160000_branch_aware_checkout.sql
+-- The migration defaults legacy employees to primary branch; remove that assignment
+-- so the negative test proves an employee assigned only to BR2 cannot use MAIN.
+DELETE FROM public.shop_member_branches
+WHERE shop_id='00000000-0000-0000-0000-000000000001'
+ AND user_id='10000000-0000-0000-0000-000000000002'
+ AND branch_id=(SELECT id FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary);
+
 
 -- Owner receives and checks out at the primary branch.
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
