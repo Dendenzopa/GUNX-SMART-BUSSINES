@@ -140,7 +140,8 @@ function Dashboard() {
  const [pharmacyBatchQuantity,setPharmacyBatchQuantity]=useState("1");
  const [pharmacyBatchUnitCost,setPharmacyBatchUnitCost]=useState("0");
  const [pharmacySupplier,setPharmacySupplier]=useState("");
- const [pharmacyBatches,setPharmacyBatches]=useState<any[]>([]);\n const [pharmacyProductDetails,setPharmacyProductDetails]=useState<any[]>([]);
+ const [pharmacyBatches,setPharmacyBatches]=useState<any[]>([]);
+ const [pharmacyProductDetails,setPharmacyProductDetails]=useState<any[]>([]);
  const [pharmacyExpiryAlerts,setPharmacyExpiryAlerts]=useState<any[]>([]);
  const [pharmacyReceiptKey,setPharmacyReceiptKey]=useState<string|null>(null);
  const [pharmacyOpeningKey,setPharmacyOpeningKey]=useState<string|null>(null);
@@ -349,7 +350,7 @@ function Dashboard() {
   if(!details.error){setPharmacyProductDetails(details.data??[]);const selected=(details.data??[]).find((d:any)=>d.product_id===pharmacyProductId)??details.data?.[0];if(selected){setPharmacyProductId(selected.product_id);setPharmacyGenericName(selected.generic_name??"");setPharmacyBrandName(selected.brand_name??"");setPharmacyStrength(selected.strength??"");setPharmacyDosageForm(selected.dosage_form??"Tablet");setPharmacyBaseUnit(selected.base_unit??"tablet");setPharmacyPackUnit(selected.pack_unit??"strip");setPharmacyUnitsPerPack(String(selected.units_per_pack??1));setPharmacyRequiresPrescription(Boolean(selected.requires_prescription));}}
   if(!alerts.error)setPharmacyExpiryAlerts(alerts.data??[]);
  }
- useEffect(()=>{if(screen==="Stock"&&businessMode==="pharmacy"&&shopId&&activeBranchId)void loadPharmacyData();},[screen,businessMode,shopId,activeBranchId,pharmacyProductId]);
+ useEffect(()=>{if((screen==="Stock"||screen==="POS")&&businessMode==="pharmacy"&&shopId&&activeBranchId)void loadPharmacyData();},[screen,businessMode,shopId,activeBranchId,pharmacyProductId]);
  useEffect(()=>{if(!pharmacyProductId&&products.length)setPharmacyProductId(products[0].id);},[products,pharmacyProductId]);
  async function savePharmacyProductDetails(){
   if(!supabase||!shopId||!pharmacyProductId){setNotice("Chagua dawa kabla ya kuhifadhi taarifa zake.");return;}
