@@ -1,0 +1,139 @@
+\set ON_ERROR_STOP on
+\ir test-branch-daily-close-postgres.sql
+\ir ../supabase/migrations/20261130180000_pharmacy_batch_fefo.sql
+
+-- Give the manager explicit Pharmacy permissions and access to the Pharmacy branch.
+INSERT INTO public.shop_members(shop_id,user_id,role)
+VALUES('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','manager');
+INSERT INTO public.shop_member_permissions(shop_id,user_id,permission) VALUES
+ ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','pharmacy.catalogue.manage'),
+ ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','pharmacy.batch.receive'),
+ ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','pharmacy.dispense'),
+ ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','pharmacy.expiry.view');
+INSERT INTO public.shop_member_branches(shop_id,branch_id,user_id,assigned_by)
+SELECT '00000000-0000-0000-0000-000000000002',b.id,'10000000-0000-0000-0000-000000000002',
+ '10000000-0000-0000-0000-000000000003'
+FROM public.branches b WHERE b.shop_id='00000000-0000-0000-0000-000000000002' AND b.is_primary
+ON CONFLICT DO NOTHING;
+
+-- Manager configures medicine details, then receives two valid batches.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
+SET ROLE authenticated;
+DO $pharmacy_setup$
+DECLARE b uuid;
+BEGIN
+ SELECT id INTO b FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000002' AND is_primary;
+ PERFORM public.upsert_pharmacy_product_details(
+  '00000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000002',
+  'Paracetamol','Panadol','500 mg','Tablet','tablet','strip',10,false,'Pain relief');
+ PERFORM public.receive_pharmacy_batch(
+  '00000000-0000-0000-0000-000000000002',b,'20000000-0000-0000-0000-000000000002',
+  'BATCH-A',(now() at time zone 'Africa/Dar_es_Salaam')::date+5,2,600,'Supplier One',
+  '77777777-7777-4777-8777-777777777771','first expiry');
+ PERFORM public.receive_pharmacy_batch(
+  '00000000-0000-0000-0000-000000000002',b,'20000000-0000-0000-0000-000000000002',
+  'BATCH-B',(now() at time zone 'Africa/Dar_es_Salaam')::date+20,4,800,'Supplier One',
+  '77777777-7777-4777-8777-777777777772','second expiry');
+END $pharmacy_setup$;
+RESET ROLE;
+
+-- Simulate legacy on-hand stock, then classify it as an expired opening batch.
+UPDATE public.branch_stock SET quantity=quantity+10
+WHERE shop_id='00000000-0000-0000-0000-000000000002'
+ AND product_id='20000000-0000-0000-0000-000000000002';
+UPDATE public.products SET stock_quantity=stock_quantity+10
+WHERE shop_id='00000000-0000-0000-0000-000000000002'
+ AND id='20000000-0000-0000-0000-000000000002';
+
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
+SET ROLE authenticated;
+DO $opening$
+DECLARE b uuid;
+BEGIN
+ SELECT id INTO b FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000002' AND is_primary;
+ PERFORM public.record_pharmacy_opening_batch(
+  '00000000-0000-0000-0000-000000000002',b,'20000000-0000-0000-0000-000000000002',
+  'EXPIRED-OLD',(now() at time zone 'Africa/Dar_es_Salaam')::date-1,10,400,
+  '77777777-7777-4777-8777-777777777773','legacy expired stock');
+END $opening$;
+RESET ROLE;
+
+-- FEFO checkout splits 5 units across A (2) then B (3), never touches expired stock.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
+SET ROLE authenticated;
+DO $fefo$
+DECLARE b uuid;sid uuid;again uuid;qty numeric;aggregate numeric;alloc_count int;batch_a numeric;batch_b numeric;expired numeric;unit_cost numeric;alerts int;
+BEGIN
+ SELECT id INTO b FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000002' AND is_primary;
+ SELECT sale_id INTO sid FROM public.checkout_pharmacy_sale_in_branch(
+  '00000000-0000-0000-0000-000000000002',b,'88888888-8888-4888-8888-888888888881',
+  '[{"product_id":"20000000-0000-0000-0000-000000000002","quantity":5}]'::jsonb,
+  'cash',7500,NULL,7500);
+ SELECT sale_id INTO again FROM public.checkout_pharmacy_sale_in_branch(
+  '00000000-0000-0000-0000-000000000002',b,'88888888-8888-4888-8888-888888888881',
+  '[{"product_id":"20000000-0000-0000-0000-000000000002","quantity":5}]'::jsonb,
+  'cash',7500,NULL,7500);
+ IF sid<>again THEN RAISE EXCEPTION 'Pharmacy idempotent replay mismatch'; END IF;
+ SELECT quantity INTO qty FROM public.branch_stock WHERE branch_id=b AND product_id='20000000-0000-0000-0000-000000000002';
+ SELECT stock_quantity INTO aggregate FROM public.products WHERE id='20000000-0000-0000-0000-000000000002';
+ SELECT count(*) INTO alloc_count FROM public.pharmacy_sale_batch_allocations WHERE sale_id=sid;
+ SELECT quantity_remaining INTO batch_a FROM public.pharmacy_batches WHERE shop_id='00000000-0000-0000-0000-000000000002' AND batch_number='BATCH-A';
+ SELECT quantity_remaining INTO batch_b FROM public.pharmacy_batches WHERE shop_id='00000000-0000-0000-0000-000000000002' AND batch_number='BATCH-B';
+ SELECT quantity_remaining INTO expired FROM public.pharmacy_batches WHERE shop_id='00000000-0000-0000-0000-000000000002' AND batch_number='EXPIRED-OLD';
+ SELECT unit_cost_snapshot INTO unit_cost FROM public.sale_items WHERE sale_id=sid;
+ IF qty<>11 OR aggregate<>11 OR alloc_count<>2 OR batch_a<>0 OR batch_b<>1 OR expired<>10 OR unit_cost<>720 THEN
+  RAISE EXCEPTION 'FEFO result mismatch: stock %, aggregate %, allocations %, A %, B %, expired %, cost %',
+   qty,aggregate,alloc_count,batch_a,batch_b,expired,unit_cost;
+ END IF;
+ SELECT count(*) INTO alerts FROM public.get_pharmacy_expiry_alerts(
+  '00000000-0000-0000-0000-000000000002',b,30);
+ IF alerts<>2 THEN RAISE EXCEPTION 'Expiry alerts expected expired and near-expiry batches, got %',alerts; END IF;
+ BEGIN
+  PERFORM public.checkout_pharmacy_sale_in_branch(
+   '00000000-0000-0000-0000-000000000002',b,'88888888-8888-4888-8888-888888888882',
+   '[{"product_id":"20000000-0000-0000-0000-000000000002","quantity":2}]'::jsonb,
+   'cash',3000,NULL,3000);
+  RAISE EXCEPTION 'Expired stock was incorrectly available for dispensing';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Expired stock was incorrectly available for dispensing' THEN RAISE; END IF;
+ END;
+END $fefo$;
+RESET ROLE;
+
+-- The generic branch POS, receiving and transfer APIs cannot bypass Pharmacy batches.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',false);
+SET ROLE authenticated;
+DO $generic_block$
+DECLARE b uuid;
+BEGIN
+ SELECT id INTO b FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000002' AND is_primary;
+ BEGIN
+  PERFORM public.checkout_sale_in_branch('00000000-0000-0000-0000-000000000002',b,
+   '99999999-9999-4999-8999-999999999991','[{"product_id":"20000000-0000-0000-0000-000000000002","quantity":1}]'::jsonb,'cash',1500,NULL,1500);
+  RAISE EXCEPTION 'Generic Pharmacy checkout unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Generic Pharmacy checkout unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+ BEGIN
+  PERFORM public.transfer_branch_stock('00000000-0000-0000-0000-000000000002',b,b,
+   '[{"product_id":"20000000-0000-0000-0000-000000000002","quantity":1}]'::jsonb,
+   'pharmacy-transfer-0001','forbidden');
+  RAISE EXCEPTION 'Generic Pharmacy transfer unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Generic Pharmacy transfer unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+END $generic_block$;
+RESET ROLE;
+
+-- A different tenant cannot read the Pharmacy batch ledger.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+SET ROLE authenticated;
+DO $tenant_isolation$
+DECLARE visible_count integer;
+BEGIN
+ SELECT count(*) INTO visible_count FROM public.pharmacy_batches
+ WHERE shop_id='00000000-0000-0000-0000-000000000002';
+ IF visible_count<>0 THEN RAISE EXCEPTION 'Cross-tenant Pharmacy batch rows were visible'; END IF;
+END $tenant_isolation$;
+RESET ROLE;
+SELECT 'Pharmacy batch receipt, opening balance, FEFO split, expiry block, cost snapshot, idempotency, alert and tenant isolation passed.' AS result;
