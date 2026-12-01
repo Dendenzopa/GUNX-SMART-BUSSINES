@@ -247,7 +247,7 @@ export default function PosDashboard(p: Props) {
 
       <View style={s.panel}>
         <Text style={s.section}>{t("CHAGUA BIDHAA ZA KUUZA", "SELECT PRODUCTS TO SELL")}</Text>
-        <TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta bidhaa...", "Search products...")} placeholderTextColor="#94A3B8" style={s.search} />
+        <TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta bidhaa...", "Search products...")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.search} />
         <View style={s.grid}>
           {visibleProducts.map(product => {
             const detail = p.pharmacyProductDetails.find(item => item.product_id === product.id);
@@ -294,8 +294,8 @@ export default function PosDashboard(p: Props) {
           );
         })}
         <Text style={s.total}>{t("Jumla", "TOTAL")}: {formatTZS(cartTotal)}</Text>
-        <Pressable disabled={!cartCount || p.checkoutBusy} style={[s.checkout, (!cartCount || p.checkoutBusy) && { opacity: 0.45 }]} onPress={p.onCheckout}>
-          <Text style={s.checkoutText}>{p.checkoutBusy ? t("Inakamilisha...", "Processing...") : t("Kamilisha mauzo ya fedha taslimu", "Complete cash sale")}</Text>
+        <Pressable disabled={!cartCount || p.checkoutBusy} style={[s.checkout, (!cartCount || p.checkoutBusy) && s.checkoutDisabled]} onPress={p.onCheckout}>
+          <Text style={[s.checkoutText, (!cartCount || p.checkoutBusy) && s.checkoutDisabledText]}>{p.checkoutBusy ? t("Inakamilisha...", "Processing...") : t("Kamilisha mauzo ya fedha taslimu", "Complete cash sale")}</Text>
         </Pressable>
       </View>
 
@@ -380,6 +380,8 @@ function createStyles(darkMode: boolean) {
   total: { color: tone("#F2C879", "#14532D"), fontSize: 21, fontWeight: "900", marginTop: 15 },
   checkout: { minHeight: 50, backgroundColor: "#1E9E6A", borderRadius: 13, alignItems: "center", justifyContent: "center", marginTop: 10 },
   checkoutText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" },
+  checkoutDisabled: { backgroundColor: tone("#174A40", "#DCFCE7") },
+  checkoutDisabledText: { color: tone("#A7F3D0", "#166534") },
   notice: { color: tone("#D1FAE5", "#7C2D12"), backgroundColor: tone("#173D36", "#FFF7ED"), borderWidth: 1, borderColor: tone("#2B6A56", "#FDBA74"), padding: 15, borderRadius: 12, fontSize: 13, fontWeight: "700", lineHeight: 20, marginTop: 14 },
   });
 }
