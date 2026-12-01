@@ -124,7 +124,7 @@ end;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.get_shop_sales(p_shop_id uuid,p_sale_id uuid DEFAULT NULL)
-RETURNS SETOF jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $
+RETURNS SETOF jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
 BEGIN
  IF auth.uid() IS NULL OR NOT (
    public.has_shop_role(p_shop_id,ARRAY['owner','cashier']::text[])
@@ -142,7 +142,7 @@ BEGIN
    OR public.has_shop_permission(p_shop_id,'reports.view')
  );
 END;
-$;
+$$;
 
 \ir ../supabase/migrations/20261130100000_branch_schema_foundation.sql
 \ir ../supabase/migrations/20261130120000_branch_inventory_foundation.sql
