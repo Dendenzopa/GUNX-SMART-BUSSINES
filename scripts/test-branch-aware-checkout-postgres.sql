@@ -230,9 +230,10 @@ RESET ROLE;
 
 -- Cashier can fetch their own sale through the SECURITY DEFINER RPC, but not
 -- the owner's sale in the same shop and branch.
-INSERT INTO public.sales(id,shop_id,branch_id,receipt_number,status,subtotal,discount,total,amount_paid,created_by)
+-- Keep this privacy-only fixture outside today's daily-close accounting window.
+INSERT INTO public.sales(id,shop_id,branch_id,receipt_number,status,subtotal,discount,total,amount_paid,created_by,created_at)
 SELECT '30000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',b.id,
- 'CASHIER-OWN','completed',100,0,100,100,'10000000-0000-0000-0000-000000000004'
+ 'CASHIER-OWN','completed',100,0,100,100,'10000000-0000-0000-0000-000000000004',now()-interval '2 days'
 FROM public.branches b
 WHERE b.shop_id='00000000-0000-0000-0000-000000000001' AND b.is_primary;
 
