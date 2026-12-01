@@ -38,14 +38,15 @@ CREATE OR REPLACE FUNCTION public.is_shop_member(p_shop_id uuid) RETURNS boolean
 CREATE OR REPLACE FUNCTION public.has_shop_role(p_shop_id uuid,p_roles text[]) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$ SELECT EXISTS(SELECT 1 FROM public.shop_members WHERE shop_id=p_shop_id AND user_id=auth.uid() AND role=ANY(p_roles)); $$;
 CREATE OR REPLACE FUNCTION public.has_shop_permission(p_shop_id uuid,p_permission text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$ SELECT EXISTS(SELECT 1 FROM public.shop_member_permissions WHERE shop_id=p_shop_id AND user_id=auth.uid() AND permission=p_permission) AND public.has_shop_role(p_shop_id,ARRAY['manager']::text[]); $$;
 INSERT INTO auth.users(id) VALUES
- ('10000000-0000-0000-0000-000000000001'),('10000000-0000-0000-0000-000000000002'),('10000000-0000-0000-0000-000000000003');
+ ('10000000-0000-0000-0000-000000000001'),('10000000-0000-0000-0000-000000000002'),('10000000-0000-0000-0000-000000000003'),('10000000-0000-0000-0000-000000000004');
 INSERT INTO public.shops(id,owner_id,name,business_mode) VALUES
  ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','General','general_business'),
  ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','Pharmacy','pharmacy');
 INSERT INTO public.shop_members(shop_id,user_id,role) VALUES
  ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','owner'),
  ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','manager'),
- ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','owner');
+ ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','owner'),
+ ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000004','cashier');
 INSERT INTO public.shop_member_permissions(shop_id,user_id,permission) VALUES
  ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','stock.manage'),
  ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','pos.use'),
@@ -123,12 +124,25 @@ end;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.get_shop_sales(p_shop_id uuid,p_sale_id uuid DEFAULT NULL)
-RETURNS SETOF jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
+RETURNS SETOF jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $
 BEGIN
+ IF auth.uid() IS NULL OR NOT (
+   public.has_shop_role(p_shop_id,ARRAY['owner','cashier']::text[])
+   OR public.has_shop_permission(p_shop_id,'sales.view')
+   OR public.has_shop_permission(p_shop_id,'reports.view')
+ ) THEN
+   RAISE EXCEPTION 'Not authorized for this business';
+ END IF;
  RETURN QUERY SELECT jsonb_build_object('id',s.id,'receipt_number',s.receipt_number)
- FROM public.sales s WHERE s.shop_id=p_shop_id AND (p_sale_id IS NULL OR s.id=p_sale_id);
+ FROM public.sales s WHERE s.shop_id=p_shop_id AND (p_sale_id IS NULL OR s.id=p_sale_id)
+ AND (
+   public.has_shop_role(p_shop_id,ARRAY['owner']::text[])
+   OR (public.has_shop_role(p_shop_id,ARRAY['cashier']::text[]) AND s.created_by=auth.uid())
+   OR public.has_shop_permission(p_shop_id,'sales.view')
+   OR public.has_shop_permission(p_shop_id,'reports.view')
+ );
 END;
-$$;
+$;
 
 \ir ../supabase/migrations/20261130100000_branch_schema_foundation.sql
 \ir ../supabase/migrations/20261130120000_branch_inventory_foundation.sql
@@ -149,6 +163,20 @@ END $setup$;
 RESET ROLE;
 
 \ir ../supabase/migrations/20261130160000_branch_aware_checkout.sql
+
+-- The cashier-scope migration adds a permission predicate after the base sale-id
+-- filter. The branch migration must still match and extend that query safely.
+DO $sales_reader_migration$
+DECLARE v_def text;
+BEGIN
+ SELECT pg_get_functiondef('public.get_shop_sales(uuid,uuid)'::regprocedure) INTO v_def;
+ IF position('s.branch_id IS NOT NULL' in v_def)=0
+    OR position('s.created_by=auth.uid()' in v_def)=0
+    OR position('public.has_branch_access' in v_def)=0 THEN
+   RAISE EXCEPTION 'Branch-aware sales reader did not preserve cashier privacy';
+ END IF;
+END;
+$sales_reader_migration$;
 -- The migration defaults legacy employees to primary branch; remove that assignment
 -- so the negative test proves an employee assigned only to BR2 cannot use MAIN.
 DELETE FROM public.shop_member_branches
@@ -198,6 +226,25 @@ BEGIN
   IF SQLERRM='Legacy shop-wide checkout unexpectedly succeeded' THEN RAISE; END IF;
  END;
 END $owner_checkout$;
+RESET ROLE;
+
+-- Cashier can fetch their own sale through the SECURITY DEFINER RPC, but not
+-- the owner's sale in the same shop and branch.
+INSERT INTO public.sales(id,shop_id,branch_id,receipt_number,status,subtotal,discount,total,amount_paid,created_by)
+SELECT '30000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',b.id,
+ 'CASHIER-OWN','completed',100,0,100,100,'10000000-0000-0000-0000-000000000004'
+FROM public.branches b
+WHERE b.shop_id='00000000-0000-0000-0000-000000000001' AND b.is_primary;
+
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000004',false);
+SET ROLE authenticated;
+DO $cashier_sales$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.get_shop_sales('00000000-0000-0000-0000-000000000001');
+ IF n<>1 THEN RAISE EXCEPTION 'Cashier RPC must return only their own sale, got %',n; END IF;
+END;
+$cashier_sales$;
 RESET ROLE;
 
 -- Manager can checkout only at assigned branch; other branch is denied.
