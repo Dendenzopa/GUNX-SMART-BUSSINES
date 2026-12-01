@@ -4,10 +4,12 @@ import type { PaymentMethod } from "../domain/types";
 export interface CheckoutLineInput {
   product_id: string;
   quantity: number;
+  unit?: string;
 }
 
 export interface CheckoutInput {
   shopId: string;
+  branchId: string;
   idempotencyKey: string;
   items: CheckoutLineInput[];
   paymentMethod: PaymentMethod;
@@ -27,9 +29,9 @@ export interface CheckoutResult {
  * The server recalculates prices from the products table and locks stock rows.
  * Keep the same idempotencyKey when retrying the same checkout after a timeout.
  */
-export async function submitCheckout(input: CheckoutInput): Promise<CheckoutResult> {
+async function submitWithRpc(input: CheckoutInput, rpcName: "checkout_sale_in_branch" | "checkout_pharmacy_sale_in_branch"): Promise<CheckoutResult> {
   if (!supabase) throw new Error("Supabase haijaunganishwa. Weka environment variables kwanza.");
-  if (!input.shopId || !input.idempotencyKey) throw new Error("Shop ID na idempotency key vinahitajika.");
+  if (!input.shopId || !input.branchId || !input.idempotencyKey) throw new Error("Shop ID na idempotency key vinahitajika.");
   if (!input.items.length) throw new Error("Weka angalau bidhaa moja.");
   for (const item of input.items) {
     if (!item.product_id || !Number.isFinite(item.quantity) || item.quantity <= 0) {
@@ -37,8 +39,9 @@ export async function submitCheckout(input: CheckoutInput): Promise<CheckoutResu
     }
   }
 
-  const { data, error } = await supabase.rpc("checkout_sale", {
+  const { data, error } = await supabase.rpc(rpcName, {
     p_shop_id: input.shopId,
+    p_branch_id: input.branchId,
     p_idempotency_key: input.idempotencyKey,
     p_items: input.items,
     p_payment_method: input.paymentMethod,
@@ -57,4 +60,12 @@ export async function submitCheckout(input: CheckoutInput): Promise<CheckoutResu
     receiptNumber: row.receipt_number,
     total: Number(row.sale_total),
   };
+}
+
+export function submitCheckout(input: CheckoutInput): Promise<CheckoutResult> {
+  return submitWithRpc(input, "checkout_sale_in_branch");
+}
+
+export function submitPharmacyCheckout(input: CheckoutInput): Promise<CheckoutResult> {
+  return submitWithRpc(input, "checkout_pharmacy_sale_in_branch");
 }
