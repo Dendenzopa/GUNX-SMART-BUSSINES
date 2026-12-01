@@ -2,7 +2,9 @@ name: GUNX Android standalone APK
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - feature/auth-splash-login-production-ui-2026-12-01
     paths:
       - '.github/workflows/android-apk.yml'
       - 'App.tsx'
