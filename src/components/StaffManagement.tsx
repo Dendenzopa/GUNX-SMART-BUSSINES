@@ -340,6 +340,8 @@ const s = StyleSheet.create({
   roleStatusActive:{backgroundColor:"#16785C"},
   roleStatusLight:{backgroundColor:"#F1F5F9"},
   roleStatusText:{color:"#FFFFFF",fontSize:9,fontWeight:"900"},
+  role:{padding:13,borderWidth:1,borderColor:"#29475D",borderRadius:13,marginTop:8,backgroundColor:"#0B1B2A"},
+  selected:{borderColor:"#43C99A",backgroundColor:"#12372F"},
   roleTitle:{color:"#F4F7FA",fontWeight:"800",fontSize:13},
   button:{backgroundColor:"#16785C",padding:15,borderRadius:13,alignItems:"center",marginTop:13,borderWidth:1,borderColor:"#43C99A"},
   buttonText:{color:"#F5FFFA",fontWeight:"900"},
