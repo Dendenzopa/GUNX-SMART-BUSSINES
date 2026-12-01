@@ -47,7 +47,7 @@ export default function BusinessBrandBlock({
 }
 
 const styles = StyleSheet.create({
-  container: { width: "100%", minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12 },
+  container: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12 },
   logoFrame: { width: 88, height: 76, flexShrink: 0, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderRadius: 12, borderWidth: 1, borderColor: "#E2E8F0", overflow: "hidden" },
   logo: { width: "100%", height: "100%" },
   placeholder: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center", backgroundColor: "#F8FAFC", padding: 4, gap: 1 },
