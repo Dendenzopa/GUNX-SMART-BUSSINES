@@ -1,5 +1,7 @@
 name: GUNX Android standalone APK
 
+# Build the APK directly from the selected production-style preview branch.
+
 on:
   push:
     branches:
