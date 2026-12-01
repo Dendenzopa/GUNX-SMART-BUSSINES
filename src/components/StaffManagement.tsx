@@ -235,11 +235,20 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     {owner && <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Ongeza mfanyakazi</Text>
       <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Ingiza namba ya simu ya mfanyakazi. Link ya mwaliko itatengenezwa ili umshirikishe.</Text>
-      <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07XXXXXXXX au +2557XXXXXXXX" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
+      <View style={s.fieldGroup}>
+        <Text style={[s.fieldLabel, !darkMode && { color: "#475569" }]}>Namba ya simu</Text>
+        <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07XXXXXXXX au +2557XXXXXXXX" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/>
+        <Text style={[s.fieldHint, !darkMode && { color: "#64748B" }]}>Mfanyakazi atathibitisha namba hii kwa SMS.</Text>
+      </View>
       <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Chagua nafasi</Text>
-      {roles.map(item => <Pressable key={item.id} onPress={() => setRole(item.id)} style={[s.role, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1" }, role === item.id && (darkMode ? s.selected : { backgroundColor: "#E8F7F0", borderColor: "#159A70" })]}>
-        <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{item.label} {role === item.id ? "✓" : ""}</Text><Text style={[s.copy, !darkMode && { color: "#526477" }]}>{item.detail}</Text>
-      </Pressable>)}
+      <View style={s.rolesGrid}>
+        {roles.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: role === item.id }} onPress={() => setRole(item.id)} style={[s.roleCard, !darkMode && s.roleCardLight, role === item.id && (darkMode ? s.roleCardSelected : s.roleCardSelectedLight)]}>
+          <View style={[s.roleIcon, !darkMode && s.roleIconLight, role === item.id && s.roleIconSelected]}><Text style={[s.roleIconText, !darkMode && { color: "#166534" }]}>{item.id === "manager" ? "♙" : item.id === "cashier" ? "▣" : "▤"}</Text></View>
+          <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{item.label}</Text>
+          <Text style={[s.roleDetail, !darkMode && { color: "#64748B" }]}>{item.detail}</Text>
+          <View style={[s.roleStatus, role === item.id ? s.roleStatusActive : (!darkMode && s.roleStatusLight)]}><Text style={[s.roleStatusText, role !== item.id && !darkMode && { color: "#64748B" }]}>{role === item.id ? "✓ Imechaguliwa" : "Chagua nafasi"}</Text></View>
+        </Pressable>)}
+      </View>
       <Pressable disabled={busy} onPress={addMember} style={s.button}><Text style={s.buttonText}>{busy ? "Inachakata..." : "＋ Ongeza mfanyakazi"}</Text></Pressable>
       {!!inviteLink && <View style={[s.inviteBox, !darkMode && { backgroundColor: "#F0FDF7", borderColor: "#A7DCC7" }]}>
         <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Link ya mwaliko (inaisha baada ya siku 7):</Text>
@@ -247,9 +256,22 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
         <Pressable disabled={busy} onPress={() => void shareInvitation(inviteLink)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Shiriki tena link</Text></Pressable>
       </View>}
     </View>}
-    <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Orodha ya wanachama ({members.length})</Text>
+    <View style={s.memberListHeader}>
+      <View style={{ flex: 1 }}>
+        <Text style={[s.heading, !darkMode && { color: "#142D42" }, { marginTop: 0, marginBottom: 2 }]}>Orodha ya wanachama</Text>
+        <Text style={[s.listSubtitle, !darkMode && { color: "#64748B" }]}>Wanachama na nafasi zao kwenye duka</Text>
+      </View>
+      <Pressable onPress={() => void load()} disabled={loading || busy} style={[s.refreshButton, !darkMode && s.refreshButtonLight]}><Text style={[s.refreshButtonText, !darkMode && { color: "#166534" }]}>↻ Sasisha orodha</Text></Pressable>
+    </View>
+    <View style={[s.memberCountBar, !darkMode && s.memberCountBarLight]}><Text style={[s.memberCountText, !darkMode && { color: "#475569" }]}>Jumla ya wanachama</Text><Text style={[s.memberCountValue, !darkMode && { color: "#142D42" }]}>{members.length}</Text></View>
     {members.map(member => <View key={member.user_id} style={[s.member, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
-      <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{member.role === "owner" ? "Mmiliki" : roles.find(r => r.id === member.role)?.label ?? member.role}</Text>
+      <View style={s.memberIdentityRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{member.role === "owner" ? "Mmiliki" : roles.find(r => r.id === member.role)?.label ?? member.role}</Text>
+          <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Utambulisho: ••••{member.user_id.slice(-6)}</Text>
+        </View>
+        <View style={[s.memberRoleBadge, member.role === "owner" ? s.ownerBadge : s.staffBadge, !darkMode && (member.role === "owner" ? s.ownerBadgeLight : s.staffBadgeLight)]}><Text style={[s.memberRoleBadgeText, !darkMode && { color: member.role === "owner" ? "#92400E" : "#166534" }]}>{member.role === "owner" ? "MMILIKI" : "MFANYAKAZI"}</Text></View>
+      </View>
       <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Utambulisho: ••••{member.user_id.slice(-6)}</Text>
       {owner && member.role !== "owner" && <View style={s.actions}>
         {roles.filter(r => r.id !== member.role).map(r => <Pressable key={r.id} disabled={busy} onPress={() => changeRole(member, r.id)} style={s.small}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>{r.label}</Text></Pressable>)}
@@ -289,7 +311,6 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
       <Pressable disabled={busy} onPress={() => void savePermissions()} style={s.button}><Text style={s.buttonText}>{busy ? "Inahifadhi..." : "Hifadhi ruhusa"}</Text></Pressable>
       <Pressable disabled={busy} onPress={() => setPermissionTarget(null)} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>Ghairi</Text></Pressable>
     </View>}
-    <Pressable onPress={() => void load()} style={[s.refresh, !darkMode && { backgroundColor: "#E7EEF4" }]}><Text style={[s.smallText, !darkMode && { color: "#FFFFFF" }]}>↻ Sasisha orodha</Text></Pressable>
     <Text style={[s.notice, !darkMode && { color: "#075E46", backgroundColor: "#E8F7F0" }]}>{notice}</Text>
   </ScrollView>;
 }
@@ -300,13 +321,47 @@ const s = StyleSheet.create({
   heading:{color:"#FFF",fontSize:16,fontWeight:"800",marginTop:12,marginBottom:8},
   copy:{color:"#91A4B5",fontSize:12,lineHeight:18,marginTop:4},
   panel:{backgroundColor:"#102438",borderColor:"#29475D",borderWidth:1,borderRadius:18,padding:16,marginTop:16},
-  input:{backgroundColor:"#0B1B2A",borderWidth:1,borderColor:"#29475D",borderRadius:12,color:"#F4F7FA",padding:14,marginTop:9,fontSize:13},
+  fieldGroup:{marginTop:14,gap:6},
+  fieldLabel:{color:"#DCE8F5",fontSize:11,fontWeight:"900",letterSpacing:0.25},
+  fieldHint:{color:"#AFC0CF",fontSize:10,lineHeight:15},
+  input:{backgroundColor:"#0B1B2A",borderWidth:1,borderColor:"#35546B",borderRadius:11,color:"#F4F7FA",paddingHorizontal:14,paddingVertical:13,marginTop:0,fontSize:13},
+  inputLight:{backgroundColor:"#FFFFFF",borderColor:"#CBD5E1",color:"#142D42"},
+  rolesGrid:{flexDirection:"row",flexWrap:"wrap",gap:9,marginTop:4},
+  roleCard:{width:"31%",minWidth:145,flexGrow:1,minHeight:158,padding:12,borderWidth:1,borderColor:"#35546B",borderRadius:14,backgroundColor:"#0B1B2A"},
+  roleCardLight:{backgroundColor:"#FFFFFF",borderColor:"#CBD5E1"},
+  roleCardSelected:{borderColor:"#43C99A",backgroundColor:"#12372F"},
+  roleCardSelectedLight:{borderColor:"#159A70",backgroundColor:"#E8F7F0"},
+  roleIcon:{width:34,height:34,borderRadius:10,alignItems:"center",justifyContent:"center",backgroundColor:"#1A3448",marginBottom:10},
+  roleIconLight:{backgroundColor:"#E8F7F0"},
+  roleIconSelected:{backgroundColor:"#1B5747"},
+  roleIconText:{color:"#8CE0BE",fontSize:18,fontWeight:"900"},
+  roleDetail:{color:"#AFC0CF",fontSize:10,lineHeight:15,marginTop:5,minHeight:30},
+  roleStatus:{alignSelf:"flex-start",paddingHorizontal:8,paddingVertical:5,borderRadius:7,marginTop:10,backgroundColor:"#20364A"},
+  roleStatusActive:{backgroundColor:"#16785C"},
+  roleStatusLight:{backgroundColor:"#F1F5F9"},
+  roleStatusText:{color:"#FFFFFF",fontSize:9,fontWeight:"900"},
   role:{padding:13,borderWidth:1,borderColor:"#29475D",borderRadius:13,marginTop:8,backgroundColor:"#0B1B2A"},
   selected:{borderColor:"#43C99A",backgroundColor:"#12372F"},
   roleTitle:{color:"#F4F7FA",fontWeight:"800",fontSize:13},
   button:{backgroundColor:"#16785C",padding:15,borderRadius:13,alignItems:"center",marginTop:13,borderWidth:1,borderColor:"#43C99A"},
   buttonText:{color:"#F5FFFA",fontWeight:"900"},
+  memberListHeader:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:10,marginTop:20,marginBottom:8},
+  listSubtitle:{color:"#AFC0CF",fontSize:10,lineHeight:15},
+  refreshButton:{paddingHorizontal:11,paddingVertical:10,borderRadius:9,backgroundColor:"#173D36",borderWidth:1,borderColor:"#286451"},
+  refreshButtonLight:{backgroundColor:"#E8F7F0",borderColor:"#B7E4CE"},
+  refreshButtonText:{color:"#A7F3D0",fontSize:10,fontWeight:"900"},
+  memberCountBar:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:13,paddingVertical:10,borderRadius:10,backgroundColor:"#102438",borderWidth:1,borderColor:"#29475D",marginBottom:3},
+  memberCountBarLight:{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"},
+  memberCountText:{color:"#B8C7D5",fontSize:11,fontWeight:"700"},
+  memberCountValue:{color:"#F4F7FA",fontSize:14,fontWeight:"900"},
   member:{backgroundColor:"#102438",borderWidth:1,borderColor:"#29475D",padding:15,borderRadius:16,marginTop:9},
+  memberIdentityRow:{flexDirection:"row",alignItems:"center",gap:10},
+  memberRoleBadge:{paddingHorizontal:9,paddingVertical:6,borderRadius:8,borderWidth:1},
+  ownerBadge:{backgroundColor:"#49391E",borderColor:"#8B6B2E"},
+  ownerBadgeLight:{backgroundColor:"#FEF3C7",borderColor:"#F0D59A"},
+  staffBadge:{backgroundColor:"#173D36",borderColor:"#286451"},
+  staffBadgeLight:{backgroundColor:"#E8F7F0",borderColor:"#B7E4CE"},
+  memberRoleBadgeText:{color:"#FDE68A",fontSize:9,fontWeight:"900",letterSpacing:0.5},
   actions:{flexDirection:"row",flexWrap:"wrap",gap:7,marginTop:10},
   small:{backgroundColor:"#173D36",paddingHorizontal:10,paddingVertical:8,borderRadius:8},
   remove:{backgroundColor:"#59332F"},
