@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Modal, Pressable as NativePressable, StyleSheet, View } from "react-native";
 import LocalizedPressable from "./LocalizedPressable";
+import BusinessBrandBlock from "./BusinessBrandBlock";
 const Pressable = LocalizedPressable;
 import LocalizedText from "./LocalizedText";
 const Text = LocalizedText;
@@ -231,16 +232,13 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
         </View>
       </View>
       <View style={s.heroIdentity}>
-        <View style={s.singleLogoWrap}>
-          {heroMediaUrl && (heroMediaType === "business_logo" || heroMediaType === "owner_photo") ? <Image source={{ uri: heroMediaUrl }} resizeMode="contain" style={s.singleLogo} /> : <View style={s.logoEmpty}><View style={s.logoMark}><Text style={s.logoCamera}>G</Text></View><Text style={s.logoAdd}>ADD YOUR LOGO</Text><Text style={s.logoHint}>Nembo ya biashara</Text></View> }
-        </View>
-        <View style={s.heroIdentityCopy}>
-          <Text numberOfLines={2} style={[s.businessName,darkMode&&{color:"#F4F7FA"}]}>{businessName}</Text>
-          <View style={s.heroStatusRow}>
-            <View style={s.verifiedPill}><Text style={s.verifiedCheck}>✓</Text><Text style={s.verifiedText}>Biashara Yako</Text></View>
-            <Text style={s.onlineText}>{online === false ? "● OFFLINE" : online === true ? "● ONLINE" : "● INAANGALIA MUUNGANISHO"}</Text>
-          </View>
-        </View>
+        <BusinessBrandBlock
+          name={businessName}
+          logoUrl={heroMediaUrl && (heroMediaType === "business_logo" || heroMediaType === "owner_photo") ? heroMediaUrl : null}
+          darkMode={darkMode}
+          statusLabel="Biashara Yako"
+          connectionLabel={online === false ? "● OFFLINE" : online === true ? "● ONLINE" : "● INAANGALIA MUUNGANISHO"}
+        />
       </View>
       <View style={s.ownerWelcomeBanner}>
         <View accessibilityLabel={"Picha ya akaunti ya Google: " + ownerName} style={s.ownerAvatarPicker}>
@@ -421,13 +419,6 @@ const s = StyleSheet.create({
   headerIconText: { color: "#0B1F4A", fontSize: 22, fontWeight: "900" },
   notificationDot: { position: "absolute", right: 4, top: 4, width: 7, height: 7, borderRadius: 4, backgroundColor: "#FACC15", borderWidth: 1, borderColor: "#FFFFFF" },
   heroIdentity: { flexDirection: "row", alignItems: "center", justifyContent: "flex-start", marginTop: 8, gap: 13, minHeight: 82 },
-  singleLogoWrap: { width: 88, height: 76, flexShrink: 0, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderRadius: 12, borderWidth: 1, borderColor: "#E2E8F0", overflow: "hidden" },
-  logoEmpty: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center", backgroundColor: "#F8FAFC", padding: 4, gap: 1 },
-  logoMark: { width: 30, height: 30, borderRadius: 9, backgroundColor: "#E8F7F0", borderWidth: 1, borderColor: "#B7E4CE", alignItems: "center", justifyContent: "center" },
-  logoCamera: { color: "#116B4A", fontSize: 21, fontWeight: "900" },
-  logoAdd: { color: "#0B1F4A", fontSize: 8, fontWeight: "900", letterSpacing: 0.3, marginTop: 3, textAlign: "center" },
-  logoHint: { color: "#475569", fontSize: 7, fontWeight: "600", marginTop: 2, textAlign: "center" },
-  singleLogo: { width: "100%", height: "100%" },
   logoUploadBanner: { width: "100%", minHeight: 82, flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 13, borderWidth: 1, borderStyle: "dashed", borderColor: "#60A5FA", backgroundColor: "#FFFFFF" },
   logoPreview: { width: 58, height: 58, borderRadius: 10, backgroundColor: "#DBEAFE", alignItems: "center", justifyContent: "center", overflow: "hidden" },
   logoUploadCopy: { flex: 1, minWidth: 0 },
@@ -435,14 +426,7 @@ const s = StyleSheet.create({
   logoUploadSubtitle: { color: "#475569", fontSize: 9, marginTop: 2 },
   heroCopy: { flex: 1 },
   ownerEmailText: { color: "#CBD5E1", fontSize: 8, marginTop: 2 },
-  verifiedPill: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", backgroundColor: "#15803D", borderRadius: 20, paddingHorizontal: 7, paddingVertical: 3, marginTop: 5, gap: 4 },
-  verifiedCheck: { color: "#15803D", backgroundColor: "#FFFFFF", width: 13, height: 13, borderRadius: 7, textAlign: "center", fontSize: 9, fontWeight: "900", overflow: "hidden" },
-  verifiedText: { color: "#FFFFFF", fontSize: 8, fontWeight: "900" },
-  heroIdentityCopy: { flex: 1, minWidth: 0, justifyContent: "center", gap: 3 },
-  heroStatusRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
-  businessName: { color: "#0B1F4A", fontSize: 19, fontWeight: "900", letterSpacing: -0.2 },
   heroTag: { color: "#E0F2FE", fontSize: 10, fontWeight: "800", marginTop: 4 },
-  onlineText: { color: "#166534", fontSize: 10, fontWeight: "900", marginTop: 0 },
   heroMedia: { width: 76, height: 76, borderRadius: 15, borderWidth: 2, borderColor: "#F2D99F", backgroundColor: "#075985", alignItems: "center", justifyContent: "center" },
   heroImage: { width: 72, height: 72, borderRadius: 13 },
   heroPlaceholder: { color: "#155EEF", fontSize: 27, fontWeight: "900" },
