@@ -1,0 +1,381 @@
+import React, { useMemo, useState } from "react";
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import type { Product, Sale, Expense, DebtEntry } from "../domain/types";
+import { formatTZS } from "../domain/money";
+
+type Branch = { id: string; name: string; is_primary?: boolean };
+type CartLine = { productId: string; quantity: number; unit?: string; unitMultiplier?: number };
+type PharmacyDetail = { product_id: string; base_unit?: string | null; pack_unit?: string | null; units_per_pack?: number | null };
+type Props = {
+  language: "sw" | "en";
+  products: Product[];
+  sales: Sale[];
+  expenses: Expense[];
+  debts: DebtEntry[];
+  cart: CartLine[];
+  branches: Branch[];
+  activeBranchId: string | null;
+  canSwitchBranch: boolean;
+  pharmacyMode: boolean;
+  pharmacyProductDetails: PharmacyDetail[];
+  online: boolean | null;
+  pendingSales: number;
+  notice: string;
+  profitValue: number | null;
+  showProfit: boolean;
+  checkoutBusy: boolean;
+  visibleScreens: string[];
+  onAdd: (product: Product, unit?: string, unitMultiplier?: number) => void;
+  onClearCart: () => void;
+  onCheckout: () => void;
+  onNavigate: (screen: "Stock" | "Expenses" | "Reports") => void;
+  onSelectBranch: (branch: Branch) => void;
+};
+
+const TZ = "Africa/Dar_es_Salaam";
+const dateKey = (value: string | Date) => new Date(value).toLocaleDateString("en-CA", { timeZone: TZ });
+const completed = (sale: Sale) => sale.status === "completed" || sale.status === "partially_paid";
+
+export default function PosDashboard(p: Props) {
+  const [range, setRange] = useState<"week" | "month" | "year">("week");
+  const [search, setSearch] = useState("");
+  const sw = p.language === "sw";
+  const t = (a: string, b: string) => sw ? a : b;
+  const today = dateKey(new Date());
+  const yesterdayDate = new Date();
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterday = dateKey(yesterdayDate);
+  const validSales = useMemo(() => p.sales.filter(completed), [p.sales]);
+  const todaySales = validSales.filter(s => dateKey(s.createdAt) === today);
+  const yesterdaySales = validSales.filter(s => dateKey(s.createdAt) === yesterday);
+  const todayTotal = todaySales.reduce((sum, sale) => sum + sale.total, 0);
+  const yesterdayTotal = yesterdaySales.reduce((sum, sale) => sum + sale.total, 0);
+  const change = yesterdayTotal > 0 ? ((todayTotal - yesterdayTotal) / yesterdayTotal) * 100 : null;
+  const lowStock = p.products.filter(product => product.active && product.stockQuantity <= product.reorderLevel);
+  const totalDebt = p.debts.reduce((sum, debt) => sum + debt.balance, 0);
+  const topProducts = useMemo(() => {
+    const totals = new Map<string, { id: string; name: string; quantity: number }>();
+    validSales.forEach(sale => sale.lines.forEach(line => {
+      const item = totals.get(line.productId) ?? { id: line.productId, name: line.productName, quantity: 0 };
+      item.quantity += line.quantity;
+      totals.set(line.productId, item);
+    }));
+    return [...totals.values()].sort((a, b) => b.quantity - a.quantity).slice(0, 5);
+  }, [validSales]);
+  const chart = useMemo(() => {
+    const count = range === "week" ? 7 : range === "month" ? 30 : 12;
+    return Array.from({ length: count }, (_, index) => {
+      const d = new Date();
+      if (range === "year") {
+        d.setDate(1);
+        d.setMonth(d.getMonth() - (count - 1 - index));
+      } else {
+        d.setDate(d.getDate() - (count - 1 - index));
+      }
+      const key = dateKey(d);
+      const periodKey = range === "year" ? key.slice(0, 7) : key;
+      const value = validSales.filter(sale => {
+        const saleKey = dateKey(sale.createdAt);
+        return range === "year" ? saleKey.slice(0, 7) === periodKey : saleKey === periodKey;
+      }).reduce((sum, sale) => sum + sale.total, 0);
+      return {
+        label: range === "year" ? d.toLocaleDateString(sw ? "sw-TZ" : "en-US", { month: "short", timeZone: TZ }) : d.toLocaleDateString(sw ? "sw-TZ" : "en-US", { day: "numeric", timeZone: TZ }),
+        value,
+      };
+    });
+  }, [validSales, range, sw]);
+  const chartMax = Math.max(1, ...chart.map(item => item.value));
+  const visibleProducts = p.products.filter(product => product.active && product.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const cartCount = p.cart.reduce((sum, line) => sum + line.quantity, 0);
+  const cartTotal = p.cart.reduce((sum, line) => {
+    const product = p.products.find(item => item.id === line.productId);
+    return sum + (product?.sellingPrice ?? 0) * line.quantity * (line.unitMultiplier ?? 1);
+  }, 0);
+  const allowed = (screen: string) => p.visibleScreens.includes(screen);
+
+  return (
+    <View style={s.content}>
+      <View style={s.titleRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.title}>{t("Muhtasari wa POS", "POS Overview")}</Text>
+          <Text style={s.muted}>{t("Mauzo na shughuli za biashara yako", "Your business sales and activity")}</Text>
+        </View>
+        <View style={s.status}>
+          <View style={[s.dot, { backgroundColor: p.online === false ? "#F59E0B" : "#1E9E6A" }]} />
+          <Text style={s.statusText}>{p.online === false ? "OFFLINE" : "ONLINE"}</Text>
+        </View>
+      </View>
+
+      {p.online === false && (
+        <View style={s.offline}>
+          <Text style={s.offlineText}>● {t("Mtandao umekatika. Mauzo yanayosubiri yatasawazishwa mtandao utakaporejea.", "You are offline. Pending sales will sync when your connection returns.")} {p.pendingSales > 0 ? p.pendingSales + " " + t("mauzo yanasubiri.", "sales pending.") : ""}</Text>
+        </View>
+      )}
+
+      <View style={s.hero}>
+        <Text style={s.eyebrow}>{t("MAUZO YA LEO", "TODAY'S SALES")}</Text>
+        <Text style={s.heroValue}>{formatTZS(todayTotal)}</Text>
+        <Text style={s.compare}>
+          {change === null ? t("Hakuna mauzo ya jana ya kulinganisha", "No sales yesterday to compare") : (change >= 0 ? "▲ " : "▼ ") + Math.abs(change).toFixed(1) + "% " + t("ikilinganishwa na jana", "compared with yesterday")}
+        </Text>
+        <View style={s.spark}>
+          {chart.slice(-7).map((item, index) => <View key={index} style={[s.sparkBar, { height: Math.max(5, item.value / chartMax * 35) }]} />)}
+        </View>
+      </View>
+
+      <View style={s.metrics}>
+        {p.showProfit && (
+          <View style={s.metric}>
+            <Text style={s.metricIcon}>◈</Text>
+            <Text style={s.metricLabel}>{t("FAIDA YA KIPINDI", "ESTIMATED PROFIT")}</Text>
+            <Text style={s.metricValue}>{p.profitValue === null ? "—" : formatTZS(p.profitValue)}</Text>
+          </View>
+        )}
+        <View style={s.metric}>
+          <Text style={s.metricIcon}>▤</Text>
+          <Text style={s.metricLabel}>{t("IDADI YA MAUZO LEO", "TODAY'S SALES COUNT")}</Text>
+          <Text style={s.metricValue}>{todaySales.length}</Text>
+        </View>
+        <View style={[s.metric, { borderColor: "#9A6427" }]}>
+          <Text style={[s.metricIcon, { color: "#F59E0B" }]}>⚠</Text>
+          <Text style={s.metricLabel}>{t("STOCK INAYOISHA", "LOW STOCK")}</Text>
+          <Text style={[s.metricValue, { color: "#F59E0B" }]}>{lowStock.length}</Text>
+        </View>
+        <View style={[s.metric, { borderColor: "#85404A" }]}>
+          <Text style={[s.metricIcon, { color: "#F08A91" }]}>◉</Text>
+          <Text style={s.metricLabel}>{t("MADENI YALIYOBAKI", "OUTSTANDING DEBTS")}</Text>
+          <Text style={[s.metricValue, { color: "#F08A91" }]}>{formatTZS(totalDebt)}</Text>
+        </View>
+      </View>
+
+      {p.branches.length > 0 && (
+        <View style={s.panel}>
+          <Text style={s.section}>{t("TAWI LINALOTUMIKA", "ACTIVE BRANCH")}</Text>
+          <Text style={s.muted}>{p.branches.find(branch => branch.id === p.activeBranchId)?.name ?? t("Hakuna tawi lililochaguliwa", "No branch selected")}</Text>
+          {p.branches.length > 1 && (
+            <View style={s.branchList}>
+              {p.branches.map(branch => (
+                <Pressable key={branch.id} disabled={!p.canSwitchBranch} onPress={() => p.onSelectBranch(branch)} style={[s.branchChip, branch.id === p.activeBranchId && s.branchChipActive, !p.canSwitchBranch && { opacity: 0.45 }]}>
+                  <Text style={[s.branchText, branch.id === p.activeBranchId && s.branchTextActive]}>{branch.name}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          {!p.canSwitchBranch && p.branches.length > 1 && <Text style={s.smallHint}>{t("Malizia kikapu au shughuli zinazosubiri kabla ya kubadilisha tawi.", "Complete the cart or pending operations before switching branches.")}</Text>}
+        </View>
+      )}
+
+      {p.pharmacyMode && (
+        <View style={s.pharmacyNote}>
+          <Text style={s.pharmacyTitle}>{t("PHARMACY MODE", "PHARMACY MODE")}</Text>
+          <Text style={s.pharmacyText}>{t("Dawa hutolewa kwa utaratibu wa FEFO. Bidhaa zilizokwisha muda haziruhusiwi kuuzwa.", "Dispensing follows FEFO. Expired batches cannot be sold.")}</Text>
+        </View>
+      )}
+
+      <Text style={s.section}>{t("VITENDO VYA HARAKA", "QUICK ACTIONS")}</Text>
+      <View style={s.quick}>
+        <Pressable style={s.quickBtn} onPress={() => setSearch("")}><Text style={s.quickIcon}>＋</Text><Text style={s.quickText}>{t("Uza", "Sell")}</Text></Pressable>
+        {allowed("Stock") && <Pressable style={s.quickBtn} onPress={() => p.onNavigate("Stock")}><Text style={s.quickIcon}>▣</Text><Text style={s.quickText}>{t("Bidhaa", "Products")}</Text></Pressable>}
+        {allowed("Expenses") && <Pressable style={s.quickBtn} onPress={() => p.onNavigate("Expenses")}><Text style={s.quickIcon}>↘</Text><Text style={s.quickText}>{t("Gharama", "Expenses")}</Text></Pressable>}
+        {allowed("Reports") && <Pressable style={s.quickBtn} onPress={() => p.onNavigate("Reports")}><Text style={s.quickIcon}>▥</Text><Text style={s.quickText}>{t("Ripoti", "Reports")}</Text></Pressable>}
+      </View>
+
+      <View style={s.panel}>
+        <View style={s.row}>
+          <Text style={s.section}>{t("MWENENDO WA MAUZO", "SALES TREND")}</Text>
+          <View style={s.tabs}>
+            {(["week", "month", "year"] as const).map(value => (
+              <Pressable key={value} onPress={() => setRange(value)} style={[s.tab, range === value && s.tabOn]}>
+                <Text style={[s.tabText, range === value && s.tabTextOn]}>{value === "week" ? t("Wiki", "Week") : value === "month" ? t("Mwezi", "Month") : t("Mwaka", "Year")}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+        <View style={s.chart}>
+          {chart.map((item, index) => (
+            <View key={index} style={s.chartCol}>
+              <View style={s.track}><View style={[s.bar, { height: Math.max(3, item.value / chartMax * 108) }]} /></View>
+              <Text style={s.chartLabel}>{item.label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View style={s.panel}>
+        <Text style={s.section}>{t("BIDHAA ZINAZOUZWA ZAIDI", "TOP-SELLING PRODUCTS")}</Text>
+        {topProducts.length ? topProducts.map((item, index) => {
+          const product = p.products.find(value => value.id === item.id);
+          return (
+            <View key={item.id} style={s.topRow}>
+              <View style={s.rank}><Text style={s.rankText}>{index + 1}</Text></View>
+              {product?.imageUrl ? <Image source={{ uri: product.imageUrl }} style={s.topThumb} resizeMode="cover" /> : <View style={s.topThumb}><Text style={{ color: "#F2C879" }}>▣</Text></View>}
+              <View style={{ flex: 1 }}>
+                <Text style={s.productName}>{item.name}</Text>
+                <View style={s.progress}><View style={[s.progressFill, { width: (item.quantity / Math.max(1, topProducts[0].quantity) * 100) + "%" }]} /></View>
+              </View>
+              <Text style={s.quantity}>{item.quantity}</Text>
+            </View>
+          );
+        }) : <Text style={s.muted}>{t("Bado hakuna mauzo yaliyorekodiwa.", "No sales recorded yet.")}</Text>}
+      </View>
+
+      <View style={s.panel}>
+        <Text style={s.section}>{t("MAUZO YA HIVI KARIBUNI", "RECENT SALES")}</Text>
+        {validSales.slice(0, 5).map(sale => (
+          <View key={sale.id} style={s.recent}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.productName}>{sale.lines[0]?.productName ?? t("Mauzo", "Sale")}</Text>
+              <Text style={s.muted}>{new Date(sale.createdAt).toLocaleTimeString(sw ? "sw-TZ" : "en-US", { hour: "2-digit", minute: "2-digit", timeZone: TZ })} · {sale.receiptNumber}</Text>
+            </View>
+            <Text style={s.amount}>{formatTZS(sale.total)}</Text>
+          </View>
+        ))}
+        {!validSales.length && <Text style={s.muted}>{t("Hakuna mauzo ya hivi karibuni.", "No recent sales.")}</Text>}
+      </View>
+
+      {lowStock.length > 0 && (
+        <View style={s.alert}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.alertTitle}>⚠ {lowStock.length} {t("bidhaa zinaisha", "products running low")}</Text>
+            <Text style={s.muted}>{t("Ongeza stock ili kuepuka kuishiwa.", "Restock to avoid running out.")}</Text>
+          </View>
+          {allowed("Stock") && <Pressable style={s.alertButton} onPress={() => p.onNavigate("Stock")}><Text style={s.alertButtonText}>{t("Ongeza stock", "Restock")}</Text></Pressable>}
+        </View>
+      )}
+
+      <View style={s.panel}>
+        <Text style={s.section}>{t("CHAGUA BIDHAA ZA KUUZA", "SELECT PRODUCTS TO SELL")}</Text>
+        <TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta bidhaa...", "Search products...")} placeholderTextColor="#94A3B8" style={s.search} />
+        <View style={s.grid}>
+          {visibleProducts.map(product => {
+            const detail = p.pharmacyProductDetails.find(item => item.product_id === product.id);
+            return (
+              <View key={product.id} style={s.productCard}>
+                <View style={s.productImage}>
+                  {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : <Text style={{ color: "#F2C879", fontSize: 25 }}>▣</Text>}
+                </View>
+                <Text numberOfLines={2} style={s.productName}>{product.name}</Text>
+                <Text style={s.price}>{formatTZS(product.sellingPrice)}</Text>
+                <Text style={s.muted}>{t("Stock", "Stock")}: {product.stockQuantity} {product.unit}</Text>
+                <Pressable style={s.addButton} onPress={() => p.onAdd(product, p.pharmacyMode ? (detail?.base_unit ?? product.unit) : undefined, 1)}>
+                  <Text style={s.addButtonText}>{p.pharmacyMode ? t("Ongeza", "Add") + " " + (detail?.base_unit ?? product.unit) : t("Ongeza", "Add")}</Text>
+                </Pressable>
+                {p.pharmacyMode && detail?.pack_unit && (
+                  <Pressable style={s.packButton} onPress={() => p.onAdd(product, detail.pack_unit ?? product.unit, Number(detail.units_per_pack) || 1)}>
+                    <Text style={s.packButtonText}>{t("Ongeza pakiti", "Add pack")} · {detail.pack_unit}</Text>
+                  </Pressable>
+                )}
+              </View>
+            );
+          })}
+        </View>
+        {!visibleProducts.length && <Text style={s.muted}>{t("Hakuna bidhaa zinazolingana na utafutaji.", "No matching products.")}</Text>}
+      </View>
+
+      <View style={s.panel}>
+        <View style={s.row}>
+          <Text style={s.section}>{t("KIKAPU", "CART")} ({cartCount})</Text>
+          <Pressable disabled={!cartCount} onPress={p.onClearCart}><Text style={s.clear}>{t("Futa kikapu", "Clear cart")}</Text></Pressable>
+        </View>
+        {p.cart.map((line, index) => {
+          const product = p.products.find(item => item.id === line.productId);
+          if (!product) return null;
+          const multiplier = line.unitMultiplier ?? 1;
+          return (
+            <View key={line.productId + ":" + (line.unit ?? "base") + index} style={s.recent}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.productName}>{product.name} × {line.quantity} {line.unit ?? product.unit}</Text>
+                {multiplier > 1 && <Text style={s.muted}>{line.quantity * multiplier} {t("vipimo vya msingi", "base units")}</Text>}
+              </View>
+              <Text style={s.amount}>{formatTZS(product.sellingPrice * line.quantity * multiplier)}</Text>
+            </View>
+          );
+        })}
+        <Text style={s.total}>{t("Jumla", "TOTAL")}: {formatTZS(cartTotal)}</Text>
+        <Pressable disabled={!cartCount || p.checkoutBusy} style={[s.checkout, (!cartCount || p.checkoutBusy) && { opacity: 0.45 }]} onPress={p.onCheckout}>
+          <Text style={s.checkoutText}>{p.checkoutBusy ? t("Inakamilisha...", "Processing...") : t("Kamilisha mauzo ya fedha taslimu", "Complete cash sale")}</Text>
+        </Pressable>
+      </View>
+
+      {!!p.notice && <Text style={s.notice}>{p.notice}</Text>}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  content: { padding: 15, paddingTop: 6, paddingBottom: 28, maxWidth: 980, width: "100%", alignSelf: "center" },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
+  title: { color: "#F1F5F9", fontSize: 24, fontWeight: "900" },
+  muted: { color: "#94A3B8", fontSize: 11, marginTop: 5, lineHeight: 17 },
+  status: { flexDirection: "row", alignItems: "center", gap: 6, padding: 9, borderRadius: 20, borderWidth: 1, borderColor: "#29475D", backgroundColor: "#112233" },
+  dot: { width: 7, height: 7, borderRadius: 5 },
+  statusText: { color: "#94A3B8", fontSize: 9, fontWeight: "900" },
+  offline: { backgroundColor: "#3A2A18", borderColor: "#9A6427", borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 12 },
+  offlineText: { color: "#F8C77B", fontSize: 11, fontWeight: "700" },
+  hero: { backgroundColor: "#126C4D", borderRadius: 18, borderWidth: 1, borderColor: "#1E9E6A", padding: 19, marginBottom: 12 },
+  eyebrow: { color: "#B8F1D9", fontSize: 10, fontWeight: "900", letterSpacing: 1.3 },
+  heroValue: { color: "#FFFFFF", fontSize: 30, fontWeight: "900", marginTop: 8 },
+  compare: { color: "#D1FAE5", fontSize: 11, fontWeight: "800", marginTop: 6 },
+  spark: { height: 38, flexDirection: "row", alignItems: "flex-end", gap: 5, marginTop: 10 },
+  sparkBar: { flex: 1, backgroundColor: "#A7F3D0", borderRadius: 4 },
+  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 13 },
+  metric: { width: "47%", minHeight: 98, backgroundColor: "#112233", borderRadius: 18, borderWidth: 1, borderColor: "#29475D", padding: 12 },
+  metricIcon: { color: "#1E9E6A", fontSize: 18, fontWeight: "900" },
+  metricLabel: { color: "#94A3B8", fontSize: 9, fontWeight: "900", marginTop: 5 },
+  metricValue: { color: "#F2C879", fontSize: 16, fontWeight: "900", marginTop: 6 },
+  panel: { backgroundColor: "#112233", borderWidth: 1, borderColor: "#29475D", borderRadius: 18, padding: 13, marginBottom: 12 },
+  section: { color: "#F1F5F9", fontSize: 13, fontWeight: "900", letterSpacing: 0.25 },
+  branchList: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 10 },
+  branchChip: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: "#456176", backgroundColor: "#0A1622" },
+  branchChipActive: { backgroundColor: "#174A40", borderColor: "#1E9E6A" },
+  branchText: { color: "#CBD5E1", fontSize: 10, fontWeight: "800" },
+  branchTextActive: { color: "#A7F3D0" },
+  smallHint: { color: "#F2C879", fontSize: 10, marginTop: 8 },
+  pharmacyNote: { backgroundColor: "#18382F", borderWidth: 1, borderColor: "#1E9E6A", borderRadius: 14, padding: 12, marginBottom: 13 },
+  pharmacyTitle: { color: "#A7F3D0", fontSize: 10, fontWeight: "900", letterSpacing: 1 },
+  pharmacyText: { color: "#E2F8EE", fontSize: 11, marginTop: 5, lineHeight: 17 },
+  quick: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 10, marginBottom: 14 },
+  quickBtn: { flexGrow: 1, flexBasis: "22%", minHeight: 68, borderRadius: 15, borderWidth: 1, borderColor: "#29475D", backgroundColor: "#112233", alignItems: "center", justifyContent: "center" },
+  quickIcon: { color: "#1E9E6A", fontSize: 23, fontWeight: "900" },
+  quickText: { color: "#F1F5F9", fontSize: 10, fontWeight: "800", marginTop: 4 },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5 },
+  tabs: { flexDirection: "row", gap: 2 },
+  tab: { paddingHorizontal: 7, paddingVertical: 7, borderRadius: 8 },
+  tabOn: { backgroundColor: "#174A40" },
+  tabText: { color: "#94A3B8", fontSize: 9, fontWeight: "800" },
+  tabTextOn: { color: "#A7F3D0" },
+  chart: { height: 142, flexDirection: "row", alignItems: "flex-end", gap: 3, marginTop: 12 },
+  chartCol: { flex: 1, alignItems: "center", justifyContent: "flex-end", height: "100%" },
+  track: { height: 110, width: "72%", backgroundColor: "#0A1622", borderRadius: 5, justifyContent: "flex-end", overflow: "hidden" },
+  bar: { width: "100%", backgroundColor: "#1E9E6A", borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+  chartLabel: { color: "#94A3B8", fontSize: 8, marginTop: 5 },
+  topRow: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 12 },
+  rank: { width: 24, height: 24, borderRadius: 9, backgroundColor: "#173D36", alignItems: "center", justifyContent: "center" },
+  rankText: { color: "#A7F3D0", fontSize: 11, fontWeight: "900" },
+  topThumb: { width: 34, height: 34, borderRadius: 9, backgroundColor: "#173247", alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  productName: { color: "#F1F5F9", fontSize: 11, fontWeight: "800" },
+  progress: { height: 5, backgroundColor: "#0A1622", borderRadius: 4, marginTop: 6, overflow: "hidden" },
+  progressFill: { height: 5, backgroundColor: "#1E9E6A" },
+  quantity: { color: "#F2C879", fontSize: 11, fontWeight: "900" },
+  recent: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: "#20384D" },
+  amount: { color: "#F2C879", fontSize: 11, fontWeight: "900" },
+  alert: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#382A1A", borderWidth: 1, borderColor: "#9A6427", borderRadius: 16, padding: 12, marginBottom: 12 },
+  alertTitle: { color: "#F8C77B", fontSize: 12, fontWeight: "900" },
+  alertButton: { backgroundColor: "#9A6427", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 11, minHeight: 42, justifyContent: "center" },
+  alertButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
+  search: { backgroundColor: "#0A1622", borderWidth: 1, borderColor: "#29475D", borderRadius: 12, color: "#F1F5F9", paddingHorizontal: 13, paddingVertical: 11, minHeight: 48, marginVertical: 10 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  productCard: { width: "47%", backgroundColor: "#0D1D2C", borderWidth: 1, borderColor: "#29475D", borderRadius: 15, padding: 9, minHeight: 164 },
+  productImage: { height: 88, backgroundColor: "#173247", borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 8 },
+  price: { color: "#F2C879", fontSize: 11, fontWeight: "900", marginTop: 5 },
+  addButton: { minHeight: 36, borderRadius: 9, backgroundColor: "#174A40", alignItems: "center", justifyContent: "center", paddingHorizontal: 7, marginTop: 8 },
+  addButtonText: { color: "#A7F3D0", fontSize: 10, fontWeight: "900" },
+  packButton: { minHeight: 34, borderRadius: 9, borderWidth: 1, borderColor: "#9A6427", alignItems: "center", justifyContent: "center", paddingHorizontal: 6, marginTop: 6 },
+  packButtonText: { color: "#F2C879", fontSize: 9, fontWeight: "800" },
+  clear: { color: "#F08A91", fontSize: 10, fontWeight: "900" },
+  total: { color: "#F2C879", fontSize: 19, fontWeight: "900", marginTop: 13 },
+  checkout: { minHeight: 50, backgroundColor: "#1E9E6A", borderRadius: 13, alignItems: "center", justifyContent: "center", marginTop: 10 },
+  checkoutText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
+  notice: { color: "#A7F3D0", backgroundColor: "#102D2C", padding: 11, borderRadius: 10, fontSize: 11, marginTop: 12 },
+});
+
