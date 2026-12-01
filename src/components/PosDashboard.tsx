@@ -33,7 +33,7 @@ type Props = {
 };
 
 const TZ = "Africa/Dar_es_Salaam";
-const dateKey = (value: string | Date) => new Date(value).toLocaleDateString("en-CA", { timeZone: TZ });
+const dateKey = (value: string | Date) => (value instanceof Date ? value : new Date(value)).toLocaleDateString("en-CA", { timeZone: TZ });
 const completed = (sale: Sale) => sale.status === "completed" || sale.status === "partially_paid";
 
 export default function PosDashboard(p: Props) {
