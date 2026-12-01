@@ -192,29 +192,31 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
         <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{editing ? "Hariri bidhaa" : "Ongeza bidhaa mpya"}</Text>
       </View>
       <Text style={[s.label, !darkMode && { color: "#526477" }]}>PICHA YA BIDHAA</Text>
-      <View style={s.photoEditor}>
-        <View style={s.photoPreview}>
+      <View style={[s.photoEditor, darkMode && s.photoEditorDark]}>
+        <View style={[s.photoPreview, darkMode && s.photoPreviewDark]}>
           {selectedImage?.uri || imageUrl
             ? <Image source={{ uri: selectedImage?.uri ?? imageUrl! }} style={s.photoImage} resizeMode="cover" />
-            : <View style={s.photoEmpty}><Text style={s.photoGlyph}>▣</Text><Text style={s.photoEmptyText}>NO PHOTO</Text></View>}
+            : <View style={s.photoEmpty}><Text style={[s.photoGlyph, !darkMode && { color: "#64748B" }]}>▧</Text><Text style={[s.photoEmptyText, !darkMode && { color: "#64748B" }]}>NO PHOTO</Text></View>}
         </View>
         <View style={s.photoActions}>
-          <Pressable disabled={busy} onPress={() => void chooseImage("camera")} style={s.photoButton}>
-            <Text style={s.photoButtonIcon}>◎</Text><Text style={s.photoButtonText}>Piga picha</Text>
-          </Pressable>
-          <Pressable disabled={busy} onPress={() => void chooseImage("gallery")} style={s.photoButtonSecondary}>
-            <Text style={s.photoButtonIcon}>▧</Text><Text style={s.photoButtonText}>Chagua Gallery</Text>
-          </Pressable>
-          <Text style={[s.photoHint, !darkMode && { color: "#64748B" }]}>JPG, PNG au WEBP · hadi 5 MB</Text>
+          <View style={s.photoActionRow}>
+            <Pressable disabled={busy} onPress={() => void chooseImage("camera")} style={[s.photoButton, busy && { opacity: 0.6 }]}>
+              <Text style={s.photoButtonIcon}>◎</Text><Text style={s.photoButtonText}>Piga picha</Text>
+            </Pressable>
+            <Pressable disabled={busy} onPress={() => void chooseImage("gallery")} style={[s.photoButtonSecondary, darkMode && s.photoButtonSecondaryDark, busy && { opacity: 0.6 }]}>
+              <Text style={[s.photoButtonIcon, !darkMode && { color: "#166534" }]}>▧</Text><Text style={[s.photoButtonText, !darkMode && { color: "#166534" }]}>Chagua Gallery</Text>
+            </Pressable>
+          </View>
+          <Text style={[s.photoHint, darkMode && { color: "#CBD5E1" }]}>JPG, PNG au WEBP · hadi 5 MB</Text>
         </View>
       </View>
       <Text style={[s.label, !darkMode && { color: "#526477" }]}>TAARIFA ZA BIDHAA</Text>
-      <TextInput value={name} onChangeText={setName} placeholder="Jina la bidhaa" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
-      <TextInput value={sku} onChangeText={setSku} placeholder="SKU / Barcode (hiari)" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
-      <TextInput value={unit} onChangeText={setUnit} placeholder="Unit (mf. piece, kg, lita)" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
-      {canViewCost && <TextInput value={cost} onChangeText={setCost} placeholder="Bei ya kununua (TZS)" keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>}
-      <TextInput value={price} onChangeText={setPrice} placeholder="Bei ya kuuza (TZS)" keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
-      <TextInput value={reorder} onChangeText={setReorder} placeholder="Tahadhari ya stock" keyboardType="decimal-pad" placeholderTextColor="#8194A5" style={[s.input, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" }]}/>
+      <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Jina la bidhaa</Text><TextInput value={name} onChangeText={setName} placeholder="Jina la bidhaa" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
+      <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>SKU / Barcode (hiari)</Text><TextInput value={sku} onChangeText={setSku} placeholder="SKU / Barcode (hiari)" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
+      <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Kipimo (mf. piece, kg, lita)</Text><TextInput value={unit} onChangeText={setUnit} placeholder="Unit (mf. piece, kg, lita)" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
+      {canViewCost && <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Bei ya kununua (TZS)</Text><TextInput value={cost} onChangeText={setCost} placeholder="Bei ya kununua (TZS)" keyboardType="decimal-pad" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>}
+      <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Bei ya kuuza (TZS)</Text><TextInput value={price} onChangeText={setPrice} placeholder="Bei ya kuuza (TZS)" keyboardType="decimal-pad" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
+      <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Tahadhari ya stock</Text><TextInput value={reorder} onChangeText={setReorder} placeholder="Tahadhari ya stock" keyboardType="decimal-pad" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
       <Pressable disabled={busy} onPress={save} style={[s.button, busy && { opacity: 0.6 }]}><Text style={s.buttonText}>{busy ? "Inahifadhi..." : editing ? "Hifadhi mabadiliko" : "＋  Ongeza bidhaa"}</Text></Pressable>
       {editing && <Pressable disabled={busy} onPress={reset} style={s.secondary}><Text style={s.secondaryText}>Ghairi uhariri</Text></Pressable>}
       {!!message && <Text style={s.message}>{message}</Text>}
@@ -244,39 +246,47 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
 
 const s = StyleSheet.create({
   content: { paddingBottom: 28 },
-  intro: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 6 },
+  intro: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 },
   introCopy: { flex: 1 },
   eyebrow: { color: "#75E0B8", fontSize: 10, fontWeight: "900", letterSpacing: 1.8, marginBottom: 5 },
   title: { color: "#F4F7FA", fontSize: 25, fontWeight: "900", letterSpacing: -0.5 },
-  copy: { color: "#91A4B5", fontSize: 12, lineHeight: 18, marginTop: 5 },
+  copy: { color: "#B8C7D5", fontSize: 12, lineHeight: 19, marginTop: 5 },
   countBadge: { minWidth: 62, minHeight: 62, borderRadius: 17, backgroundColor: "#173D36", borderWidth: 1, borderColor: "#D7B56D", alignItems: "center", justifyContent: "center", padding: 7 },
   countValue: { color: "#F2D99F", fontSize: 22, fontWeight: "900" },
   countLabel: { color: "#75E0B8", fontSize: 8, fontWeight: "900", letterSpacing: 1 },
-  panel: { backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 19, padding: 16, marginTop: 14 },
+  panel: { backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 17, padding: 17, marginTop: 10 },
   sectionTop: { flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 14 },
   sectionMarker: { width: 4, height: 21, borderRadius: 4, backgroundColor: "#D7B56D" },
   heading: { color: "#FFF", fontSize: 16, fontWeight: "900" },
-  label: { color: "#91A4B5", fontSize: 9, fontWeight: "900", letterSpacing: 1.3, marginTop: 10, marginBottom: 8 },
-  photoEditor: { flexDirection: "row", alignItems: "center", gap: 13, padding: 12, borderRadius: 15, backgroundColor: "#0B1B2A", borderWidth: 1, borderColor: "#29475D", marginBottom: 7 },
-  photoPreview: { width: 104, height: 104, borderRadius: 13, overflow: "hidden", backgroundColor: "#173247", borderWidth: 1, borderColor: "#D7B56D" },
+  label: { color: "#CBD5E1", fontSize: 10, fontWeight: "900", letterSpacing: 1.1, marginTop: 12, marginBottom: 8 },
+  photoEditor: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, backgroundColor: "#F8FAFC", borderWidth: 1, borderColor: "#DCE5EC", marginBottom: 10 },
+  photoEditorDark: { backgroundColor: "#13283B", borderColor: "#35546B" },
+  photoPreview: { width: 92, height: 92, flexShrink: 0, borderRadius: 12, overflow: "hidden", backgroundColor: "#EEF2F7", borderWidth: 1, borderColor: "#D6DEE8" },
+  photoPreviewDark: { backgroundColor: "#1D354A", borderColor: "#456178" },
   photoImage: { width: "100%", height: "100%" },
   photoEmpty: { flex: 1, alignItems: "center", justifyContent: "center" },
-  photoGlyph: { color: "#D7B56D", fontSize: 33, fontWeight: "900" },
-  photoEmptyText: { color: "#91A4B5", fontSize: 8, fontWeight: "900", letterSpacing: 1.2, marginTop: 3 },
-  photoActions: { flex: 1, gap: 7 },
-  photoButton: { backgroundColor: "#16785C", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8 },
-  photoButtonSecondary: { backgroundColor: "#173247", borderWidth: 1, borderColor: "#D7B56D", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8 },
-  photoButtonIcon: { color: "#F2D99F", fontSize: 16, fontWeight: "900" },
-  photoButtonText: { color: "#F4F7FA", fontSize: 11, fontWeight: "900" },
-  photoHint: { color: "#91A4B5", fontSize: 9, lineHeight: 13 },
-  input: { backgroundColor: "#0B1B2A", borderColor: "#29475D", borderWidth: 1, borderRadius: 12, color: "#F4F7FA", paddingHorizontal: 13, paddingVertical: 13, marginTop: 8, fontSize: 13 },
+  photoGlyph: { color: "#64748B", fontSize: 30, fontWeight: "900" },
+  photoEmptyText: { color: "#64748B", fontSize: 8, fontWeight: "900", letterSpacing: 1.1, marginTop: 3 },
+  photoActions: { flex: 1, minWidth: 0, gap: 8 },
+  photoActionRow: { flexDirection: "row", alignItems: "stretch", gap: 8 },
+  photoButton: { flex: 1, minWidth: 0, minHeight: 42, backgroundColor: "#16785C", borderRadius: 9, paddingHorizontal: 7, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
+  photoButtonSecondary: { flex: 1, minWidth: 0, minHeight: 42, backgroundColor: "#EAF7F1", borderWidth: 1, borderColor: "#B7E4CE", borderRadius: 9, paddingHorizontal: 7, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
+  photoButtonSecondaryDark: { backgroundColor: "#1B3D3A", borderColor: "#397B65" },
+  photoButtonIcon: { color: "#F2D99F", fontSize: 14, fontWeight: "900" },
+  photoButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", flexShrink: 1 },
+  photoHint: { color: "#64748B", fontSize: 9, lineHeight: 13, fontWeight: "600" },
+  fieldGroup: { marginTop: 10, gap: 5 },
+  fieldLabel: { color: "#475569", fontSize: 11, fontWeight: "800", letterSpacing: 0.1 },
+  fieldLabelDark: { color: "#DCE8F5" },
+  input: { backgroundColor: "#0B1B2A", borderColor: "#35546B", borderWidth: 1, borderRadius: 10, color: "#F4F7FA", paddingHorizontal: 13, paddingVertical: 12, marginTop: 0, fontSize: 13 },
+  inputLight: { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" },
   button: { backgroundColor: "#16785C", padding: 15, borderRadius: 13, alignItems: "center", marginTop: 13, borderWidth: 1, borderColor: "#43C99A" },
   secondary: { backgroundColor: "#173247", padding: 12, borderRadius: 11, alignItems: "center", marginTop: 8 },
   buttonText: { color: "#F5FFFA", fontWeight: "900", fontSize: 11 },
   secondaryText: { color: "#F4F7FA", fontWeight: "800", fontSize: 11 },
-  message: { color: "#75E0B8", fontSize: 11, marginTop: 10, lineHeight: 17 },
+  message: { color: "#86EFAC", fontSize: 11, fontWeight: "700", marginTop: 10, lineHeight: 18 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 19, marginBottom: 3 },
-  refresh: { color: "#75E0B8", fontWeight: "900", fontSize: 11 },
+  refresh: { color: "#86EFAC", fontWeight: "900", fontSize: 11 },
   item: { backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 15, padding: 11, marginTop: 9, flexDirection: "row", alignItems: "center", gap: 10 },
   itemPhoto: { width: 60, height: 60, borderRadius: 11, overflow: "hidden", backgroundColor: "#173247", borderWidth: 1, borderColor: "#29475D", alignItems: "center", justifyContent: "center" },
   itemPhotoImage: { width: "100%", height: "100%" },
