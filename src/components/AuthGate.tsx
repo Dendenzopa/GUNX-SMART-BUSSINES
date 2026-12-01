@@ -77,6 +77,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [membershipCheckError, setMembershipCheckError] = useState<string | null>(null);
   const [membershipCheckAttempt, setMembershipCheckAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">("login");
@@ -417,19 +418,27 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
   async function signInWithGoogle() {
     if (!supabase) { setMessage("Huduma ya kuingia haijawekwa tayari."); return; }
-    setBusy(true); setMessage("");
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: getAuthRedirectUrl(), skipBrowserRedirect: true }
-    });
-    setBusy(false);
-    if (error) { setMessage("Imeshindikana kuanza Google login: " + error.message); return; }
-    if (data.url) {
-      try {
-        if (Platform.OS === "web" && typeof window !== "undefined") window.location.assign(data.url);
-        else await Linking.openURL(data.url);
-      } catch { setMessage("Imeshindikana kufungua Google login. Jaribu tena."); }
-    } else setMessage("Google login haijarudisha link. Hakikisha Google provider imewezeshwa Supabase.");
+    setBusy(true); setGoogleBusy(true); setMessage("Inaandaa ukurasa salama wa Google...");
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: getAuthRedirectUrl(), skipBrowserRedirect: true }
+      });
+      if (error) { setMessage("Imeshindikana kuanza Google login: " + error.message); return; }
+      if (!data.url) { setMessage("Google login haijarudisha link. Hakikisha Google provider imewezeshwa Supabase."); return; }
+      if (Platform.OS === "web" && typeof window !== "undefined") {
+        setMessage("Unaelekezwa kwenye Google. Tafadhali subiri...");
+        window.location.assign(data.url);
+        return;
+      }
+      await Linking.openURL(data.url);
+      setMessage("Ukurasa wa Google umefunguliwa. Kamilisha uthibitisho ili kurudi GUNX.");
+    } catch {
+      setMessage("Imeshindikana kufungua Google login. Jaribu tena.");
+    } finally {
+      setBusy(false);
+      setGoogleBusy(false);
+    }
   }
 
   async function createShopAndContinue(skipName = false) {
@@ -500,8 +509,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         <View style={[a.authCard, darkMode ? a.authCardDark : a.authCardLight]}>
           {mode === "login" && !phoneLogin && !inviteToken && <>
             <Pressable disabled={busy} onPress={signInWithGoogle} style={[a.googleButton, busy && a.buttonDisabled]}>
-              {busy ? <ActivityIndicator color="#4285F4" size="small"/> : <Text style={a.googleG}>G</Text>}
-              <Text style={a.googleText}>{busy ? "Inaelekeza kwenye Google..." : "Endelea kwa Google (Gmail)"}</Text>
+              {googleBusy ? <ActivityIndicator color="#4285F4" size="small"/> : <Text style={a.googleG}>G</Text>}
+              <Text style={a.googleText}>{googleBusy ? "Inaelekeza kwenye Google..." : "Endelea kwa Google (Gmail)"}</Text>
             </Pressable>
             <View style={a.orRow}><View style={a.orLine}/><Text style={[a.orText, darkMode ? a.orTextDark : a.orTextLight]}>AU</Text><View style={a.orLine}/></View>
           </>}
