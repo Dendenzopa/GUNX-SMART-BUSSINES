@@ -211,7 +211,7 @@ export default function PosDashboard(p: Props) {
               {product?.imageUrl ? <Image source={{ uri: product.imageUrl }} style={s.topThumb} resizeMode="cover" /> : <View style={s.topThumb}><Text style={{ color: "#F2C879" }}>▣</Text></View>}
               <View style={{ flex: 1 }}>
                 <Text style={s.productName}>{item.name}</Text>
-                <View style={s.progress}><View style={[s.progressFill, { width: (item.quantity / Math.max(1, topProducts[0].quantity) * 100) + "%" }]} /></View>
+                <View style={s.progress}><View style={[s.progressFill, { width: ((item.quantity / Math.max(1, topProducts[0].quantity) * 100) + "%") as any }]} /></View>
               </View>
               <Text style={s.quantity}>{item.quantity}</Text>
             </View>
