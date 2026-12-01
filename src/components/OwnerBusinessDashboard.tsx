@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Image, Modal, Pressable as NativePressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Modal, Pressable as NativePressable, StyleSheet, View } from "react-native";
 import LocalizedPressable from "./LocalizedPressable";
 const Pressable = LocalizedPressable;
 import LocalizedText from "./LocalizedText";
@@ -232,7 +232,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
       </View>
       <View style={s.heroIdentity}>
         <View style={s.singleLogoWrap}>
-          {heroMediaUrl && (heroMediaType === "business_logo" || heroMediaType === "owner_photo") ? <Image source={{ uri: heroMediaUrl }} resizeMode="contain" style={s.singleLogo} /> : <View style={s.logoEmpty}><Text style={s.logoCamera}>▣</Text><Text style={s.logoAdd}>ADD YOUR LOGO</Text><Text style={s.logoHint}>Weka nembo ya biashara</Text></View> }
+          {heroMediaUrl && (heroMediaType === "business_logo" || heroMediaType === "owner_photo") ? <Image source={{ uri: heroMediaUrl }} resizeMode="contain" style={s.singleLogo} /> : <View style={s.logoEmpty}><View style={s.logoMark}><Text style={s.logoCamera}>G</Text></View><Text style={s.logoAdd}>ADD YOUR LOGO</Text><Text style={s.logoHint}>Nembo ya biashara</Text></View> }
         </View>
         <View style={s.heroIdentityCopy}>
           <Text numberOfLines={2} style={[s.businessName,darkMode&&{color:"#F4F7FA"}]}>{businessName}</Text>
@@ -277,7 +277,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
       <View style={[s.summarySection,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
         <View style={s.summaryHeading}><Text style={s.summaryIcon}>▥</Text><Text style={[s.summaryTitle,darkMode&&{color:"#F4F7FA"}]}>Muhtasari wa Biashara</Text><Text style={s.summaryPeriod}>Leo</Text></View>
         <View style={s.summaryGrid}>
-          <View style={[s.summaryTile,darkMode&&s.summaryTileDark]}><Text style={s.summaryTileIcon}>🛒</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Mauzo ya Leo</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{refundsLoaded ? formatTZS(todaySales.reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(todayStart, new Date(now.getTime() + 1))) : "Inapakia"}</Text></View>
+          <View style={[s.summaryTile,darkMode&&s.summaryTileDark]}><Text style={s.summaryTileIcon}>🛒</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Mauzo ya Leo</Text><View style={s.loadingValue}>{refundsLoaded ? <Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(todaySales.reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(todayStart, new Date(now.getTime() + 1)))}</Text> : <><ActivityIndicator size="small" color={darkMode ? "#6EE7B7" : "#15803D"} /><Text style={[s.loadingLabel,darkMode&&{color:"#CBD5E1"}]}>Inapakia mauzo...</Text></>}</View></View>
           <View style={[s.summaryTile,darkMode&&s.summaryTileDark]}><Text style={s.summaryTileIcon}>📦</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#CBD5E1"}]}>Bidhaa Hai</Text><Text style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{activeProducts}</Text></View>
           <View style={[s.summaryTile,darkMode&&s.summaryTileDark]}><Text style={[s.summaryTileIcon]}>👛</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#CBD5E1"}]}>Madeni</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(debts.reduce((sum, item) => sum + item.balance, 0))}</Text></View>
           <View style={[s.summaryTile,darkMode&&s.summaryTileDark]}><Text style={s.summaryTileIcon}>💰</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#CBD5E1"}]}>Thamani ya Stock</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(stockValue)}</Text></View>
@@ -295,8 +295,9 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           {periodMenu && <View style={s.periodOptions}>
             {(["Leo", "Wiki"] as const).map(option => <Pressable key={option} onPress={() => { setPeriod(option); setPeriodMenu(false); }} style={s.periodOption}><Text style={s.periodOptionText}>{option}</Text></Pressable>)}
           </View>}
-          <Text numberOfLines={1} style={[s.chartTotal,darkMode&&{color:"#F4F7FA"}]}>{refundsLoaded ? formatTZS(chartTotal) : "Inapakia"}</Text>
+          <View style={s.chartTotalRow}>{refundsLoaded ? <Text numberOfLines={1} style={[s.chartTotal,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(chartTotal)}</Text> : <><ActivityIndicator size="small" color={darkMode ? "#6EE7B7" : "#15803D"} /><Text style={[s.chartLoadingText,darkMode&&{color:"#CBD5E1"}]}>Inapakia muhtasari wa mauzo...</Text></>}</View>
           <View style={s.chartLegend}><Text style={[s.chartSubLabel,darkMode&&{color:"#F4F7FA"}]}>Mauzo {period.toLowerCase()}</Text><Text style={[s.trendPill, { color: chartColor }]}>{trendLabel}</Text></View>
+          {refundsLoaded ? <>
           <View style={s.chartPlot}>
             <View style={[s.chartGridLine, { top: 22 }]} /><View style={[s.chartGridLine, { top: 57 }]} />
             <View style={s.chartYAxis}><Text style={s.axisSmall}>{formatTZS(chartMax)}</Text><Text style={s.axisSmall}>0</Text></View>
@@ -315,6 +316,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           </View>
           <View style={s.chartAxis}>{chartPoints.map(point => <Text key={point.label} style={s.axisText}>{period === "Leo" ? point.label.slice(0, 2) : point.label.slice(0, 3)}</Text>)}</View>
           <Text style={s.chartFoot}>Hujisasisha mauzo yanapoingia · Ulinganisho wa kipindi kilichopita</Text>
+          </> : <View style={[s.chartLoadingPanel,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><ActivityIndicator size="large" color={darkMode ? "#6EE7B7" : "#15803D"} /><Text style={[s.chartLoadingText,darkMode&&{color:"#CBD5E1"}]}>Tunasoma taarifa za mauzo...</Text><Text style={[s.chartFoot,darkMode&&{color:"#CBD5E1"}]}>Taarifa zitaonekana zikishapakiwa.</Text></View>}
         </View>
 
         <View style={[s.quickCard, s.splitCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
@@ -396,10 +398,10 @@ const s = StyleSheet.create({
   ownerWelcomeCopy: { flex: 1, minWidth: 0 },
   ownerWelcome: { color: "#E9C96D", fontSize: 15, fontWeight: "900", letterSpacing: 0.3 },
   ownerProfileName: { color: "#FFFFFF", fontSize: 19, fontWeight: "900", marginTop: 3, letterSpacing: 0.1 },
-  ownerProfileEmail: { color: "#DCE8F5", fontSize: 11, marginTop: 3 },
+  ownerProfileEmail: { color: "#F1F5F9", fontSize: 11, fontWeight: "600", marginTop: 3 },
   ownerRoleBadge: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, backgroundColor: "#0B6B55", borderColor: "#41D5A2", borderWidth: 1, borderRadius: 20, paddingHorizontal: 11, paddingVertical: 5, marginTop: 7 },
   ownerRoleDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#4ADE80" },
-  ownerRoleText: { color: "#D9FFEF", fontSize: 13, fontWeight: "900", letterSpacing: 1.1 },
+  ownerRoleText: { color: "#F0FFF8", fontSize: 13, fontWeight: "900", letterSpacing: 1.1 },
   googleProfile: { flexDirection: "row", alignItems: "center", gap: 7, maxWidth: 190, minWidth: 0 },
   googleAvatar: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: "#D7B56D", backgroundColor: "#E2E8F0" },
   googleAvatarFallback: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: "#D7B56D", backgroundColor: "#102438", alignItems: "center", justifyContent: "center" },
@@ -420,10 +422,11 @@ const s = StyleSheet.create({
   notificationDot: { position: "absolute", right: 4, top: 4, width: 7, height: 7, borderRadius: 4, backgroundColor: "#FACC15", borderWidth: 1, borderColor: "#FFFFFF" },
   heroIdentity: { flexDirection: "row", alignItems: "center", justifyContent: "flex-start", marginTop: 8, gap: 13, minHeight: 82 },
   singleLogoWrap: { width: 88, height: 76, flexShrink: 0, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderRadius: 12, borderWidth: 1, borderColor: "#E2E8F0", overflow: "hidden" },
-  logoEmpty: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center", backgroundColor: "#F8FAFC", padding: 4 },
-  logoCamera: { color: "#159A70", fontSize: 22, fontWeight: "800" },
+  logoEmpty: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center", backgroundColor: "#F8FAFC", padding: 4, gap: 1 },
+  logoMark: { width: 30, height: 30, borderRadius: 9, backgroundColor: "#E8F7F0", borderWidth: 1, borderColor: "#B7E4CE", alignItems: "center", justifyContent: "center" },
+  logoCamera: { color: "#116B4A", fontSize: 21, fontWeight: "900" },
   logoAdd: { color: "#0B1F4A", fontSize: 8, fontWeight: "900", letterSpacing: 0.3, marginTop: 3, textAlign: "center" },
-  logoHint: { color: "#64748B", fontSize: 7, marginTop: 2, textAlign: "center" },
+  logoHint: { color: "#475569", fontSize: 7, fontWeight: "600", marginTop: 2, textAlign: "center" },
   singleLogo: { width: "100%", height: "100%" },
   logoUploadBanner: { width: "100%", minHeight: 82, flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 13, borderWidth: 1, borderStyle: "dashed", borderColor: "#60A5FA", backgroundColor: "#FFFFFF" },
   logoPreview: { width: 58, height: 58, borderRadius: 10, backgroundColor: "#DBEAFE", alignItems: "center", justifyContent: "center", overflow: "hidden" },
@@ -439,7 +442,7 @@ const s = StyleSheet.create({
   heroStatusRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   businessName: { color: "#0B1F4A", fontSize: 19, fontWeight: "900", letterSpacing: -0.2 },
   heroTag: { color: "#E0F2FE", fontSize: 10, fontWeight: "800", marginTop: 4 },
-  onlineText: { color: "#15803D", fontSize: 9, fontWeight: "900", marginTop: 0 },
+  onlineText: { color: "#166534", fontSize: 10, fontWeight: "900", marginTop: 0 },
   heroMedia: { width: 76, height: 76, borderRadius: 15, borderWidth: 2, borderColor: "#F2D99F", backgroundColor: "#075985", alignItems: "center", justifyContent: "center" },
   heroImage: { width: 72, height: 72, borderRadius: 13 },
   heroPlaceholder: { color: "#155EEF", fontSize: 27, fontWeight: "900" },
@@ -466,6 +469,8 @@ const s = StyleSheet.create({
   summaryTileIcon: { fontSize: 28 },
   summaryTileLabel: { color: "#475569", fontSize: 12, fontWeight: "700", marginTop: 5 },
   summaryTileValue: { color: "#102438", fontSize: 18, fontWeight: "900", marginTop: 4 },
+  loadingValue: { minHeight: 28, flexDirection: "row", alignItems: "center", gap: 7, marginTop: 4 },
+  loadingLabel: { color: "#475569", fontSize: 10, fontWeight: "700" },
   systemCard: { backgroundColor: "#FFFFFF", borderRadius: 15, padding: 16, borderWidth: 1, borderColor: "#E2E8F0", elevation: 1, gap: 4 },
   systemHeading: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 3 },
   systemBell: { color: "#159A70", fontSize: 25, fontWeight: "900" },
@@ -488,6 +493,9 @@ const s = StyleSheet.create({
   periodOption: { paddingHorizontal: 12, paddingVertical: 7 },
   periodOptionText: { color: "#0B1F4A", fontSize: 10, fontWeight: "800" },
   chartTotal: { color: "#0B1F4A", fontSize: 13, fontWeight: "900", marginTop: 8 },
+  chartTotalRow: { minHeight: 31, flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
+  chartLoadingText: { color: "#334155", fontSize: 11, fontWeight: "700" },
+  chartLoadingPanel: { height: 105, marginTop: 7, borderRadius: 10, borderWidth: 1, borderColor: "#E2E8F0", backgroundColor: "#F8FAFC", alignItems: "center", justifyContent: "center", gap: 6 },
   chartLegend: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 3, marginTop: 2 },
   chartSubLabel: { color: "#475569", fontSize: 11, fontWeight: "600" },
   trendPill: { fontSize: 7, fontWeight: "900" },
@@ -502,7 +510,7 @@ const s = StyleSheet.create({
   chartCalloutText: { fontSize: 7, fontWeight: "900" },
   chartAxis: { flexDirection: "row", justifyContent: "space-between", paddingLeft: 12 },
   axisText: { color: "#475569", fontSize: 9 },
-  chartFoot: { color: "#64748B", fontSize: 10, lineHeight: 15, marginTop: 8 },
+  chartFoot: { color: "#475569", fontSize: 10, lineHeight: 15, marginTop: 8 },
   quickRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: "#F1F5F9" },
   quickBadge: { width: 38, height: 38, borderRadius: 12, color: "#FFFFFF", fontSize: 23, fontWeight: "900", textAlign: "center", textAlignVertical: "center", overflow: "hidden" },
   quickLabel: { flex: 1, color: "#243B53", fontSize: 13, fontWeight: "800" },
