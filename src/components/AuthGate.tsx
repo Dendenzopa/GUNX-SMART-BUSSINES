@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, AppState, Linking, Platform, Pressable as NativePressable, SafeAreaView, ScrollView, StyleSheet, TextInput as NativeTextInput, View, Image } from "react-native";
+import { ActivityIndicator, AppState, Linking, Platform, SafeAreaView, ScrollView, StyleSheet, TextInput as NativeTextInput, View, Image } from "react-native";
+import * as SplashScreen from "expo-splash-screen";
 import LocalizedPressable from "./LocalizedPressable";
 const Pressable = LocalizedPressable;
 import LocalizedTextInput from "./LocalizedTextInput";
@@ -12,6 +13,10 @@ import { GUNX_OFFICIAL_LOGO } from "../branding";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, supabaseConfigured } from "../lib/supabase";
 import { registerAppInstallation, recordSignedInActivity } from "../services/appAnalytics";
+
+// Keep the native splash visible until the initial auth/session check completes.
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ duration: 480, fade: true });
 
 type ShopRole = "owner" | "manager" | "cashier" | "stockkeeper";
 type BusinessMode = "general_business" | "pharmacy";
@@ -72,6 +77,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [membershipCheckError, setMembershipCheckError] = useState<string | null>(null);
   const [membershipCheckAttempt, setMembershipCheckAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">("login");
@@ -412,19 +418,27 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
   async function signInWithGoogle() {
     if (!supabase) { setMessage("Huduma ya kuingia haijawekwa tayari."); return; }
-    setBusy(true); setMessage("");
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: getAuthRedirectUrl(), skipBrowserRedirect: true }
-    });
-    setBusy(false);
-    if (error) { setMessage("Imeshindikana kuanza Google login: " + error.message); return; }
-    if (data.url) {
-      try {
-        if (Platform.OS === "web" && typeof window !== "undefined") window.location.assign(data.url);
-        else await Linking.openURL(data.url);
-      } catch { setMessage("Imeshindikana kufungua Google login. Jaribu tena."); }
-    } else setMessage("Google login haijarudisha link. Hakikisha Google provider imewezeshwa Supabase.");
+    setBusy(true); setGoogleBusy(true); setMessage("Inaandaa ukurasa salama wa Google...");
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: getAuthRedirectUrl(), skipBrowserRedirect: true }
+      });
+      if (error) { setMessage("Imeshindikana kuanza Google login: " + error.message); return; }
+      if (!data.url) { setMessage("Google login haijarudisha link. Hakikisha Google provider imewezeshwa Supabase."); return; }
+      if (Platform.OS === "web" && typeof window !== "undefined") {
+        setMessage("Unaelekezwa kwenye Google. Tafadhali subiri...");
+        window.location.assign(data.url);
+        return;
+      }
+      await Linking.openURL(data.url);
+      setMessage("Ukurasa wa Google umefunguliwa. Kamilisha uthibitisho ili kurudi GUNX.");
+    } catch {
+      setMessage("Imeshindikana kufungua Google login. Jaribu tena.");
+    } finally {
+      setBusy(false);
+      setGoogleBusy(false);
+    }
   }
 
   async function createShopAndContinue(skipName = false) {
@@ -481,53 +495,51 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     setMessage("");
   }
 
+  useEffect(() => {
+    if (!loading) void SplashScreen.hideAsync().catch(() => {});
+  }, [loading]);
   if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
-  if (loading) return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}><ActivityIndicator color="#43C99A" size="large"/></SafeAreaView>;
-  if (!session || mode === "reset") return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}>
-    <ScrollView contentContainerStyle={a.authScroll} keyboardShouldPersistTaps="handled">
-    <View style={a.authContent}>
-      <ThemeToggle darkMode={darkMode} onPress={toggleTheme}/>
-      <Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={a.logoImage} resizeMode="contain"/>
-      <Text style={[a.title, darkMode && { color: "#F4F7FA" }]}>{mode === "signup" ? "Fungua akaunti" : mode === "forgot" ? "Umesahau password?" : mode === "reset" ? "Weka password mpya" : "Ingia kwenye akaunti yako"}</Text>
-      {mode === "login" && !phoneLogin && !inviteToken && <>
-        <Pressable disabled={busy} onPress={signInWithGoogle} style={a.googleButton}>
-          <Text style={a.googleG}>G</Text><Text style={a.googleText}>{busy ? "Subiri..." : "Endelea kwa Google (Gmail)"}</Text>
-        </Pressable>
-        <View style={a.orRow}><View style={a.orLine}/><Text style={a.orText}>AU</Text><View style={a.orLine}/></View>
-      </>}
-      {inviteToken && <Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Mwaliko wa mfanyakazi umepatikana. Tumia namba ya simu iliyowekwa na mmiliki wa biashara.</Text>}
-      {mode !== "reset" && (phoneLogin ? <View style={a.inputWrap}>
-        <Text style={{color:"#102B63",fontSize:20,marginHorizontal:4}}>☎</Text>
-        <TextInput value={phone} onChangeText={setPhone} autoCapitalize="none" keyboardType="phone-pad" autoComplete="tel" placeholder="07XXXXXXXX au +2557XXXXXXXX" placeholderTextColor="#65758B" style={a.input}/>
-      </View> : <View style={a.inputWrap}>
-        <EmailIcon/>
-        <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="Email Address" placeholderTextColor="#65758B" style={a.input}/>
-      </View>)}
-      {(mode === "login" || mode === "signup") && !(phoneOtpPending && phoneOtpLogin) ? <View style={a.inputWrap}>
-        <LockIcon/>
-        <TextInput value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="Password (angalau herufi 8)" placeholderTextColor="#65758B" style={a.input}/>
-        <Pressable onPress={()=>setShowPassword(v=>!v)} accessibilityLabel={showPassword ? "Ficha password" : "Onyesha password"} style={a.eyeButton}><Text style={a.eyeIcon}>{showPassword ? "◉" : "◎"}</Text></Pressable>
-      </View> : null}
-      {phoneOtpPending && <View style={a.inputWrap}>
-        <Text style={{color:"#102B63",fontSize:14,fontWeight:"900",marginHorizontal:4}}>SMS</Text>
-        <TextInput value={phoneOtp} onChangeText={setPhoneOtp} keyboardType="number-pad" placeholder="Code ya SMS" placeholderTextColor="#65758B" style={a.input}/>
-      </View>}
-      {mode === "reset" && <View style={a.inputWrap}>
-        <LockIcon/>
-        <TextInput value={newPassword} onChangeText={setNewPassword} secureTextEntry={!showPassword} placeholder="Password mpya (angalau herufi 8)" placeholderTextColor="#65758B" style={a.input}/>
-        <Pressable onPress={()=>setShowPassword(v=>!v)} accessibilityLabel={showPassword ? "Ficha password" : "Onyesha password"} style={a.eyeButton}><Text style={a.eyeIcon}>{showPassword ? "◉" : "◎"}</Text></Pressable>
-      </View>}
-      {mode === "login" && !phoneLogin && <Pressable onPress={()=>{setMode("forgot");setMessage("");}} style={a.forgotWrap}><Text style={a.forgotLink}>Umesahau password?</Text></Pressable>}
-      <Pressable disabled={busy} onPress={phoneOtpPending ? verifyPhoneOtp : mode === "signup" || mode === "login" ? authenticate : mode === "forgot" ? sendPasswordReset : saveNewPassword} style={a.button}><Text style={a.buttonText}>{busy ? "Subiri..." : phoneOtpPending ? "THIBITISHA SMS" : phoneLogin && mode === "signup" ? "JISAJILI KWA SIMU" : phoneLogin ? "INGIA KWA SIMU" : mode === "signup" ? "JISAJILI" : mode === "forgot" ? "TUMA LINK YA PASSWORD" : mode === "reset" ? "HIFADHI PASSWORD MPYA" : "INGIA"}</Text></Pressable>
-      {mode === "signup" && !phoneLogin && <Pressable disabled={busy} onPress={resendConfirmation}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Tuma tena email ya uthibitisho</Text></Pressable>}
-      {mode === "login" && !inviteToken && <Pressable onPress={()=>{setPhoneLogin(value=>!value);setPhoneOtpPending(false);setPhoneOtpLogin(false);setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>{phoneLogin ? "Ingia kwa Email" : "Ingia kwa namba ya simu"}</Text></Pressable>}
-      {mode === "login" && phoneLogin && !phoneOtpPending && <Pressable disabled={busy} onPress={()=>void requestPhoneLoginOtp()}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>{busy ? "Inatuma OTP..." : "Ingia kwa OTP ya SMS (simu mpya)"}</Text></Pressable>}
-      {phoneOtpPending && phoneOtpLogin && <Pressable onPress={()=>{setPhoneOtpPending(false);setPhoneOtpLogin(false);setPhoneOtp("");setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kutumia password</Text></Pressable>}
-      {mode !== "login" && mode !== "reset" && <Pressable onPress={()=>{setMode("login");setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kwenye Login</Text></Pressable>}
-      {mode === "login" && <Pressable onPress={()=>{setMode("signup");if(!inviteToken)setPhoneLogin(false);setMessage("");}} style={a.signupWrap}><Text style={[a.signupText, darkMode && { color: "#C1CED8" }]}>Huna akaunti? <Text style={[a.signupLink, darkMode && { color: "#75E0B8" }]}>Jisajili hapa</Text></Text></Pressable>}
-      {mode === "reset" && <Pressable onPress={()=>{setMode("login");setMessage("Omba link mpya kama link hii imeisha muda wake.");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kwenye Login</Text></Pressable>}
-      {!!message&&<Text style={[a.message, darkMode && { color: "#F2D99F" }]}>{message}</Text>}
-    </View>
+  if (loading) return <SafeAreaView style={a.splashScreen}><View style={a.splashBrandStage}><Image accessibilityLabel="GUNX SMART BUSINESS" source={GUNX_OFFICIAL_LOGO} style={a.splashLogo} resizeMode="contain"/><ActivityIndicator color="#43C99A" size="small" style={a.splashIndicator}/></View></SafeAreaView>;
+  if (!session || mode === "reset") return <SafeAreaView style={[a.safe, darkMode ? a.safeDark : a.safeLight]}>
+    <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
+      <View style={a.authContent}>
+        <View style={a.authTopBar}><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
+        <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={a.logoImage} resizeMode="contain" fadeDuration={0}/></View>
+        <Text style={[a.title, darkMode ? a.titleDark : a.titleLight]}>{mode === "signup" ? "Fungua akaunti" : mode === "forgot" ? "Umesahau password?" : mode === "reset" ? "Weka password mpya" : "Ingia kwenye akaunti yako"}</Text>
+        <View style={[a.authCard, darkMode ? a.authCardDark : a.authCardLight]}>
+          {mode === "login" && !phoneLogin && !inviteToken && <>
+            <Pressable disabled={busy} onPress={signInWithGoogle} style={[a.googleButton, busy && a.buttonDisabled]}>
+              {googleBusy ? <ActivityIndicator color="#4285F4" size="small"/> : <Text style={a.googleG}>G</Text>}
+              <Text style={a.googleText}>{googleBusy ? "Inaelekeza kwenye Google..." : "Endelea kwa Google (Gmail)"}</Text>
+            </Pressable>
+            <View style={a.orRow}><View style={a.orLine}/><Text style={[a.orText, darkMode ? a.orTextDark : a.orTextLight]}>AU</Text><View style={a.orLine}/></View>
+          </>}
+          {inviteToken && <Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Mwaliko wa mfanyakazi umepatikana. Tumia namba ya simu iliyowekwa na mmiliki wa biashara.</Text>}
+          {mode !== "reset" && <View style={a.fieldGroup}>
+            <Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>{phoneLogin ? "Namba ya simu" : "Barua pepe"}</Text>
+            <View style={a.inputWrap}>{phoneLogin ? <Text style={a.phoneIcon}>☎</Text> : <EmailIcon/>}
+              {phoneLogin ? <TextInput value={phone} onChangeText={setPhone} autoCapitalize="none" keyboardType="phone-pad" autoComplete="tel" placeholder="07XXXXXXXX au +2557XXXXXXXX" placeholderTextColor="#65758B" style={a.input}/> : <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="jina@example.com" placeholderTextColor="#65758B" style={a.input}/>}
+            </View>
+          </View>}
+          {(mode === "login" || mode === "signup") && !(phoneOtpPending && phoneOtpLogin) && <View style={a.fieldGroup}>
+            <Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>Password</Text>
+            <View style={a.inputWrap}><LockIcon/><TextInput value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="Password (angalau herufi 8)" placeholderTextColor="#65758B" style={a.input}/><Pressable onPress={()=>setShowPassword(v=>!v)} accessibilityLabel={showPassword ? "Ficha password" : "Onyesha password"} style={a.eyeButton}><Text style={a.eyeIcon}>{showPassword ? "◉" : "◎"}</Text></Pressable></View>
+          </View>}
+          {phoneOtpPending && <View style={a.fieldGroup}><Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>Code ya SMS</Text><View style={a.inputWrap}><Text style={a.phoneIcon}>SMS</Text><TextInput value={phoneOtp} onChangeText={setPhoneOtp} keyboardType="number-pad" placeholder="Ingiza code ya SMS" placeholderTextColor="#65758B" style={a.input}/></View></View>}
+          {mode === "reset" && <View style={a.fieldGroup}><Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>Password mpya</Text><View style={a.inputWrap}><LockIcon/><TextInput value={newPassword} onChangeText={setNewPassword} secureTextEntry={!showPassword} placeholder="Password mpya (angalau herufi 8)" placeholderTextColor="#65758B" style={a.input}/><Pressable onPress={()=>setShowPassword(v=>!v)} accessibilityLabel={showPassword ? "Ficha password" : "Onyesha password"} style={a.eyeButton}><Text style={a.eyeIcon}>{showPassword ? "◉" : "◎"}</Text></Pressable></View></View>}
+          {mode === "login" && !phoneLogin && <Pressable onPress={()=>{setMode("forgot");setMessage("");}} style={a.forgotWrap}><Text style={[a.forgotLink, darkMode && { color: "#75E0B8" }]}>Umesahau password?</Text></Pressable>}
+          <Pressable disabled={busy} onPress={phoneOtpPending ? verifyPhoneOtp : mode === "signup" || mode === "login" ? authenticate : mode === "forgot" ? sendPasswordReset : saveNewPassword} style={[a.button, busy && a.buttonDisabled]}>{busy && <ActivityIndicator color="#FFFFFF" size="small" style={a.buttonSpinner}/>}<Text style={a.buttonText}>{busy ? "Inachakata..." : phoneOtpPending ? "THIBITISHA SMS" : phoneLogin && mode === "signup" ? "JISAJILI KWA SIMU" : phoneLogin ? "INGIA KWA SIMU" : mode === "signup" ? "JISAJILI" : mode === "forgot" ? "TUMA LINK YA PASSWORD" : mode === "reset" ? "HIFADHI PASSWORD MPYA" : "INGIA"}</Text></Pressable>
+          {mode === "signup" && !phoneLogin && <Pressable disabled={busy} onPress={resendConfirmation}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Tuma tena email ya uthibitisho</Text></Pressable>}
+          {mode === "login" && !inviteToken && <Pressable onPress={()=>{setPhoneLogin(value=>!value);setPhoneOtpPending(false);setPhoneOtpLogin(false);setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>{phoneLogin ? "Ingia kwa Email" : "Ingia kwa namba ya simu"}</Text></Pressable>}
+          {mode === "login" && phoneLogin && !phoneOtpPending && <Pressable disabled={busy} onPress={()=>void requestPhoneLoginOtp()}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>{busy ? "Inatuma OTP..." : "Ingia kwa OTP ya SMS (simu mpya)"}</Text></Pressable>}
+          {phoneOtpPending && phoneOtpLogin && <Pressable onPress={()=>{setPhoneOtpPending(false);setPhoneOtpLogin(false);setPhoneOtp("");setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kutumia password</Text></Pressable>}
+          {mode !== "login" && mode !== "reset" && <Pressable onPress={()=>{setMode("login");setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kwenye Login</Text></Pressable>}
+          {mode === "login" && <Pressable onPress={()=>{setMode("signup");if(!inviteToken)setPhoneLogin(false);setMessage("");}} style={a.signupWrap}><Text style={darkMode ? a.signupTextDark : a.signupTextLight}>Huna akaunti? <Text style={[a.signupLink, darkMode && { color: "#75E0B8" }]}>Jisajili hapa</Text></Text></Pressable>}
+          {mode === "reset" && <Pressable onPress={()=>{setMode("login");setMessage("Omba link mpya kama link hii imeisha muda wake.");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kwenye Login</Text></Pressable>}
+          {!!message && <Text accessibilityLiveRegion="polite" style={[a.message, darkMode ? a.messageDark : a.messageLight]}>{message}</Text>}
+        </View>
+        <Text style={[a.authFooter, darkMode ? a.footerDark : a.footerLight]}>Your Business, Your Data, Your Privacy.</Text>
+      </View>
     </ScrollView>
   </SafeAreaView>;
   if (session && inviteToken && !shopLoading) return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}><View style={a.authContent}><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/><Text style={[a.title, darkMode && { color: "#F4F7FA" }]}>Thibitisha akaunti ya mfanyakazi</Text><Text style={[a.message, darkMode && { color: "#F2D99F" }]}>{message || "Mwaliko huu unahitaji akaunti ya simu inayolingana na namba iliyoalikwa."}</Text><Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Ikiwa umeingia kwa akaunti nyingine, toka kisha ingia kwa namba ya mfanyakazi iliyopokea mwaliko.</Text><Pressable disabled={busy} onPress={signOut} style={a.button}><Text style={a.buttonText}>TOKA NA BADILISHA AKAUNTI</Text></Pressable></View></SafeAreaView>;
@@ -573,9 +585,9 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 }
 
 const a = StyleSheet.create({
-  safe:{flex:1,backgroundColor:"#FFFFFF",paddingHorizontal:22},
-  themeToggle:{alignSelf:"flex-end",paddingHorizontal:12,paddingVertical:8,borderRadius:9,borderWidth:1,borderColor:"#CBD5E1",backgroundColor:"#F1F5F9",marginBottom:10},
-  themeToggleText:{color:"#142D42",fontSize:11,fontWeight:"900"},
+  safe:{flex:1,backgroundColor:"#061522"},
+  themeToggle:{alignSelf:"flex-end",paddingHorizontal:10,paddingVertical:6,borderRadius:8,borderWidth:1,borderColor:"#35546B",backgroundColor:"#102438",marginBottom:0,minHeight:30,justifyContent:"center"},
+  themeToggleText:{color:"#DCE8F5",fontSize:10,fontWeight:"800"},
   onboardingSafe:{flex:1,backgroundColor:"#FFFFFF"},
   onboardingScroll:{flexGrow:1,paddingBottom:30,backgroundColor:"#FFFFFF"},
   onboardingTop:{width:"100%",alignItems:"center",justifyContent:"center",paddingTop:18,paddingBottom:4},
@@ -598,11 +610,11 @@ const a = StyleSheet.create({
   uploadHint:{color:"#64748B",fontSize:13,textAlign:"center",marginTop:8},
   previewImage:{width:132,height:132,borderRadius:14},
   onboardingMessage:{color:"#8A5B00",fontSize:12,lineHeight:18,marginTop:14,textAlign:"center"},
-  authScroll:{flexGrow:1,justifyContent:"flex-start",paddingTop:16,paddingBottom:28},
-  authContent:{width:"100%",maxWidth:440,alignSelf:"center",backgroundColor:"transparent",paddingHorizontal:8,paddingTop:4,paddingBottom:12},
-  logoImage:{width:400,height:250,alignSelf:"center",marginTop:0,marginBottom:8,backgroundColor:"transparent"},
-  title:{color:"#102B63",fontWeight:"900",fontSize:25,textAlign:"center",marginTop:4,marginBottom:24,letterSpacing:-.35},
-  inputWrap:{minHeight:56,flexDirection:"row",alignItems:"center",borderWidth:1.2,borderColor:"#AEBED8",borderRadius:13,backgroundColor:"#FFFFFF",marginTop:13,paddingHorizontal:14},
+  authScroll:{flexGrow:1,justifyContent:"center",paddingTop:12,paddingBottom:22},
+  authContent:{width:"100%",maxWidth:460,alignSelf:"center",paddingHorizontal:20,paddingTop:8,paddingBottom:12},
+  logoImage:{width:252,height:158,alignSelf:"center",backgroundColor:"transparent"},
+  title:{fontWeight:"900",fontSize:23,lineHeight:30,textAlign:"center",marginTop:0,marginBottom:17,letterSpacing:-.3},
+  inputWrap:{minHeight:52,flexDirection:"row",alignItems:"center",borderWidth:1.2,borderColor:"#CBD5E1",borderRadius:11,backgroundColor:"#FFFFFF",marginTop:0,paddingHorizontal:12},
   emailIcon:{width:22,height:17,borderWidth:1.8,borderColor:"#102B63",borderRadius:3,marginHorizontal:4,marginRight:8,position:"relative",overflow:"hidden"},
   emailFoldLeft:{position:"absolute",width:13,height:13,borderLeftWidth:1.6,borderBottomWidth:1.6,borderColor:"#102B63",left:1,top:-7,transform:[{rotate:"-45deg"}]},
   emailFoldRight:{position:"absolute",width:13,height:13,borderRightWidth:1.6,borderBottomWidth:1.6,borderColor:"#102B63",right:1,top:-7,transform:[{rotate:"45deg"}]},
@@ -613,23 +625,55 @@ const a = StyleSheet.create({
   input:{flex:1,minWidth:0,color:"#14264A",paddingVertical:14,paddingHorizontal:8,fontSize:15},
   eyeButton:{padding:8,marginLeft:2},
   eyeIcon:{color:"#50627F",fontSize:22,fontWeight:"700"},
-  googleButton:{minHeight:56,flexDirection:"row",alignItems:"center",justifyContent:"center",borderWidth:1.2,borderColor:"#AEBED8",borderRadius:13,backgroundColor:"#FFFFFF",paddingHorizontal:14},
+  googleButton:{minHeight:50,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:10,borderWidth:1.2,borderColor:"#D4DEE8",borderRadius:11,backgroundColor:"#FFFFFF",paddingHorizontal:14},
   googleG:{fontSize:25,fontWeight:"900",color:"#4285F4",marginRight:14},
-  googleText:{fontSize:16,color:"#14264A",fontWeight:"800"},
+  googleText:{fontSize:13,color:"#14264A",fontWeight:"800"},
   orRow:{flexDirection:"row",alignItems:"center",gap:12,marginTop:16,marginBottom:2},
   orLine:{height:1,flex:1,backgroundColor:"#AAB9D4"},
   orText:{fontSize:13,color:"#14264A",fontWeight:"800"},
   forgotWrap:{alignItems:"flex-end",marginTop:14},
   forgotLink:{color:"#0645D8",fontWeight:"700",fontSize:14},
-  button:{backgroundColor:"#079B45",paddingVertical:17,borderRadius:13,alignItems:"center",marginTop:20,elevation:2,shadowColor:"#079B45",shadowOpacity:.16,shadowRadius:7,shadowOffset:{width:0,height:3}},
-  buttonText:{color:"#FFFFFF",fontWeight:"900",fontSize:17,letterSpacing:.4},
-  link:{color:"#0645D8",textAlign:"center",marginTop:17,fontWeight:"700"},
+  button:{minHeight:50,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:9,backgroundColor:"#078A5B",paddingVertical:14,borderRadius:11,marginTop:18,elevation:2,shadowColor:"#078A5B",shadowOpacity:.18,shadowRadius:7,shadowOffset:{width:0,height:3}},
+  buttonText:{color:"#FFFFFF",fontWeight:"900",fontSize:14,letterSpacing:.45},
+  link:{color:"#0B8F68",textAlign:"center",marginTop:14,fontWeight:"800",fontSize:12},
   signupWrap:{alignItems:"center",marginTop:18},
   signupText:{color:"#14264A",fontSize:14},
   signupLink:{color:"#0645D8",fontWeight:"900"},
-  message:{color:"#8A5B00",fontSize:12,lineHeight:18,marginTop:14,textAlign:"center"},
+  message:{fontSize:12,lineHeight:18,marginTop:13,textAlign:"center",paddingHorizontal:8},
   copy:{color:"#53647A",fontSize:13,lineHeight:20,marginBottom:12},
   warning:{color:"#8A5B00",fontSize:12,marginTop:14},
   card:{width:"100%",maxWidth:460,alignSelf:"center",backgroundColor:"#FFFFFF",borderColor:"#D9E2F1",borderWidth:1,borderRadius:18,padding:22},
-  brand:{color:"#102B63",fontWeight:"900",letterSpacing:1.3,fontSize:12}
+  brand:{color:"#102B63",fontWeight:"900",letterSpacing:1.3,fontSize:12},
+  splashScreen:{flex:1,backgroundColor:"#061522",alignItems:"center",justifyContent:"center"},
+  splashBrandStage:{width:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:28},
+  splashLogo:{width:290,height:190,alignSelf:"center"},
+  splashIndicator:{marginTop:8},
+  safeDark:{backgroundColor:"#061522"},
+  safeLight:{backgroundColor:"#F3F7FA"},
+  authScrollDark:{backgroundColor:"#061522"},
+  authScrollLight:{backgroundColor:"#F3F7FA"},
+  authTopBar:{height:34,flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:3},
+  topBarSpacer:{flex:1},
+  logoStage:{height:164,width:"100%",alignItems:"center",justifyContent:"center",marginBottom:2},
+  titleDark:{color:"#F4F7FA"},
+  titleLight:{color:"#142D42"},
+  authCard:{width:"100%",borderWidth:1,borderRadius:20,padding:18,shadowColor:"#000000",shadowOpacity:.16,shadowRadius:18,shadowOffset:{width:0,height:8},elevation:5},
+  authCardDark:{backgroundColor:"#0D2233",borderColor:"#29475D"},
+  authCardLight:{backgroundColor:"#FFFFFF",borderColor:"#D8E2EA"},
+  fieldGroup:{marginTop:12,gap:6},
+  fieldLabel:{fontSize:11,fontWeight:"900",letterSpacing:.35,marginLeft:2},
+  fieldLabelDark:{color:"#DCE8F5"},
+  fieldLabelLight:{color:"#334155"},
+  phoneIcon:{color:"#102B63",fontSize:17,fontWeight:"900",marginHorizontal:4,marginRight:8},
+  buttonDisabled:{opacity:.78},
+  buttonSpinner:{marginRight:1},
+  orTextDark:{color:"#B8C7D5"},
+  orTextLight:{color:"#64748B"},
+  signupTextDark:{color:"#DCE8F5",fontSize:12},
+  signupTextLight:{color:"#475569",fontSize:12},
+  messageDark:{color:"#F2D99F"},
+  messageLight:{color:"#8A5B00"},
+  authFooter:{fontSize:10,letterSpacing:.5,textAlign:"center",marginTop:16,fontWeight:"700"},
+  footerDark:{color:"#70889A"},
+  footerLight:{color:"#64748B"}
 });
