@@ -347,7 +347,7 @@ function createStyles(darkMode: boolean) {
   tab: { paddingHorizontal: 7, paddingVertical: 7, borderRadius: 8 },
   tabOn: { backgroundColor: tone("#174A40", "#D1FAE5") },
   tabText: { color: tone("#C5D2DE", "#475569"), fontSize: 11, fontWeight: "800" },
-  tabTextOn: { color: tone("#A7F3D0", "#065F46") },
+  tabTextOn: { color: tone("#A7F3D0", "#475569") },
   chart: { height: 142, flexDirection: "row", alignItems: "flex-end", gap: 3, marginTop: 12 },
   chartCol: { flex: 1, alignItems: "center", justifyContent: "flex-end", height: "100%" },
   track: { height: 110, width: "72%", backgroundColor: tone("#0A1622", "#F8FAFC"), borderRadius: 5, justifyContent: "flex-end", overflow: "hidden" },
