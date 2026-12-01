@@ -293,7 +293,7 @@ begin
  if to_regprocedure('public.get_shop_sales(uuid,uuid)') is not null then
   v_def:=pg_get_functiondef('public.get_shop_sales(uuid,uuid)'::regprocedure);
   v_def:=regexp_replace(v_def,
-   $pattern$WHERE s\.shop_id\s*=\s*p_shop_id AND \(p_sale_id IS NULL OR s\.id=p_sale_id\)$pattern$,
+   $pattern$WHERE s\.shop_id\s*=\s*p_shop_id AND \(p_sale_id IS NULL OR s\.id=p_sale_id\),
    $replacement$WHERE s.shop_id=p_shop_id
      AND s.branch_id IS NOT NULL
      AND public.has_branch_access(s.shop_id,s.branch_id)
