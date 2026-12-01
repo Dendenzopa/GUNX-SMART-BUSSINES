@@ -643,8 +643,7 @@ const a = StyleSheet.create({
   copy:{color:"#53647A",fontSize:13,lineHeight:20,marginBottom:12},
   warning:{color:"#8A5B00",fontSize:12,marginTop:14},
   card:{width:"100%",maxWidth:460,alignSelf:"center",backgroundColor:"#FFFFFF",borderColor:"#D9E2F1",borderWidth:1,borderRadius:18,padding:22},
-  brand:{color:"#102B63",fontWeight:"900",letterSpacing:1.3,fontSize:12}
-
+  brand:{color:"#102B63",fontWeight:"900",letterSpacing:1.3,fontSize:12},
   splashScreen:{flex:1,backgroundColor:"#061522",alignItems:"center",justifyContent:"center"},
   splashBrandStage:{width:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:28},
   splashLogo:{width:290,height:190,alignSelf:"center"},
