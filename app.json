@@ -7,12 +7,17 @@
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "scheme": "gunxsmartbusiness",
+    "icon": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.gunx.smartbusiness"
     },
     "android": {
-      "package": "com.gunx.smartbusiness"
+      "package": "com.gunx.smartbusiness",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
+        "backgroundColor": "#FFFFFF"
+      }
     },
     "web": {
       "bundler": "metro"
