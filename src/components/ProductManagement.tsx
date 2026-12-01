@@ -214,14 +214,15 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
       <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Jina la bidhaa</Text><TextInput value={name} onChangeText={setName} placeholder="Jina la bidhaa" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
       <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>SKU / Barcode (hiari)</Text><TextInput value={sku} onChangeText={setSku} placeholder="SKU / Barcode (hiari)" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
       <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Kipimo (mf. piece, kg, lita)</Text><TextInput value={unit} onChangeText={setUnit} placeholder="Unit (mf. piece, kg, lita)" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
+      <View style={[s.initialStockNote, darkMode && s.initialStockNoteDark]}><Text style={[s.initialStockLabel, darkMode && { color: "#DCE8F5" }]}>Stock ya kuanzia</Text><Text style={[s.initialStockValue, darkMode && { color: "#86EFAC" }]}>0</Text><Text style={[s.initialStockHint, darkMode && { color: "#B8C7D5" }]}>Stock huongezwa kupitia Pokea stock.</Text></View>
       {canViewCost && <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Bei ya kununua (TZS)</Text><TextInput value={cost} onChangeText={setCost} placeholder="Bei ya kununua (TZS)" keyboardType="decimal-pad" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>}
       <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Bei ya kuuza (TZS)</Text><TextInput value={price} onChangeText={setPrice} placeholder="Bei ya kuuza (TZS)" keyboardType="decimal-pad" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
       <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Tahadhari ya stock</Text><TextInput value={reorder} onChangeText={setReorder} placeholder="Tahadhari ya stock" keyboardType="decimal-pad" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
       <Pressable disabled={busy} onPress={save} style={[s.button, busy && { opacity: 0.6 }]}><Text style={s.buttonText}>{busy ? "Inahifadhi..." : editing ? "Hifadhi mabadiliko" : "＋  Ongeza bidhaa"}</Text></Pressable>
       {editing && <Pressable disabled={busy} onPress={reset} style={s.secondary}><Text style={s.secondaryText}>Ghairi uhariri</Text></Pressable>}
-      {!!message && <Text style={s.message}>{message}</Text>}
+      {!!message && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
     </View> : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Kubadilisha katalogi, picha, kuficha au kurejesha bidhaa kunaruhusiwa kwa Owner na Manager mwenye ruhusa ya products.manage.</Text>}
-    {!!message && !canManage && <Text style={s.message}>{message}</Text>}
+    {!!message && !canManage && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
     <View style={s.row}><Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Katalogi ya bidhaa ({items.filter(p => p.active).length})</Text><Pressable onPress={load}><Text style={[s.refresh, !darkMode && { color: "#087A5A" }]}>Refresh</Text></Pressable></View>
     {busy && <ActivityIndicator color="#43C99A"/>}
     {items.map(p => <View key={p.id} style={[s.item, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
@@ -276,6 +277,11 @@ const s = StyleSheet.create({
   photoButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", flexShrink: 1 },
   photoHint: { color: "#64748B", fontSize: 9, lineHeight: 13, fontWeight: "600" },
   fieldGroup: { marginTop: 10, gap: 5 },
+  initialStockNote: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 12, padding: 11, borderRadius: 10, backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0" },
+  initialStockNoteDark: { backgroundColor: "#173D36", borderColor: "#28634F" },
+  initialStockLabel: { color: "#166534", fontSize: 11, fontWeight: "800" },
+  initialStockValue: { color: "#166534", fontSize: 14, fontWeight: "900" },
+  initialStockHint: { color: "#475569", fontSize: 10, fontWeight: "600" },
   fieldLabel: { color: "#475569", fontSize: 11, fontWeight: "800", letterSpacing: 0.1 },
   fieldLabelDark: { color: "#DCE8F5" },
   input: { backgroundColor: "#0B1B2A", borderColor: "#35546B", borderWidth: 1, borderRadius: 10, color: "#F4F7FA", paddingHorizontal: 13, paddingVertical: 12, marginTop: 0, fontSize: 13 },
@@ -285,6 +291,7 @@ const s = StyleSheet.create({
   buttonText: { color: "#F5FFFA", fontWeight: "900", fontSize: 11 },
   secondaryText: { color: "#F4F7FA", fontWeight: "800", fontSize: 11 },
   message: { color: "#86EFAC", fontSize: 11, fontWeight: "700", marginTop: 10, lineHeight: 18 },
+  messageLight: { color: "#166534" },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 19, marginBottom: 3 },
   refresh: { color: "#86EFAC", fontWeight: "900", fontSize: 11 },
   item: { backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 15, padding: 11, marginTop: 9, flexDirection: "row", alignItems: "center", gap: 10 },
