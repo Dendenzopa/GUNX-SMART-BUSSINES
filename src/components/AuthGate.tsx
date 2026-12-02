@@ -128,7 +128,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         const authCode = query.get("code");
         if (authCode) {
           const { error } = await supabase.auth.exchangeCodeForSession(authCode);
-          if (error) setMessage("Imeshindikana kuthibitisha link: " + error.message);
+          if (error) setMessage("Link haijathibitishwa. Tafadhali omba link mpya.");
           else {
             if (Platform.OS === "web" && typeof window !== "undefined") {
               window.history.replaceState({}, document.title, window.location.pathname);
@@ -142,7 +142,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         const flowType = fragment.get("type") ?? query.get("type");
         if (accessToken && refreshToken) {
           const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-          if (error) setMessage("Imeshindikana kuthibitisha link: " + error.message);
+          if (error) setMessage("Link haijathibitishwa. Tafadhali omba link mpya.");
           else if (flowType === "recovery") {
             setMode("reset");
             setMessage("Weka password yako mpya.");
@@ -163,7 +163,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     }
 
     void supabase.auth.getSession().then(({ data, error }) => {
-      if (error) setMessage(error.message);
+      if (error) setMessage("Imeshindikana kufungua akaunti. Tafadhali ingia tena.");
       setSession(data.session);
       setLoading(false);
     });
@@ -240,7 +240,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         if (shopModeError) {
           const modeColumnNotInstalled = shopModeError.code === "42703" || /business_mode/i.test(shopModeError.message);
           if (!modeColumnNotInstalled) {
-            setMembershipCheckError("Imeshindikana kuthibitisha aina ya biashara: " + shopModeError.message);
+            setMembershipCheckError("Imeshindikana kuthibitisha aina ya biashara. Tafadhali wasiliana na msaada.");
             setShopLoading(false);
             return;
           }
@@ -265,7 +265,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       setShopLoading(false);
     }).catch((error: unknown) => {
       if (!active) return;
-      const reason = error instanceof Error ? error.message : "Imeshindikana kuthibitisha ruhusa za akaunti.";
+      const reason = "Imeshindikana kuthibitisha ruhusa za akaunti. Tafadhali ingia tena.";
       // Fail closed: never render a prior tenant's data after a rejected auth/RLS lookup.
       setShopId(null);
       setShopRole(null);
@@ -286,7 +286,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       if (!active) return;
       setShopLoading(false);
       if (error) {
-        setMessage("Mwaliko haujakubaliwa: " + error.message + ". Hakikisha umeingia kwa namba ile ile iliyopokea mwaliko.");
+        setMessage("Mwaliko haujakubaliwa. Hakikisha umeingia kwa namba ile ile iliyopokea mwaliko, kisha ujaribu tena.");
         return;
       }
       setInviteToken(null);
@@ -302,7 +302,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     setBusy(true);
     const { error } = await supabase.auth.signOut();
     setBusy(false);
-    if (error) setMessage("Imeshindikana kutoka kwenye akaunti: " + error.message);
+    if (error) setMessage("Imeshindikana kutoka kwenye akaunti. Tafadhali jaribu tena.");
   }
 
   async function authenticate() {
@@ -325,13 +325,13 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
           options: { data: { account_type: "employee" } }
         });
         setBusy(false);
-        if (error) setMessage("Usajili wa simu umeshindikana: " + error.message);
+        if (error) setMessage("Usajili wa simu umeshindikana. Tafadhali kagua taarifa zako.");
         else if (data.session) setMessage("Akaunti imetengenezwa. Inakubali mwaliko...");
         else { setPhoneOtpPending(true); setMessage("Tumetuma code ya uthibitisho kwa SMS. Ingiza code ili kukamilisha usajili."); }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ phone: normalizedPhone, password });
         setBusy(false);
-        if (error) setMessage("Kuingia kwa simu kumeshindikana: " + error.message);
+        if (error) setMessage("Kuingia kumeshindikana. Kagua namba na password yako.");
       }
       return;
     }
@@ -341,7 +341,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       ? await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: getAuthRedirectUrl() } })
       : await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (result.error) setMessage(result.error.message);
+    if (result.error) setMessage("Kuingia au kujisajili hakukukamilika. Kagua taarifa zako ujaribu tena.");
     else if (mode === "signup" && !result.data.session) setMessage("Akaunti imetengenezwa. Angalia Gmail kuthibitisha email. Usipopata ujumbe, bonyeza Tuma tena email.");
   }
 
