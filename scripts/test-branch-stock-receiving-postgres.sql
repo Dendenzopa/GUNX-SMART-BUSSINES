@@ -11,7 +11,7 @@ $$;
 CREATE TABLE public.shops(id uuid PRIMARY KEY,owner_id uuid NOT NULL REFERENCES auth.users(id),name text NOT NULL,business_mode text NOT NULL DEFAULT 'general_business');
 CREATE TABLE public.shop_members(shop_id uuid NOT NULL REFERENCES public.shops(id),user_id uuid NOT NULL REFERENCES auth.users(id),role text NOT NULL,PRIMARY KEY(shop_id,user_id));
 CREATE TABLE public.shop_member_permissions(shop_id uuid NOT NULL,user_id uuid NOT NULL,permission text NOT NULL,PRIMARY KEY(shop_id,user_id,permission));
-CREATE TABLE public.products(id uuid PRIMARY KEY,shop_id uuid NOT NULL REFERENCES public.shops(id),name text NOT NULL,active boolean NOT NULL DEFAULT true,stock_quantity numeric(14,3) NOT NULL DEFAULT 0,reorder_level numeric(14,3) NOT NULL DEFAULT 0,UNIQUE(shop_id,id));
+CREATE TABLE public.products(id uuid PRIMARY KEY,shop_id uuid NOT NULL REFERENCES public.shops(id),name text NOT NULL,unit text NOT NULL DEFAULT 'piece',cost_price numeric(14,2) NOT NULL DEFAULT 0,selling_price numeric(14,2) NOT NULL DEFAULT 0,active boolean NOT NULL DEFAULT true,stock_quantity numeric(14,3) NOT NULL DEFAULT 0,reorder_level numeric(14,3) NOT NULL DEFAULT 0,UNIQUE(shop_id,id));
 CREATE OR REPLACE FUNCTION public.is_shop_member(p_shop_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$ SELECT EXISTS(SELECT 1 FROM public.shop_members WHERE shop_id=p_shop_id AND user_id=auth.uid()); $$;
 CREATE OR REPLACE FUNCTION public.has_shop_role(p_shop_id uuid,p_roles text[]) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$ SELECT EXISTS(SELECT 1 FROM public.shop_members WHERE shop_id=p_shop_id AND user_id=auth.uid() AND role=ANY(p_roles)); $$;
 CREATE OR REPLACE FUNCTION public.has_shop_permission(p_shop_id uuid,p_permission text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$ SELECT EXISTS(SELECT 1 FROM public.shop_member_permissions WHERE shop_id=p_shop_id AND user_id=auth.uid() AND permission=p_permission) AND public.has_shop_role(p_shop_id,ARRAY['manager']::text[]); $$;
@@ -25,9 +25,11 @@ INSERT INTO public.shop_members(shop_id,user_id,role) VALUES
  ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','owner');
 INSERT INTO public.shop_member_permissions(shop_id,user_id,permission) VALUES
  ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','stock.manage');
-INSERT INTO public.products(id,shop_id,name,active,stock_quantity,reorder_level) VALUES
- ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','General product',true,10,2),
- ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','Medicine',true,0,1);
+INSERT INTO public.products(id,shop_id,name,unit,cost_price,selling_price,active,stock_quantity,reorder_level) VALUES
+ ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','General product','piece',500,800,true,10,2),
+ ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','Medicine','tablet',100,150,true,0,1),
+ ('20000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','Soda','bottle',500,1000,true,0,0),
+ ('20000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001','PIN SOFA','piece',1000,2000,true,0,0);
 GRANT USAGE ON SCHEMA public,auth TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_shop_member(uuid) TO authenticated;
@@ -38,6 +40,10 @@ GRANT SELECT ON public.shops,public.shop_members,public.products,auth.users TO a
 \ir ../supabase/migrations/20261130120000_branch_inventory_foundation.sql
 \ir ../supabase/migrations/20261130140000_branch_stock_transfers.sql
 \ir ../supabase/migrations/20261130150000_branch_stock_receiving.sql
+
+-- Minimal sale-item relation required to verify tenant/product-scoped unit snapshots.
+CREATE TABLE public.sale_items(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),product_id uuid NOT NULL REFERENCES public.products(id));
+\ir ../supabase/migrations/20261202120000_general_business_multi_unit_foundation.sql
 
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
@@ -88,3 +94,112 @@ BEGIN
 END $pharmacy$;
 RESET ROLE;
 SELECT 'Branch receiving, aggregate compatibility, idempotency, immutable ledger, legacy endpoint block and Pharmacy guard passed.' AS result;
+
+-- General Business multi-unit configuration and receiving: stock remains in base units.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+SET ROLE authenticated;
+DO $multi_unit_receive$
+DECLARE
+  b uuid;
+  soda_unit uuid;
+  sofa_unit uuid;
+  receipt_id uuid;
+  replay_id uuid;
+  soda_qty numeric;
+  sofa_qty numeric;
+  soda_cost numeric;
+  sofa_cost numeric;
+  movement_count integer;
+BEGIN
+  SELECT id INTO b FROM public.branches
+  WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
+
+  soda_unit:=public.save_product_unit_option(
+    '00000000-0000-0000-0000-000000000001',
+    '20000000-0000-0000-0000-000000000003',
+    'crate',24,20000,NULL,true
+  );
+  sofa_unit:=public.save_product_unit_option(
+    '00000000-0000-0000-0000-000000000001',
+    '20000000-0000-0000-0000-000000000004',
+    'box',40,65000,NULL,true
+  );
+
+  receipt_id:=public.receive_branch_stock_in_unit(
+    '00000000-0000-0000-0000-000000000001',b,
+    jsonb_build_array(
+      jsonb_build_object('product_id','20000000-0000-0000-0000-000000000003','unit_option_id',soda_unit,'quantity',2,'unit_cost',12000),
+      jsonb_build_object('product_id','20000000-0000-0000-0000-000000000004','unit_option_id',sofa_unit,'quantity',1,'unit_cost',40000)
+    ),
+    'multi-unit-receive-0001','initial multi-unit stock'
+  );
+  replay_id:=public.receive_branch_stock_in_unit(
+    '00000000-0000-0000-0000-000000000001',b,
+    jsonb_build_array(
+      jsonb_build_object('product_id','20000000-0000-0000-0000-000000000003','unit_option_id',soda_unit,'quantity',2,'unit_cost',12000),
+      jsonb_build_object('product_id','20000000-0000-0000-0000-000000000004','unit_option_id',sofa_unit,'quantity',1,'unit_cost',40000)
+    ),
+    'multi-unit-receive-0001','initial multi-unit stock'
+  );
+  IF receipt_id<>replay_id THEN RAISE EXCEPTION 'Multi-unit receiving retry did not return original receipt'; END IF;
+
+  SELECT quantity INTO soda_qty FROM public.branch_stock
+   WHERE branch_id=b AND product_id='20000000-0000-0000-0000-000000000003';
+  SELECT quantity INTO sofa_qty FROM public.branch_stock
+   WHERE branch_id=b AND product_id='20000000-0000-0000-0000-000000000004';
+  SELECT stock_quantity,cost_price INTO soda_qty,soda_cost FROM public.products
+   WHERE id='20000000-0000-0000-0000-000000000003';
+  SELECT stock_quantity,cost_price INTO sofa_qty,sofa_cost FROM public.products
+   WHERE id='20000000-0000-0000-0000-000000000004';
+  IF soda_qty<>48 OR sofa_qty<>40 THEN
+    RAISE EXCEPTION 'Base-unit conversion wrong: soda %, PIN SOFA %',soda_qty,sofa_qty;
+  END IF;
+  IF soda_cost<>500 OR sofa_cost<>1000 THEN
+    RAISE EXCEPTION 'Weighted base-unit cost wrong: soda %, PIN SOFA %',soda_cost,sofa_cost;
+  END IF;
+  SELECT count(*) INTO movement_count FROM public.branch_stock_movements
+   WHERE receipt_id=receipt_id;
+  IF movement_count<>2 THEN RAISE EXCEPTION 'Expected one base-unit ledger movement per product'; END IF;
+
+  BEGIN
+    PERFORM public.receive_branch_stock_in_unit(
+      '00000000-0000-0000-0000-000000000001',b,
+      jsonb_build_array(jsonb_build_object('product_id','20000000-0000-0000-0000-000000000003','unit_option_id',soda_unit,'quantity',3,'unit_cost',12000)),
+      'multi-unit-receive-0001','changed payload'
+    );
+    RAISE EXCEPTION 'Changed payload reused multi-unit receiving key';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='Changed payload reused multi-unit receiving key' THEN RAISE; END IF;
+  END;
+
+  IF NOT EXISTS(SELECT 1 FROM public.product_unit_options
+    WHERE id=soda_unit AND conversion_factor=24 AND selling_price=20000)
+    OR NOT EXISTS(SELECT 1 FROM public.product_unit_options
+    WHERE id=sofa_unit AND conversion_factor=40 AND selling_price=65000) THEN
+    RAISE EXCEPTION 'Configured package conversion or selling price was not persisted';
+  END IF;
+END
+$multi_unit_receive$;
+RESET ROLE;
+
+-- Generic multi-unit receiving must not bypass Pharmacy batch/expiry handling.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',false);
+SET ROLE authenticated;
+DO $multi_unit_pharmacy_guard$
+DECLARE b uuid;
+BEGIN
+ SELECT id INTO b FROM public.branches
+ WHERE shop_id='00000000-0000-0000-0000-000000000002' AND is_primary;
+ BEGIN
+  PERFORM public.receive_branch_stock_in_unit(
+   '00000000-0000-0000-0000-000000000002',b,
+   '[{"product_id":"20000000-0000-0000-0000-000000000002","quantity":1,"unit_cost":100}]'::jsonb,
+   'pharmacy-unit-guard-01','must use batch'
+  );
+  RAISE EXCEPTION 'Pharmacy multi-unit generic receiving unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Pharmacy multi-unit generic receiving unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+END
+$multi_unit_pharmacy_guard$;
+RESET ROLE;
