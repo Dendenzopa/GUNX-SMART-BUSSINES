@@ -53,6 +53,9 @@ CREATE TABLE public.shop_invitations (
 CREATE UNIQUE INDEX shop_invitations_one_pending_phone
 ON public.shop_invitations(shop_id,phone_e164) WHERE accepted_at IS NULL;
 
+-- Match the production table's row-security boundary; the fixture owner remains postgres.
+ALTER TABLE public.shop_invitations ENABLE ROW LEVEL SECURITY;
+
 CREATE OR REPLACE FUNCTION public.has_shop_role(p_shop_id uuid, p_roles text[])
 RETURNS boolean LANGUAGE sql STABLE
 AS $role$
@@ -207,6 +210,18 @@ BEGIN
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'Non-owner created an invitation'; END IF;
 
+  -- Non-owner cannot revoke an invitation, even when they know its row id.
+  v_rejected:=false;
+  BEGIN
+    PERFORM public.revoke_shop_invitation(
+      '00000000-0000-0000-0000-000000000001',
+      (SELECT id FROM public.shop_invitations WHERE token=v_mismatch_token)
+    );
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Only the business owner can revoke employee invitations' THEN v_rejected:=true; ELSE RAISE; END IF;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Non-owner revoked an invitation'; END IF;
+
   PERFORM set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
   IF NOT public.revoke_shop_invitation(
     '00000000-0000-0000-0000-000000000001',
@@ -214,5 +229,34 @@ BEGIN
   ) THEN RAISE EXCEPTION 'Owner could not revoke an active invitation'; END IF;
 END;
 $invitation_lifecycle_test$;
+
+-- Verify the migration exposes only the intended RPC surface and does not grant direct table access.
+DO $access_control_test$
+DECLARE
+  fn text;
+BEGIN
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.shop_invitations'::regclass) THEN
+    RAISE EXCEPTION 'shop_invitations RLS is not enabled';
+  END IF;
+  IF has_table_privilege('authenticated','public.shop_invitations','SELECT')
+     OR has_table_privilege('authenticated','public.shop_invitations','INSERT')
+     OR has_table_privilege('authenticated','public.shop_invitations','UPDATE')
+     OR has_table_privilege('authenticated','public.shop_invitations','DELETE') THEN
+    RAISE EXCEPTION 'authenticated unexpectedly has direct shop_invitations table privileges';
+  END IF;
+  FOREACH fn IN ARRAY ARRAY[
+    'public.create_shop_invitation(uuid,text,text)',
+    'public.accept_shop_invitation(uuid)',
+    'public.revoke_shop_invitation(uuid,uuid)'
+  ] LOOP
+    IF NOT has_function_privilege('authenticated',fn,'EXECUTE') THEN
+      RAISE EXCEPTION 'authenticated cannot execute required invitation RPC: %',fn;
+    END IF;
+    IF has_function_privilege('anon',fn,'EXECUTE') THEN
+      RAISE EXCEPTION 'anon can execute invitation RPC: %',fn;
+    END IF;
+  END LOOP;
+END;
+$access_control_test$;
 
 SELECT 'Employee invitation lifecycle integration tests passed.' AS result;
