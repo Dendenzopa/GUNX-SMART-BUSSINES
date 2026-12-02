@@ -16,6 +16,9 @@ assert.match(app, /rpc\("get_my_branch_stock_alerts"/, "the Stock screen must lo
 assert.match(app, /receive_branch_stock[\s\S]*loadBranchStockPanel\(activeBranchId\)/, "receiving stock must refresh alerts so resolved warnings disappear");
 assert.match(app, /alert\.branch_id===activeBranchId/, "low-stock alerts must be filtered to the currently selected branch");
 assert.match(app, /rpc\("mark_branch_stock_alert_read"/, "users must be able to mark their own stock alert as read");
+assert.match(app, /alert\.status==="active"/, "only active low-stock alerts should be displayed");
+assert.match(app, /alert\.product_name/, "each alert must identify the affected product");
+assert.match(app, /alert\.reorder_level/, "each alert must show the configured reorder threshold");
 assert.match(app, /stockPanelRequest\.current/, "out-of-order branch requests must not restore stale stock history or alerts");
 assert.match(app, /stockPanelBranchId===activeBranchId/, "history rows must never be displayed under a different selected branch");
 assert.match(app, /stockOutType==="count"[\s\S]*stockOutType==="correction"/, "the UI must preview count and signed correction results");
