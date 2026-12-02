@@ -17,7 +17,7 @@ assert.match(app, /stockOutSubmitLock\.current/, "rapid repeat taps must not iss
 assert.match(app, /refreshProductsFromCloud\(\)[\s\S]*loadBranchStockPanel\(activeBranchId\)/, "successful adjustments must refresh catalogue, alerts and audit history");
 assert.match(app, /from\("branch_stock_adjustments"\)/, "the UI must load the branch-scoped adjustment history");
 assert.match(app, /rpc\("get_my_branch_stock_alerts",\{p_shop_id:shopId,p_branch_id:branchId\}\)/, "the Stock screen must request alerts for the selected branch");
-assert.match(app, /receive_branch_stock[\s\S]*loadBranchStockPanel\(activeBranchId\)/, "receiving stock must refresh alerts so resolved warnings disappear");
+assert.match(app, /receiveBranchStockInUnit[\s\S]*loadBranchStockPanel\(activeBranchId\)/, "unit-aware receiving must refresh alerts so resolved warnings disappear");
 assert.match(app, /alert\.branch_id===activeBranchId/, "low-stock alerts must be filtered to the currently selected branch");
 assert.match(app, /rpc\("mark_branch_stock_alert_read"/, "users must be able to mark their own stock alert as read");
 assert.match(app, /alert\.status==="active"/, "only active low-stock alerts should be displayed");

@@ -4,10 +4,10 @@ name: GUNX SMART BUSINESS CI
 
 on:
   push:
-    branches: [main, master, feature/email-auth-recovery, feature/white-login-screen, feat/business-owner-dashboard-design, integration/gunx-release-2026-11-30, integration/gunx-business-modes-2026-11-30, integration/gunx-branch-inventory-2026-11-30, integration/gunx-branch-transfers-2026-11-30, integration/gunx-branch-receiving-2026-11-30, integration/gunx-branch-checkout-2026-11-30, integration/gunx-branch-daily-close-2026-11-30, integration/gunx-pharmacy-fefo-2026-11-30, integration/gunx-pos-ai-release-2026-12-01, feature/global-sw-en-language-2026-12-01, feature/auth-splash-login-production-ui-2026-12-01, fix/fullscreen-splash-logo-and-ui-polish-2026-12-01, fix/branch-low-stock-alert-ui-and-sound-2026-12-02]
+    branches: [main, master, feature/email-auth-recovery, feature/white-login-screen, feat/business-owner-dashboard-design, integration/gunx-release-2026-11-30, integration/gunx-business-modes-2026-11-30, integration/gunx-branch-inventory-2026-11-30, integration/gunx-branch-transfers-2026-11-30, integration/gunx-branch-receiving-2026-11-30, integration/gunx-branch-checkout-2026-11-30, integration/gunx-branch-daily-close-2026-11-30, integration/gunx-pharmacy-fefo-2026-11-30, integration/gunx-pos-ai-release-2026-12-01, feature/global-sw-en-language-2026-12-01, feature/auth-splash-login-production-ui-2026-12-01, fix/fullscreen-splash-logo-and-ui-polish-2026-12-01, fix/branch-low-stock-alert-ui-and-sound-2026-12-02, feat/multi-unit-inventory-pricing-2026-12-02]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
-    branches: [main, master, integration/gunx-release-2026-11-30, integration/gunx-business-modes-2026-11-30, integration/gunx-branch-foundation-v2-2026-11-30, integration/gunx-branch-inventory-2026-11-30, integration/gunx-branch-transfers-2026-11-30, integration/gunx-branch-receiving-2026-11-30, integration/gunx-branch-checkout-2026-11-30, integration/gunx-branch-daily-close-2026-11-30, integration/gunx-pos-ai-release-2026-12-01, fix/branch-stock-out-ui-2026-12-02]
+    branches: [main, master, fix/pos-editable-quantity-2026-12-02, integration/gunx-release-2026-11-30, integration/gunx-business-modes-2026-11-30, integration/gunx-branch-foundation-v2-2026-11-30, integration/gunx-branch-inventory-2026-11-30, integration/gunx-branch-transfers-2026-11-30, integration/gunx-branch-receiving-2026-11-30, integration/gunx-branch-checkout-2026-11-30, integration/gunx-branch-daily-close-2026-11-30, integration/gunx-pos-ai-release-2026-12-01, fix/branch-stock-out-ui-2026-12-02]
 
 permissions:
   contents: read
@@ -126,6 +126,15 @@ jobs:
         run: |
           createdb gunx_branch_receiving_test
           PGDATABASE=gunx_branch_receiving_test psql -v ON_ERROR_STOP=1 -f scripts/test-branch-stock-receiving-postgres.sql
+      - name: Run General Business multi-unit conversion and receiving tests against disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          createdb gunx_multi_unit_test
+          PGDATABASE=gunx_multi_unit_test psql -v ON_ERROR_STOP=1 -f scripts/test-branch-stock-receiving-postgres.sql
       - name: Run branch-aware checkout migration against disposable PostgreSQL
         env:
           PGHOST: 127.0.0.1
