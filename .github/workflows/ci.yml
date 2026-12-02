@@ -126,6 +126,15 @@ jobs:
         run: |
           createdb gunx_branch_receiving_test
           PGDATABASE=gunx_branch_receiving_test psql -v ON_ERROR_STOP=1 -f scripts/test-branch-stock-receiving-postgres.sql
+      - name: Run General Business multi-unit conversion and receiving tests against disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          createdb gunx_multi_unit_test
+          PGDATABASE=gunx_multi_unit_test psql -v ON_ERROR_STOP=1 -f scripts/test-branch-stock-receiving-postgres.sql
       - name: Run branch-aware checkout migration against disposable PostgreSQL
         env:
           PGHOST: 127.0.0.1
