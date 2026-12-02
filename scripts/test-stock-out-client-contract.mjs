@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261202010000_branch_stock_audit_and_alerts.sql", import.meta.url), "utf8");
+
+assert.match(app, /Modal, KeyboardAvoidingView, Platform/, "stock adjustment UI must use a mobile-safe modal and keyboard avoidance");
+assert.match(app, /label="− Stock out"/, "each General Business stock item must expose a Stock Out action");
+assert.match(app, /supabase\.rpc\("adjust_branch_stock"/, "stock changes must go through the audited RPC");
+assert.match(app, /p_shop_id:shopId[\s\S]*p_branch_id:activeBranchId[\s\S]*p_product_id:product\.id/, "RPC must be scoped to the active tenant, branch and product");
+assert.match(app, /p_idempotency_key:key/, "RPC calls must retain an idempotency key");
+assert.match(app, /refreshProductsFromCloud\(\)[\s\S]*loadBranchStockAdjustments\(\)/, "successful adjustments must refresh catalogue and audit history");
+assert.match(app, /from\("branch_stock_adjustments"\)/, "the UI must load the branch-scoped adjustment history");
+assert.match(app, /stockOutType==="count"[\s\S]*stockOutType==="correction"/, "the UI must preview count and signed correction results");
+assert.match(migration, /create or replace function public\.adjust_branch_stock/, "the server adjustment RPC must exist");
+assert.match(migration, /public\.has_branch_access\(p_shop_id,p_branch_id\)/, "the RPC must verify branch access");
+assert.match(migration, /Stock adjustment permission required/, "the RPC must enforce stock adjustment roles/permission");
+assert.match(migration, /Adjustment would make branch stock negative/, "the RPC must reject negative branch stock");
+assert.match(migration, /insert into public\.branch_stock_movements/, "the RPC must append the movement ledger");
+assert.match(migration, /revoke all on function public\.adjust_branch_stock\([\s\S]*?from public,anon/, "the privileged RPC must not be executable by public or anon");
+
+console.log("Branch stock-out client contract checks passed.");
