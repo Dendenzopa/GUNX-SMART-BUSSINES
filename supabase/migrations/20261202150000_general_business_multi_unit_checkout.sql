@@ -158,6 +158,36 @@ $multi_unit_split_checkout$;
 revoke all on function public.checkout_sale_multi_unit_with_payment_splits(uuid,uuid,uuid,jsonb,jsonb,uuid,numeric) from public,anon;
 grant execute on function public.checkout_sale_multi_unit_with_payment_splits(uuid,uuid,uuid,jsonb,jsonb,uuid,numeric) to authenticated;
 
+-- Return the original sale-unit snapshot to authorized sales/report readers.
+do $multi_unit_sales_reader$
+declare
+  v_def text;
+begin
+  v_def:=pg_get_functiondef('public.get_shop_sales(uuid,uuid)'::regprocedure);
+  v_def:=regexp_replace(v_def,
+    $pattern(uuid,uuid,uuid,jsonb,text,numeric,uuid,numeric) is
+  'Branch-aware General Business checkout using server-owned unit conversion and selling price; stores sale quantity, stock and cost in base units and snapshots the selected selling unit.';
+comment on function public.checkout_sale_multi_unit_with_payment_splits(uuid,uuid,uuid,jsonb,jsonb,uuid,numeric) is
+  'Split tender adapter for server-authoritative multi-unit checkout; electronic tenders remain unverified until independently confirmed.';
+quantity'\s*,\s*si\.quantity\s*,\s*'unit_price'\s*,\s*si\.unit_price$pattern$,
+    $replacement(uuid,uuid,uuid,jsonb,text,numeric,uuid,numeric) is
+  'Branch-aware General Business checkout using server-owned unit conversion and selling price; stores sale quantity, stock and cost in base units and snapshots the selected selling unit.';
+comment on function public.checkout_sale_multi_unit_with_payment_splits(uuid,uuid,uuid,jsonb,jsonb,uuid,numeric) is
+  'Split tender adapter for server-authoritative multi-unit checkout; electronic tenders remain unverified until independently confirmed.';
+quantity',si.quantity,'unit_price',si.unit_price,
+      'sale_unit_name',si.sale_unit_name,
+      'sale_unit_quantity',si.sale_unit_quantity,
+      'unit_conversion_factor',si.unit_conversion_factor,
+      'sale_unit_price',si.sale_unit_price$replacement$,
+    'g'
+  );
+  if position('sale_unit_name' in v_def)=0 then
+    raise exception 'Could not extend get_shop_sales with multi-unit snapshots';
+  end if;
+  execute v_def;
+end;
+$multi_unit_sales_reader$;
+
 comment on function public.checkout_sale_multi_unit_in_branch(uuid,uuid,uuid,jsonb,text,numeric,uuid,numeric) is
   'Branch-aware General Business checkout using server-owned unit conversion and selling price; stores sale quantity, stock and cost in base units and snapshots the selected selling unit.';
 comment on function public.checkout_sale_multi_unit_with_payment_splits(uuid,uuid,uuid,jsonb,jsonb,uuid,numeric) is
