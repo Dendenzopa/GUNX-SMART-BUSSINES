@@ -606,7 +606,11 @@ const translations: Record<string, string> = {
   "Nje ya mtandao": "Offline",
   "Taarifa ya Mfumo": "System Notice",
   "Nyumbani": "Home",
-  "Inapakia...": "Loading..."
+  "Inapakia...": "Loading...",
+  "Zaidi": "More",
+  "Tunasoma taarifa za mauzo...": "Loading sales information...",
+  "mauzo yatasawazishwa mtandao utakaporejea.": "sales will sync when the connection returns.",
+  "Taarifa mpya zitasawazishwa mtandao utakaporejea.": "New information will sync when the connection returns."
 };
 
 export function translateText(value: string, language: "sw" | "en"): string {
