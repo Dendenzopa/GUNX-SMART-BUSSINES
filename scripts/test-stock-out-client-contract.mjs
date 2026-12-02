@@ -35,7 +35,7 @@ assert.match(migration, /revoke all on function public\.adjust_branch_stock\([\s
 
 console.log("Branch stock-out client contract checks passed.");
 
-assert.equal(packageJson.dependencies["expo-audio"], "~1.0.11", "short alert audio must use the SDK 54-compatible Expo Audio release");
+assert.equal(packageJson.dependencies["expo-audio"], "~1.1.1", "short alert audio must use the SDK 54-compatible Expo Audio release");
 assert.match(app, /stockAlertSoundEnabled/, "users must be able to mute stock alert sounds");
 assert.match(app, /AsyncStorage\.setItem\(stockAlertSoundStorageKey/, "the mute preference must persist on this device");
 assert.match(app, /playStockAlertSound\(\)/, "new branch low-stock alerts must play the short sound");
