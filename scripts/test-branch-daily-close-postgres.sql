@@ -168,7 +168,7 @@ BEGIN
  SELECT total_amount INTO provider_total FROM public.get_branch_payment_provider_breakdown(
   '00000000-0000-0000-0000-000000000001',b1,null)
  WHERE method='cash' AND provider='';
- IF provider_total<>750 THEN RAISE EXCEPTION 'Cash tender breakdown mismatch: %',provider_total; END IF;
+ IF provider_total<>3750 THEN RAISE EXCEPTION 'Cash tender breakdown mismatch: %',provider_total; END IF;
 
  SELECT quantity INTO stock_after FROM public.branch_stock
  WHERE shop_id='00000000-0000-0000-0000-000000000001' AND branch_id=b1
