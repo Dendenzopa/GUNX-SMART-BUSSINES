@@ -27,6 +27,13 @@ requireText(membershipEffect, "setMembershipCheckError(", "membership lookup err
 requireText(membershipEffect, "memberships.length > 1", "ambiguous multi-business membership is rejected");
 requireText(membershipEffect, "setShopId(admin ? null :", "platform admins never inherit tenant context");
 requireText(membershipEffect, "validRoles.includes", "unknown roles fail closed");
+requireText(auth, "isRetryableVerificationError", "classify transient network failures separately from RLS/database errors");
+requireText(auth, "waitForVerificationRetry", "bounded retry is available for transient verification failures");
+requireText(auth, "authStateRevision === 0", "initial getSession cannot overwrite a newer auth callback session");
+requireText(auth, "authData.session.user.id !== session.user.id", "membership verification uses the active authenticated user");
+requireText(auth, "inviteMembershipPending", "accepted invite must become a visible membership before dashboard/onboarding");
+requireText(auth, "memberships haijaweza kuthibitishwa", "invite membership propagation failure remains fail-closed");
+
 
 // Employee onboarding is invite-bound and uses verified phone identity, not owner email credentials.
 requireText(auth, "normalizeEmployeePhone", "normalize Tanzanian employee phone numbers");
