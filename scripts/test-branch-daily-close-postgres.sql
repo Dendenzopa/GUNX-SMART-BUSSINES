@@ -63,6 +63,7 @@ GRANT SELECT ON public.sale_refunds,public.sale_refund_items TO authenticated;
 \ir ../supabase/migrations/20261202120000_branch_cashier_expense_void.sql
 \ir ../supabase/migrations/20261202140000_branch_split_payments.sql
 \ir ../supabase/migrations/20261202150000_branch_payment_provider_report.sql
+\ir ../supabase/migrations/20261202160000_record_sale_balance_payment.sql
 
 -- Cashiers may record and cancel only their own expense before the branch closes.
 INSERT INTO public.shop_member_branches(shop_id,branch_id,user_id)
@@ -139,6 +140,19 @@ BEGIN
  END IF;
  SELECT count(*),coalesce(sum(amount),0) INTO payment_count,paid FROM public.payments WHERE sale_id=partial_sale;
  IF payment_count<>2 OR paid<>500 THEN RAISE EXCEPTION 'Part-paid tender ledger mismatch'; END IF;
+ IF public.record_sale_balance_payment(
+  '00000000-0000-0000-0000-000000000001',partial_sale,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  200,'cash',null,null
+ )<>300 THEN RAISE EXCEPTION 'Sale balance repayment remaining amount mismatch'; END IF;
+ IF public.record_sale_balance_payment(
+  '00000000-0000-0000-0000-000000000001',partial_sale,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  200,'cash',null,null
+ )<>300 THEN RAISE EXCEPTION 'Sale balance repayment idempotent replay mismatch'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.sales WHERE id=partial_sale AND amount_paid=700 AND status='partially_paid') THEN
+  RAISE EXCEPTION 'Sale balance repayment did not update sale paid amount/status';
+ END IF;
+ SELECT count(*),coalesce(sum(amount),0) INTO payment_count,paid FROM public.payments WHERE sale_id=partial_sale;
+ IF payment_count<>3 OR paid<>700 THEN RAISE EXCEPTION 'Sale balance repayment ledger/idempotency mismatch'; END IF;
  SELECT total_amount INTO provider_total FROM public.get_branch_payment_provider_breakdown(
   '00000000-0000-0000-0000-000000000001',b1,null)
  WHERE method='mobile_money' AND provider='mpesa' AND verification_status='unverified';
@@ -154,7 +168,7 @@ BEGIN
  SELECT total_amount INTO provider_total FROM public.get_branch_payment_provider_breakdown(
   '00000000-0000-0000-0000-000000000001',b1,null)
  WHERE method='cash' AND provider='';
- IF provider_total<>550 THEN RAISE EXCEPTION 'Cash tender breakdown mismatch: %',provider_total; END IF;
+ IF provider_total<>750 THEN RAISE EXCEPTION 'Cash tender breakdown mismatch: %',provider_total; END IF;
 
  SELECT quantity INTO stock_after FROM public.branch_stock
  WHERE shop_id='00000000-0000-0000-0000-000000000001' AND branch_id=b1
@@ -209,12 +223,12 @@ BEGIN
  cash:=(summary->>'cash_received')::numeric;
  expenses:=(summary->>'cash_expenses')::numeric;
  credit:=(summary->>'credit_outstanding')::numeric;
- IF gross<>5000 OR cash<>3750 OR expenses<>200 OR credit<>1300
+ IF gross<>5000 OR cash<>3950 OR expenses<>200 OR credit<>1100
   OR (summary->>'mobile_money_received')::numeric<>650
   OR (summary->>'bank_received')::numeric<>300 THEN
   RAISE EXCEPTION 'Branch daily summary totals mismatch: gross %, cash %, expenses %, credit %',gross,cash,expenses,credit;
  END IF;
- close_id:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,4050,
+ close_id:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,4250,
   '55555555-5555-4555-8555-555555555555');
  again:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,4050,
   '55555555-5555-4555-8555-555555555555');
@@ -223,7 +237,7 @@ BEGIN
  IF summary->>'is_closed'<>'true' THEN RAISE EXCEPTION 'Daily close snapshot not visible'; END IF;
  expected:=(summary->>'expected_cash')::numeric;
  difference:=(summary->>'cash_difference')::numeric;
- IF expected<>4050 OR difference<>0 THEN RAISE EXCEPTION 'Expected cash/difference mismatch: %, %',expected,difference; END IF;
+ IF expected<>4250 OR difference<>0 THEN RAISE EXCEPTION 'Expected cash/difference mismatch: %, %',expected,difference; END IF;
  BEGIN
   PERFORM public.record_branch_debt_payment(debt_id,50,'cash','after close');
   RAISE EXCEPTION 'Debt repayment after close unexpectedly succeeded';
@@ -251,7 +265,7 @@ BEGIN
   IF SQLERRM='Checkout after daily close unexpectedly succeeded' THEN RAISE; END IF;
  END;
  BEGIN
-  PERFORM public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,501,4050,
+  PERFORM public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,501,4250,
    '55555555-5555-4555-8555-555555555555');
   RAISE EXCEPTION 'Idempotency key with changed cash unexpectedly succeeded';
  EXCEPTION WHEN OTHERS THEN
