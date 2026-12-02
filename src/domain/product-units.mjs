@@ -56,6 +56,61 @@ export function calculateUnitLineTotal(quantity, unitPrice) {
 }
 
 /**
+ * Convert a purchase made in a package into its total and base-unit cost.
+ * This is a calculation only; the trusted receiving RPC must validate the
+ * configured unit and persist the cost policy on the server.
+ */
+export function calculateReceivingLine({
+  quantity,
+  multiplier = 1,
+  unitName,
+  unitPurchasePrice,
+  allowFractional = false,
+}) {
+  if (typeof unitName !== "string" || !unitName.trim()) throw new TypeError("Purchase unit is required");
+  if (!Number.isFinite(unitPurchasePrice) || unitPurchasePrice < 0) {
+    throw new RangeError("Purchase unit price cannot be negative");
+  }
+  const baseQuantity = toBaseQuantity(quantity, multiplier, { allowFractional });
+  const purchaseTotal = Number((quantity * unitPurchasePrice).toFixed(2));
+  const effectiveBaseUnitCost = Number((purchaseTotal / baseQuantity).toFixed(6));
+  return {
+    receivedQuantity: quantity,
+    receivedUnit: unitName.trim(),
+    conversionFactor: multiplier,
+    baseQuantity,
+    selectedUnitPurchasePrice: Number(unitPurchasePrice.toFixed(2)),
+    purchaseTotal,
+    effectiveBaseUnitCost,
+  };
+}
+
+/**
+ * Weighted-average cost across the business's aggregate stock balance.
+ * Use only inside a product-row-locked server transaction; never trust a
+ * client-supplied current stock or cost when persisting this result.
+ */
+export function calculateWeightedAverageBaseCost({
+  currentStock,
+  currentBaseUnitCost,
+  receivedBaseQuantity,
+  receivedBaseUnitCost,
+}) {
+  for (const [name, value] of Object.entries({
+    currentStock, currentBaseUnitCost, receivedBaseQuantity, receivedBaseUnitCost,
+  })) {
+    if (!Number.isFinite(value) || value < 0) throw new RangeError(`${name} must be a non-negative number`);
+  }
+  if (receivedBaseQuantity <= 0) throw new RangeError("Received quantity must be greater than zero");
+  const totalStock = currentStock + receivedBaseQuantity;
+  if (!Number.isFinite(totalStock) || totalStock <= 0) throw new RangeError("Combined stock is invalid");
+  const totalValue = currentStock * currentBaseUnitCost
+    + receivedBaseQuantity * receivedBaseUnitCost;
+  if (!Number.isFinite(totalValue)) throw new RangeError("Combined stock value is invalid");
+  return Number((totalValue / totalStock).toFixed(6));
+}
+
+/**
  * Calculate one sale line in the selected selling unit while keeping stock and
  * cost accounting in base units. The caller must pass the price configured for
  * the selected unit (e.g. crate price, not the bottle price).
@@ -95,7 +150,9 @@ export function aggregateBaseQuantities(lines) {
     if (!line?.productId || !Number.isFinite(line.baseQuantity) || line.baseQuantity <= 0) {
       throw new RangeError("Each sale line needs a product and positive base quantity");
     }
-    totals.set(line.productId, Number(((totals.get(line.productId) ?? 0) + line.baseQuantity).toFixed(6)));
+    const next = (totals.get(line.productId) ?? 0) + line.baseQuantity;
+    if (!Number.isFinite(next)) throw new RangeError("Aggregated stock quantity is invalid");
+    totals.set(line.productId, Number(next.toFixed(6)));
   }
   return [...totals.entries()].map(([productId, quantity]) => ({ productId, quantity }));
 }
