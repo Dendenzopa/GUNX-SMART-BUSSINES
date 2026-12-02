@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { toBaseQuantity, fromBaseQuantity, validateUnitDefinitions } from "../src/domain/product-units.mjs";
+
+assert.equal(toBaseQuantity(10, 24), 240, "10 soda crates must become 240 bottles");
+assert.equal(toBaseQuantity(10, 40), 400, "10 sofa boxes must become 400 pieces");
+assert.equal(toBaseQuantity(1, 24), 24, "one crate sale must deduct 24 bottles");
+assert.equal(toBaseQuantity(1, 1), 1, "one base unit sale must deduct one");
+assert.equal(fromBaseQuantity(240, 24), 10, "240 bottles must display as 10 crates");
+assert.equal(fromBaseQuantity(241, 24), 10.041667, "remainder must not be hidden");
+assert.deepEqual(validateUnitDefinitions("bottle", [{ name: "crate", toBaseMultiplier: 24 }]), { valid: true, reason: null });
+assert.equal(validateUnitDefinitions("piece", [{ name: "box", toBaseMultiplier: 40 }]).valid, true);
+assert.equal(validateUnitDefinitions("piece", [{ name: "piece", toBaseMultiplier: 10 }]).valid, false, "base unit cannot be duplicated");
+assert.equal(validateUnitDefinitions("piece", [{ name: "box", toBaseMultiplier: 0 }]).valid, false);
+assert.equal(validateUnitDefinitions("piece", [{ name: "box", toBaseMultiplier: 1.5 }]).valid, false);
+assert.throws(() => toBaseQuantity(0, 24), RangeError);
+assert.throws(() => toBaseQuantity(-1, 24), RangeError);
+assert.throws(() => toBaseQuantity(2, 0), RangeError);
+assert.throws(() => fromBaseQuantity(-1, 24), RangeError);
+assert.throws(() => toBaseQuantity(1.5, 24), RangeError);
+console.log("Multi-unit conversion tests passed.");
