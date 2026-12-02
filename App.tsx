@@ -765,7 +765,7 @@ function Dashboard() {
       products={products}
       sales={sales}
       expenses={expenses}
-      debts={debts}
+      debts={visibleDebts}
       customers={customers}
       cart={cart}
       branches={availableBranches}
