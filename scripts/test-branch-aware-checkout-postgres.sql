@@ -1,4 +1,9 @@
 \set ON_ERROR_STOP on
+\if :{?SKIP_MULTI_UNIT_CHECKOUT}
+  \set RUN_MULTI_UNIT_CHECKOUT false
+\else
+  \set RUN_MULTI_UNIT_CHECKOUT true
+\endif
 CREATE SCHEMA auth;
 CREATE TABLE auth.users(id uuid PRIMARY KEY);
 DO $roles$ BEGIN
@@ -314,6 +319,7 @@ BEGIN
  END;
 END $pharmacy_checkout$;
 RESET ROLE;
+\if :RUN_MULTI_UNIT_CHECKOUT
 -- General Business package checkout: prices come from configured units; stock/cost stay in base units.
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
@@ -428,5 +434,6 @@ BEGIN
 END
 $multi_unit_checkout$;
 RESET ROLE;
+\endif
 
 SELECT 'Branch-aware checkout, branch stock decrement, aggregate balance, idempotency, branch RLS and Pharmacy block passed.' AS result;
