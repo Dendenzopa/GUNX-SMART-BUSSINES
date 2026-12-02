@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Product, Sale, Expense, DebtEntry } from "../domain/types";
 import { formatTZS } from "../domain/money";
@@ -52,6 +52,15 @@ export default function PosDashboard(p: Props) {
   const [newCustomerName, setNewCustomerName] = useState("");
   const [newCustomerPhone, setNewCustomerPhone] = useState("");
   const [customerSaving, setCustomerSaving] = useState(false);
+  useEffect(() => {
+    if (!p.cart.length) {
+      setPaymentRows([{ id: "payment-1", method: "cash", provider: "", amount: "", reference: "" }]);
+      setSelectedCustomerId("");
+      setCustomerSearch("");
+      setNewCustomerName("");
+      setNewCustomerPhone("");
+    }
+  }, [p.cart.length]);
   const sw = p.language === "sw";
   const s = createStyles(p.darkMode);
   const t = (a: string, b: string) => sw ? a : b;
