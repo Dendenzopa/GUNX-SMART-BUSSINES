@@ -19,7 +19,9 @@
     "test:auth-role-rls": "node scripts/test-auth-role-rls-contract.mjs",
     "test:business-mode-migration": "node scripts/test-business-mode-migration.mjs",
     "build:android": "expo export --platform android --output-dir dist-android",
-    "test:employee-auth-client-contract": "node scripts/test-employee-auth-client-contract.mjs"
+    "test:employee-auth-client-contract": "node scripts/test-employee-auth-client-contract.mjs",
+    "test:owner-branding-storage-contract": "node scripts/test-owner-branding-storage-contract.mjs",
+    "test:owner-branding-delete-policy": "node scripts/test-owner-branding-delete-policy.mjs"
   },
   "dependencies": {
     "expo": "~54.0.0",
