@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Product, Sale, Expense, DebtEntry } from "../domain/types";
 import { formatTZS } from "../domain/money";
@@ -6,6 +6,9 @@ import { formatTZS } from "../domain/money";
 type Branch = { id: string; name: string; is_primary?: boolean };
 type CartLine = { productId: string; quantity: number; unit?: string; unitMultiplier?: number };
 type PharmacyDetail = { product_id: string; base_unit?: string | null; pack_unit?: string | null; units_per_pack?: number | null };
+type CustomerOption = { id: string; name: string; phone?: string | null };
+type PaymentSplit = { method: "cash" | "mobile_money" | "bank"; amount: number; provider?: "mpesa" | "halopesa" | "mixx_by_yas" | "airtel_money" | "nmb" | "crdb" | "nbc"; reference?: string };
+type PaymentRow = { id: string; method: "cash" | "mobile_money" | "bank"; provider: string; amount: string; reference: string };
 type Props = {
   language: "sw" | "en";
   darkMode: boolean;
@@ -13,6 +16,7 @@ type Props = {
   sales: Sale[];
   expenses: Expense[];
   debts: DebtEntry[];
+  customers: CustomerOption[];
   cart: CartLine[];
   branches: Branch[];
   activeBranchId: string | null;
@@ -27,8 +31,10 @@ type Props = {
   checkoutBusy: boolean;
   visibleScreens: string[];
   onAdd: (product: Product, unit?: string, unitMultiplier?: number) => void;
+  onDecrease: (productId: string, unit?: string) => void;
   onClearCart: () => void;
-  onCheckout: () => void;
+  onCheckout: (input: { payments: PaymentSplit[]; customerId?: string }) => void;
+  onCreateCustomer: (name: string, phone: string) => Promise<string | null>;
   onNavigate: (screen: "Stock" | "Expenses" | "Reports") => void;
   onSelectBranch: (branch: Branch) => void;
 };
@@ -40,6 +46,21 @@ const completed = (sale: Sale) => sale.status === "completed" || sale.status ===
 export default function PosDashboard(p: Props) {
   const [range, setRange] = useState<"week" | "month" | "year">("week");
   const [search, setSearch] = useState("");
+  const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([{ id: "payment-1", method: "cash", provider: "", amount: "", reference: "" }]);
+  const [selectedCustomerId, setSelectedCustomerId] = useState("");
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [newCustomerName, setNewCustomerName] = useState("");
+  const [newCustomerPhone, setNewCustomerPhone] = useState("");
+  const [customerSaving, setCustomerSaving] = useState(false);
+  useEffect(() => {
+    if (!p.cart.length) {
+      setPaymentRows([{ id: "payment-1", method: "cash", provider: "", amount: "", reference: "" }]);
+      setSelectedCustomerId("");
+      setCustomerSearch("");
+      setNewCustomerName("");
+      setNewCustomerPhone("");
+    }
+  }, [p.cart.length]);
   const sw = p.language === "sw";
   const s = createStyles(p.darkMode);
   const t = (a: string, b: string) => sw ? a : b;
@@ -94,6 +115,30 @@ export default function PosDashboard(p: Props) {
     return sum + (product?.sellingPrice ?? 0) * line.quantity * (line.unitMultiplier ?? 1);
   }, 0);
   const allowed = (screen: string) => p.visibleScreens.includes(screen);
+  const resolvedPaymentRows = paymentRows.map((row, index) => ({
+    ...row,
+    value: row.amount.trim() ? Number(row.amount) : (paymentRows.length === 1 && index === 0 && row.method === "cash" ? cartTotal : 0),
+  }));
+  const enteredPaidTotal = resolvedPaymentRows.reduce((sum, row) => sum + (Number.isFinite(row.value) && row.value > 0 ? row.value : 0), 0);
+  const remainingBalance = Math.max(0, cartTotal - enteredPaidTotal);
+  const filteredCustomers = p.customers.filter(customer => (customer.name + " " + (customer.phone ?? "")).toLowerCase().includes(customerSearch.trim().toLowerCase())).slice(0, 8);
+  const addPaymentRow = () => setPaymentRows(rows => [...rows, { id: "payment-" + Date.now(), method: "mobile_money", provider: "mpesa", amount: "", reference: "" }]);
+  const handleCheckout = () => {
+    const payments: PaymentSplit[] = resolvedPaymentRows.filter(row => Number.isFinite(row.value) && row.value > 0).map(row => ({
+      method: row.method,
+      amount: Math.round(row.value * 100) / 100,
+      ...(row.method !== "cash" ? { provider: row.provider as PaymentSplit["provider"], reference: row.reference.trim() } : {}),
+    }));
+    p.onCheckout({ payments, customerId: selectedCustomerId || undefined });
+  };
+  const handleCreateCustomer = async () => {
+    if (!newCustomerName.trim()) return;
+    setCustomerSaving(true);
+    try {
+      const id = await p.onCreateCustomer(newCustomerName.trim(), newCustomerPhone.trim());
+      if (id) { setSelectedCustomerId(id); setNewCustomerName(""); setNewCustomerPhone(""); }
+    } finally { setCustomerSaving(false); }
+  };
 
   return (
     <View style={s.content}>
@@ -286,16 +331,82 @@ export default function PosDashboard(p: Props) {
           return (
             <View key={line.productId + ":" + (line.unit ?? "base") + index} style={s.recent}>
               <View style={{ flex: 1 }}>
-                <Text style={s.productName}>{product.name} × {line.quantity} {line.unit ?? product.unit}</Text>
+                <Text style={s.productName}>{product.name} · {line.unit ?? product.unit}</Text>
                 {multiplier > 1 && <Text style={s.muted}>{line.quantity * multiplier} {t("vipimo vya msingi", "base units")}</Text>}
+                <View style={s.quantityControls}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("Punguza idadi", "Decrease quantity")} onPress={() => p.onDecrease(line.productId, line.unit)} style={s.quantityButton}>
+                    <Text style={s.quantityButtonText}>−</Text>
+                  </Pressable>
+                  <Text accessibilityLabel={t("Idadi", "Quantity")} style={s.quantityValue}>{line.quantity}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("Ongeza idadi", "Increase quantity")} onPress={() => p.onAdd(product, line.unit, multiplier)} style={s.quantityButton}>
+                    <Text style={s.quantityButtonText}>＋</Text>
+                  </Pressable>
+                </View>
               </View>
               <Text style={s.amount}>{formatTZS(product.sellingPrice * line.quantity * multiplier)}</Text>
             </View>
           );
         })}
         <Text style={s.total}>{t("Jumla", "TOTAL")}: {formatTZS(cartTotal)}</Text>
-        <Pressable disabled={!cartCount || p.checkoutBusy} style={[s.checkout, (!cartCount || p.checkoutBusy) && s.checkoutDisabled]} onPress={p.onCheckout}>
-          <Text style={[s.checkoutText, (!cartCount || p.checkoutBusy) && s.checkoutDisabledText]}>{p.checkoutBusy ? t("Inakamilisha...", "Processing...") : t("Kamilisha mauzo ya fedha taslimu", "Complete cash sale")}</Text>
+        {!p.pharmacyMode ? (
+          <View style={s.paymentPanel}>
+            <Text style={s.section}>{t("NJIA ZA MALIPO", "PAYMENT METHODS")}</Text>
+            {paymentRows.map((row, index) => (
+              <View key={row.id} style={s.paymentRow}>
+                <View style={s.paymentMethodList}>
+                  {(["cash", "mobile_money", "bank"] as const).map(method => (
+                    <Pressable key={method} onPress={() => setPaymentRows(rows => rows.map(item => item.id === row.id ? { ...item, method, provider: method === "mobile_money" ? "mpesa" : method === "bank" ? "nmb" : "" } : item))} style={[s.paymentMethod, row.method === method && s.paymentMethodActive]}>
+                      <Text style={[s.paymentMethodText, row.method === method && s.paymentMethodTextActive]}>{method === "cash" ? t("Cash", "Cash") : method === "mobile_money" ? t("Simu", "Mobile") : t("Benki", "Bank")}</Text>
+                    </Pressable>
+                  ))}
+                  {paymentRows.length > 1 && <Pressable onPress={() => setPaymentRows(rows => rows.filter(item => item.id !== row.id))} style={s.paymentRemove}><Text style={s.paymentRemoveText}>×</Text></Pressable>}
+                </View>
+                {row.method !== "cash" && (
+                  <View style={s.paymentMethodList}>
+                    {(row.method === "mobile_money" ? [
+                      ["mpesa", "M-Pesa"], ["halopesa", "HaloPesa"], ["mixx_by_yas", "Mixx by Yas"], ["airtel_money", "Airtel Money"]
+                    ] : [["nmb", "NMB"], ["crdb", "CRDB"], ["nbc", "NBC"]]).map(([provider, label]) => (
+                      <Pressable key={provider} onPress={() => setPaymentRows(rows => rows.map(item => item.id === row.id ? { ...item, provider } : item))} style={[s.providerChip, row.provider === provider && s.providerChipActive]}>
+                        <Text style={[s.providerText, row.provider === provider && s.providerTextActive]}>{label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+                <TextInput keyboardType="decimal-pad" value={row.amount} onChangeText={amount => setPaymentRows(rows => rows.map(item => item.id === row.id ? { ...item, amount } : item))} placeholder={paymentRows.length === 1 && row.method === "cash" ? formatTZS(cartTotal) + " · " + t("jumla yote", "full total") : t("Kiasi TZS", "Amount TZS")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.paymentInput}/>
+                {row.method !== "cash" && <TextInput value={row.reference} onChangeText={reference => setPaymentRows(rows => rows.map(item => item.id === row.id ? { ...item, reference } : item))} placeholder={t("Namba ya kumbukumbu ya muamala", "Transaction reference")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.paymentInput}/>}
+              </View>
+            ))}
+            <View style={s.paymentActions}>
+              <Pressable onPress={addPaymentRow} style={s.addPayment}><Text style={s.addPaymentText}>＋ {t("Ongeza njia nyingine", "Add another method")}</Text></Pressable>
+              <Pressable onPress={() => setPaymentRows([])} style={s.debtOnly}><Text style={s.debtOnlyText}>{t("Mauzo yote ni deni", "Entire sale on credit")}</Text></Pressable>
+            </View>
+            <Text style={s.paymentSummary}>{t("Ulipaji uliorekodiwa", "Recorded as paid")}: {formatTZS(enteredPaidTotal)}</Text>
+            <Text style={[s.paymentBalance, remainingBalance > 0 && { color: "#F2C879" }]}>{t("Salio / Deni", "Balance / Debt")}: {formatTZS(remainingBalance)}</Text>
+            {remainingBalance > 0 && (
+              <View style={s.customerPanel}>
+                <Text style={s.section}>{t("CHAGUA MTEJA WA DENI", "SELECT DEBT CUSTOMER")}</Text>
+                <TextInput value={customerSearch} onChangeText={setCustomerSearch} placeholder={t("Tafuta jina au simu ya mteja", "Search customer name or phone")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.paymentInput}/>
+                <View style={s.paymentMethodList}>
+                  {filteredCustomers.map(customer => (
+                    <Pressable key={customer.id} onPress={() => setSelectedCustomerId(customer.id)} style={[s.providerChip, selectedCustomerId === customer.id && s.providerChipActive]}>
+                      <Text style={[s.providerText, selectedCustomerId === customer.id && s.providerTextActive]}>{customer.name}{customer.phone ? " · " + customer.phone : ""}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {!filteredCustomers.length && <Text style={s.muted}>{t("Hakuna mteja aliyepatikana. Ongeza mteja hapa chini.", "No customer found. Add a customer below.")}</Text>}
+                <TextInput value={newCustomerName} onChangeText={setNewCustomerName} placeholder={t("Jina la mteja mpya", "New customer name")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.paymentInput}/>
+                <TextInput value={newCustomerPhone} onChangeText={setNewCustomerPhone} placeholder={t("Namba ya simu (hiari)", "Phone number (optional)")} keyboardType="phone-pad" placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.paymentInput}/>
+                <Pressable disabled={!newCustomerName.trim() || customerSaving} onPress={handleCreateCustomer} style={s.addPayment}><Text style={s.addPaymentText}>{customerSaving ? t("Inahifadhi...", "Saving...") : t("Hifadhi mteja mpya", "Save new customer")}</Text></Pressable>
+                {!!selectedCustomerId && <Text style={s.customerSelected}>{t("Mteja amechaguliwa", "Customer selected")}: {p.customers.find(customer => customer.id === selectedCustomerId)?.name ?? "OK"}</Text>}
+              </View>
+            )}
+            <Text style={s.smallHint}>{t("Malipo ya simu na benki yatarekodiwa kama hayajathibitishwa. Kuchagua M-Pesa au benki hakuthibitishi kupokea fedha.", "Mobile and bank entries are recorded as unverified. Selecting a provider does not confirm receipt of funds.")}</Text>
+          </View>
+        ) : (
+          <Text style={s.smallHint}>{t("Pharmacy checkout itaendelea kutumia utaratibu wake wa FEFO na malipo ya kawaida kwa sasa.", "Pharmacy checkout continues through its FEFO flow and standard payment path for now.")}</Text>
+        )}
+        <Pressable disabled={!cartCount || p.checkoutBusy || (remainingBalance > 0 && !selectedCustomerId)} style={[s.checkout, (!cartCount || p.checkoutBusy || (remainingBalance > 0 && !selectedCustomerId)) && s.checkoutDisabled]} onPress={handleCheckout}>
+          <Text style={[s.checkoutText, (!cartCount || p.checkoutBusy || (remainingBalance > 0 && !selectedCustomerId)) && s.checkoutDisabledText]}>{p.checkoutBusy ? t("Inakamilisha...", "Processing...") : t("Kamilisha mauzo", "Complete sale")}</Text>
         </Pressable>
       </View>
 
@@ -362,6 +473,10 @@ function createStyles(darkMode: boolean) {
   progressFill: { height: 5, backgroundColor: "#1E9E6A" },
   quantity: { color: tone("#F2C879", "#14532D"), fontSize: 13, fontWeight: "900" },
   recent: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: tone("#20384D", "#E2E8F0") },
+  quantityControls: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 9 },
+  quantityButton: { width: 38, height: 38, borderRadius: 10, borderWidth: 1, borderColor: tone("#3A6475", "#CBD5E1"), backgroundColor: tone("#174A40", "#D1FAE5"), alignItems: "center", justifyContent: "center" },
+  quantityButtonText: { color: tone("#A7F3D0", "#065F46"), fontSize: 21, fontWeight: "900" },
+  quantityValue: { minWidth: 28, textAlign: "center", color: tone("#F1F5F9", "#142D42"), fontSize: 16, fontWeight: "900" },
   amount: { color: tone("#F2C879", "#14532D"), fontSize: 13, fontWeight: "900" },
   alert: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: tone("#382A1A", "#FFFBEB"), borderWidth: 1, borderColor: tone("#9A6427", "#D97706"), borderRadius: 16, padding: 15, marginBottom: 14 },
   alertTitle: { color: tone("#F8C77B", "#7C2D12"), fontSize: 13, fontWeight: "900" },
@@ -378,6 +493,29 @@ function createStyles(darkMode: boolean) {
   packButtonText: { color: tone("#F2C879", "#854D0E"), fontSize: 11, fontWeight: "800" },
   clear: { color: tone("#F08A91", "#BE123C"), fontSize: 10, fontWeight: "900" },
   total: { color: tone("#F2C879", "#14532D"), fontSize: 21, fontWeight: "900", marginTop: 15 },
+  paymentPanel: { marginTop: 14, padding: 13, borderRadius: 14, borderWidth: 1, borderColor: tone("#36556B", "#CBD5E1"), backgroundColor: tone("#0A1622", "#F8FAFC") },
+  paymentRow: { marginTop: 11, paddingBottom: 11, borderBottomWidth: 1, borderBottomColor: tone("#29475D", "#E2E8F0"), gap: 8 },
+  paymentMethodList: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
+  paymentMethod: { borderRadius: 9, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), paddingHorizontal: 10, paddingVertical: 9, backgroundColor: tone("#112233", "#FFFFFF") },
+  paymentMethodActive: { borderColor: "#1E9E6A", backgroundColor: tone("#174A40", "#D1FAE5") },
+  paymentMethodText: { color: tone("#D6E1EA", "#334155"), fontSize: 12, fontWeight: "800" },
+  paymentMethodTextActive: { color: tone("#A7F3D0", "#065F46") },
+  providerChip: { borderRadius: 18, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), paddingHorizontal: 10, paddingVertical: 8, backgroundColor: tone("#112233", "#FFFFFF") },
+  providerChipActive: { borderColor: "#1E9E6A", backgroundColor: tone("#174A40", "#D1FAE5") },
+  providerText: { color: tone("#D6E1EA", "#334155"), fontSize: 11, fontWeight: "800" },
+  providerTextActive: { color: tone("#A7F3D0", "#065F46") },
+  paymentInput: { minHeight: 46, borderRadius: 10, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), backgroundColor: tone("#061018", "#FFFFFF"), color: tone("#F1F5F9", "#0F172A"), paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginTop: 7 },
+  paymentRemove: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: tone("#3B1D29", "#FEE2E2"), marginLeft: "auto" },
+  paymentRemoveText: { color: tone("#FDA4AF", "#BE123C"), fontSize: 21, fontWeight: "900" },
+  paymentActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
+  addPayment: { borderRadius: 10, borderWidth: 1, borderColor: "#1E9E6A", paddingHorizontal: 12, paddingVertical: 10, marginTop: 8, alignSelf: "flex-start" },
+  addPaymentText: { color: tone("#A7F3D0", "#065F46"), fontSize: 12, fontWeight: "900" },
+  debtOnly: { borderRadius: 10, borderWidth: 1, borderColor: tone("#9A6427", "#D97706"), paddingHorizontal: 12, paddingVertical: 10, marginTop: 8 },
+  debtOnlyText: { color: tone("#F2C879", "#854D0E"), fontSize: 12, fontWeight: "900" },
+  paymentSummary: { color: tone("#C5D2DE", "#475569"), fontSize: 13, fontWeight: "800", marginTop: 11 },
+  paymentBalance: { color: tone("#F1F5F9", "#142D42"), fontSize: 15, fontWeight: "900", marginTop: 5 },
+  customerPanel: { marginTop: 12, padding: 11, borderRadius: 12, borderWidth: 1, borderColor: tone("#36556B", "#CBD5E1") },
+  customerSelected: { color: tone("#A7F3D0", "#065F46"), fontSize: 12, fontWeight: "900", marginTop: 8 },
   checkout: { minHeight: 50, backgroundColor: "#1E9E6A", borderRadius: 13, alignItems: "center", justifyContent: "center", marginTop: 10 },
   checkoutText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" },
   checkoutDisabled: { backgroundColor: tone("#174A40", "#DCFCE7") },

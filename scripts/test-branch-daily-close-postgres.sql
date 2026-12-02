@@ -60,11 +60,151 @@ GRANT SELECT,UPDATE,DELETE ON public.expenses TO authenticated;
 GRANT SELECT ON public.sale_refunds,public.sale_refund_items TO authenticated;
 
 \ir ../supabase/migrations/20261130170000_branch_daily_closing.sql
+\ir ../supabase/migrations/20261202120000_branch_cashier_expense_void.sql
+\ir ../supabase/migrations/20261202140000_branch_split_payments.sql
+\ir ../supabase/migrations/20261202150000_branch_payment_provider_report.sql
+\ir ../supabase/migrations/20261202160000_record_sale_balance_payment.sql
+\ir ../supabase/migrations/20261202170000_debt_payment_provider_metadata.sql
+
+-- Cashiers may record and cancel only their own expense before the branch closes.
+INSERT INTO public.shop_member_branches(shop_id,branch_id,user_id)
+SELECT '00000000-0000-0000-0000-000000000001',b.id,'10000000-0000-0000-0000-000000000004'
+FROM public.branches b
+WHERE b.shop_id='00000000-0000-0000-0000-000000000001' AND b.is_primary
+ON CONFLICT DO NOTHING;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000004',false);
+SET ROLE authenticated;
+DO $cashier_expenses$
+DECLARE b1 uuid;expense_id uuid;visible_count integer;
+BEGIN
+ SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
+ expense_id:=public.create_branch_expense('00000000-0000-0000-0000-000000000001',b1,'Wrong electricity entry','Operations',350,'cash','duplicate correction',null);
+ SELECT count(*) INTO visible_count FROM public.expenses WHERE id=expense_id;
+ IF visible_count<>1 THEN RAISE EXCEPTION 'Cashier could not read own branch expense'; END IF;
+ PERFORM public.void_branch_expense('00000000-0000-0000-0000-000000000001',expense_id,'Entered twice by mistake');
+ IF NOT EXISTS(SELECT 1 FROM public.expenses WHERE id=expense_id AND voided_at IS NOT NULL AND voided_by=auth.uid() AND void_reason='Entered twice by mistake') THEN
+  RAISE EXCEPTION 'Cashier expense cancellation audit metadata missing';
+ END IF;
+END $cashier_expenses$;
+RESET ROLE;
+
+-- A sale can be paid by several tender types. Electronic entries are explicitly unverified.
+INSERT INTO public.customers(id,shop_id,name)
+VALUES('40000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','Split Tender Customer');
+
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+SET ROLE authenticated;
+DO $split_tender$
+DECLARE b1 uuid;full_sale uuid;partial_sale uuid;replay uuid;receipt text;total numeric;stock_before numeric;stock_after numeric;payment_count integer;paid numeric;provider_total numeric;
+BEGIN
+ SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
+ SELECT quantity INTO stock_before FROM public.branch_stock
+ WHERE shop_id='00000000-0000-0000-0000-000000000001' AND branch_id=b1
+ AND product_id='20000000-0000-0000-0000-000000000001';
+
+ SELECT sale_id,receipt_number,sale_total INTO full_sale,receipt,total
+ FROM public.checkout_sale_with_payment_splits(
+  '00000000-0000-0000-0000-000000000001',b1,'77777777-7777-4777-8777-777777777777',
+  '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+  '[{"method":"cash","amount":300},{"method":"mobile_money","provider":"mpesa","amount":400,"reference":"MPESA-TEST-1"},{"method":"bank","provider":"crdb","amount":300,"reference":"CRDB-TEST-1"}]'::jsonb,
+  null,1000
+ );
+ IF total<>1000 OR NOT EXISTS(SELECT 1 FROM public.sales WHERE id=full_sale AND amount_paid=1000 AND status='completed') THEN
+  RAISE EXCEPTION 'Split tender full payment sale total/status mismatch';
+ END IF;
+ SELECT count(*),coalesce(sum(amount),0) INTO payment_count,paid FROM public.payments WHERE sale_id=full_sale;
+ IF payment_count<>3 OR paid<>1000 THEN RAISE EXCEPTION 'Split tender ledger rows/sum mismatch: %, %',payment_count,paid; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.payments WHERE sale_id=full_sale AND method='mobile_money' AND payment_provider='mpesa' AND provider_reference='MPESA-TEST-1' AND verification_status='unverified')
+ OR NOT EXISTS(SELECT 1 FROM public.payments WHERE sale_id=full_sale AND method='bank' AND payment_provider='crdb' AND provider_reference='CRDB-TEST-1' AND verification_status='unverified')
+ OR NOT EXISTS(SELECT 1 FROM public.payments WHERE sale_id=full_sale AND method='cash' AND verification_status='cash_received') THEN
+  RAISE EXCEPTION 'Split tender provider metadata or verification status missing';
+ END IF;
+
+ SELECT sale_id INTO replay FROM public.checkout_sale_with_payment_splits(
+  '00000000-0000-0000-0000-000000000001',b1,'77777777-7777-4777-8777-777777777777',
+  '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+  '[{"method":"cash","amount":300},{"method":"mobile_money","provider":"mpesa","amount":400,"reference":"MPESA-TEST-1"},{"method":"bank","provider":"crdb","amount":300,"reference":"CRDB-TEST-1"}]'::jsonb,
+  null,1000
+ );
+ IF replay<>full_sale THEN RAISE EXCEPTION 'Split checkout idempotent replay changed sale'; END IF;
+ SELECT count(*) INTO payment_count FROM public.payments WHERE sale_id=full_sale;
+ IF payment_count<>3 THEN RAISE EXCEPTION 'Split checkout replay duplicated tender rows'; END IF;
+
+ SELECT sale_id INTO partial_sale FROM public.checkout_sale_with_payment_splits(
+  '00000000-0000-0000-0000-000000000001',b1,'88888888-8888-4888-8888-888888888888',
+  '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+  '[{"method":"cash","amount":250},{"method":"mobile_money","provider":"mixx_by_yas","amount":250,"reference":"MIX-TEST-1"}]'::jsonb,
+  '40000000-0000-0000-0000-000000000001',1000
+ );
+ IF NOT EXISTS(SELECT 1 FROM public.sales WHERE id=partial_sale AND amount_paid=500 AND status='partially_paid' AND customer_id='40000000-0000-0000-0000-000000000001') THEN
+  RAISE EXCEPTION 'Part-paid checkout did not retain customer and outstanding balance';
+ END IF;
+ SELECT count(*),coalesce(sum(amount),0) INTO payment_count,paid FROM public.payments WHERE sale_id=partial_sale;
+ IF payment_count<>2 OR paid<>500 THEN RAISE EXCEPTION 'Part-paid tender ledger mismatch'; END IF;
+ IF public.record_sale_balance_payment(
+  '00000000-0000-0000-0000-000000000001',partial_sale,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  200,'cash',null,null
+ )<>300 THEN RAISE EXCEPTION 'Sale balance repayment remaining amount mismatch'; END IF;
+ IF public.record_sale_balance_payment(
+  '00000000-0000-0000-0000-000000000001',partial_sale,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  200,'cash',null,null
+ )<>300 THEN RAISE EXCEPTION 'Sale balance repayment idempotent replay mismatch'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.sales WHERE id=partial_sale AND amount_paid=700 AND status='partially_paid') THEN
+  RAISE EXCEPTION 'Sale balance repayment did not update sale paid amount/status';
+ END IF;
+ SELECT count(*),coalesce(sum(amount),0) INTO payment_count,paid FROM public.payments WHERE sale_id=partial_sale;
+ IF payment_count<>3 OR paid<>700 THEN RAISE EXCEPTION 'Sale balance repayment ledger/idempotency mismatch'; END IF;
+ SELECT total_amount INTO provider_total FROM public.get_branch_payment_provider_breakdown(
+  '00000000-0000-0000-0000-000000000001',b1,null)
+ WHERE method='mobile_money' AND provider='mpesa' AND verification_status='unverified';
+ IF provider_total<>400 THEN RAISE EXCEPTION 'M-Pesa provider breakdown mismatch: %',provider_total; END IF;
+ SELECT total_amount INTO provider_total FROM public.get_branch_payment_provider_breakdown(
+  '00000000-0000-0000-0000-000000000001',b1,null)
+ WHERE method='mobile_money' AND provider='mixx_by_yas' AND verification_status='unverified';
+ IF provider_total<>250 THEN RAISE EXCEPTION 'Mixx provider breakdown mismatch: %',provider_total; END IF;
+ SELECT total_amount INTO provider_total FROM public.get_branch_payment_provider_breakdown(
+  '00000000-0000-0000-0000-000000000001',b1,null)
+ WHERE method='bank' AND provider='crdb' AND verification_status='unverified';
+ IF provider_total<>300 THEN RAISE EXCEPTION 'CRDB provider breakdown mismatch: %',provider_total; END IF;
+ SELECT total_amount INTO provider_total FROM public.get_branch_payment_provider_breakdown(
+  '00000000-0000-0000-0000-000000000001',b1,null)
+ WHERE method='cash' AND provider='';
+ IF provider_total<>3750 THEN RAISE EXCEPTION 'Cash tender breakdown mismatch: %',provider_total; END IF;
+
+ SELECT quantity INTO stock_after FROM public.branch_stock
+ WHERE shop_id='00000000-0000-0000-0000-000000000001' AND branch_id=b1
+ AND product_id='20000000-0000-0000-0000-000000000001';
+ IF stock_after<>stock_before-2 THEN RAISE EXCEPTION 'Split checkout must decrement stock exactly once per sale'; END IF;
+
+ BEGIN
+  PERFORM public.checkout_sale_with_payment_splits(
+   '00000000-0000-0000-0000-000000000001',b1,'99999999-9999-4999-8999-999999999999',
+   '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+   '[{"method":"mobile_money","provider":"unknown_wallet","amount":1000}]'::jsonb,
+   null,1000
+  );
+  RAISE EXCEPTION 'Unknown mobile provider unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Unknown mobile provider unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+ BEGIN
+  PERFORM public.checkout_sale_with_payment_splits(
+   '00000000-0000-0000-0000-000000000001',b1,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+   '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+   '[{"method":"cash","amount":500}]'::jsonb,
+   null,1000
+  );
+  RAISE EXCEPTION 'Anonymous unpaid balance unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Anonymous unpaid balance unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+END $split_tender$;
+RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
 DO $daily_close$
-DECLARE b1 uuid;close_id uuid;again uuid;summary jsonb;gross numeric;cash numeric;expenses numeric;expected numeric;difference numeric;debt_id uuid;debt_balance numeric;credit numeric;
+DECLARE b1 uuid;close_id uuid;again uuid;summary jsonb;gross numeric;cash numeric;expenses numeric;expected numeric;difference numeric;debt_id uuid;debt_balance numeric;credit numeric;expense_id uuid;provider_total numeric;
 BEGIN
  SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
  debt_id:=public.create_branch_manual_debt('00000000-0000-0000-0000-000000000001',b1,'Branch Customer',1000,'Manual credit');
@@ -73,26 +213,36 @@ BEGIN
  END IF;
  debt_balance:=public.record_branch_debt_payment(debt_id,200,'cash','partial repayment');
  IF debt_balance<>800 THEN RAISE EXCEPTION 'Branch debt repayment balance mismatch'; END IF;
- PERFORM public.create_branch_expense('00000000-0000-0000-0000-000000000001',b1,
+ SELECT total_amount INTO provider_total FROM public.get_branch_payment_provider_breakdown(
+  '00000000-0000-0000-0000-000000000001',b1,null)
+ WHERE method='cash' AND provider='' AND verification_status='cash_received';
+ IF provider_total<>3950 THEN RAISE EXCEPTION 'Daily cash provider breakdown must include manual debt repayment: %',provider_total; END IF;
+ summary:=public.get_branch_daily_summary('00000000-0000-0000-0000-000000000001',b1,null);
+ IF (summary->>'cash_expenses')::numeric<>0 OR (summary->>'expense_total')::numeric<>0 THEN
+  RAISE EXCEPTION 'Cancelled cashier expense still included in daily totals';
+ END IF;
+ expense_id:=public.create_branch_expense('00000000-0000-0000-0000-000000000001',b1,
   'Packaging materials','Operations',200,'cash','daily expense',null);
  summary:=public.get_branch_daily_summary('00000000-0000-0000-0000-000000000001',b1,null);
  gross:=(summary->>'gross_sales')::numeric;
  cash:=(summary->>'cash_received')::numeric;
  expenses:=(summary->>'cash_expenses')::numeric;
  credit:=(summary->>'credit_outstanding')::numeric;
- IF gross<>3000 OR cash<>3200 OR expenses<>200 OR credit<>800 THEN
+ IF gross<>5000 OR cash<>3950 OR expenses<>200 OR credit<>1100
+  OR (summary->>'mobile_money_received')::numeric<>650
+  OR (summary->>'bank_received')::numeric<>300 THEN
   RAISE EXCEPTION 'Branch daily summary totals mismatch: gross %, cash %, expenses %, credit %',gross,cash,expenses,credit;
  END IF;
- close_id:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,3500,
+ close_id:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,4250,
   '55555555-5555-4555-8555-555555555555');
- again:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,3500,
+ again:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,4250,
   '55555555-5555-4555-8555-555555555555');
  IF close_id<>again THEN RAISE EXCEPTION 'Daily close idempotent replay mismatch'; END IF;
  summary:=public.get_branch_daily_summary('00000000-0000-0000-0000-000000000001',b1,null);
  IF summary->>'is_closed'<>'true' THEN RAISE EXCEPTION 'Daily close snapshot not visible'; END IF;
  expected:=(summary->>'expected_cash')::numeric;
  difference:=(summary->>'cash_difference')::numeric;
- IF expected<>3500 OR difference<>0 THEN RAISE EXCEPTION 'Expected cash/difference mismatch: %, %',expected,difference; END IF;
+ IF expected<>4250 OR difference<>0 THEN RAISE EXCEPTION 'Expected cash/difference mismatch: %, %',expected,difference; END IF;
  BEGIN
   PERFORM public.record_branch_debt_payment(debt_id,50,'cash','after close');
   RAISE EXCEPTION 'Debt repayment after close unexpectedly succeeded';
@@ -107,6 +257,12 @@ BEGIN
   IF SQLERRM='Expense after daily close unexpectedly succeeded' THEN RAISE; END IF;
  END;
  BEGIN
+  PERFORM public.void_branch_expense('00000000-0000-0000-0000-000000000001',expense_id,'late correction');
+  RAISE EXCEPTION 'Expense cancellation after close unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Expense cancellation after close unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+ BEGIN
   PERFORM public.checkout_sale_in_branch('00000000-0000-0000-0000-000000000001',b1,
    '66666666-6666-4666-8666-666666666666','[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,'cash',1000,NULL,1000);
   RAISE EXCEPTION 'Checkout after daily close unexpectedly succeeded';
@@ -114,7 +270,7 @@ BEGIN
   IF SQLERRM='Checkout after daily close unexpectedly succeeded' THEN RAISE; END IF;
  END;
  BEGIN
-  PERFORM public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,501,3500,
+  PERFORM public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,501,4250,
    '55555555-5555-4555-8555-555555555555');
   RAISE EXCEPTION 'Idempotency key with changed cash unexpectedly succeeded';
  EXCEPTION WHEN OTHERS THEN
