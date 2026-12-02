@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261202010000_branch_stock_audit_and_alerts.sql", import.meta.url), "utf8");
+const audio = readFileSync(new URL("../src/services/stockAlertSound.ts", import.meta.url), "utf8");
+const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+const appConfig = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
 
 assert.match(app, /Modal, KeyboardAvoidingView, Platform/, "stock adjustment UI must use a mobile-safe modal and keyboard avoidance");
 assert.match(app, /label="− Stock out"/, "each General Business stock item must expose a Stock Out action");
@@ -30,3 +33,13 @@ assert.match(migration, /insert into public\.branch_stock_movements/, "the RPC m
 assert.match(migration, /revoke all on function public\.adjust_branch_stock\([\s\S]*?from public,anon/, "the privileged RPC must not be executable by public or anon");
 
 console.log("Branch stock-out client contract checks passed.");
+
+assert.equal(packageJson.dependencies["expo-audio"], "~1.0.11", "short alert audio must use the SDK 54-compatible Expo Audio release");
+assert.match(app, /stockAlertSoundEnabled/, "users must be able to mute stock alert sounds");
+assert.match(app, /AsyncStorage\.setItem\(stockAlertSoundStorageKey/, "the mute preference must persist on this device");
+assert.match(app, /playStockAlertSound\(\)/, "new branch low-stock alerts must play the short sound");
+assert.match(app, /seenStockAlertIdsRef/, "existing alerts and branch changes must not replay sounds");
+assert.match(app, /previewStockAlertSound/, "users must be able to test the sound from Settings");
+assert.match(audio, /createAudioPlayer/, "the alert sound must use Expo Audio");
+assert.match(audio, /EncodingType\.Base64/, "the short alert tone must be created locally without network access");
+assert.ok(appConfig.expo.plugins.some((plugin) => Array.isArray(plugin) && plugin[0] === "expo-audio" && plugin[1]?.recordAudioAndroid === false && plugin[1]?.enableBackgroundPlayback === false), "audio configuration must not request microphone or background playback");
