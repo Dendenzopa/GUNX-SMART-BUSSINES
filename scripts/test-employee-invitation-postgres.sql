@@ -218,7 +218,7 @@ BEGIN
       (SELECT id FROM public.shop_invitations WHERE token=v_mismatch_token)
     );
   EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM='Only the business owner can revoke employee invitations' THEN v_rejected:=true; ELSE RAISE; END IF;
+    IF SQLERRM='Only the business owner can revoke invitations' THEN v_rejected:=true; ELSE RAISE; END IF;
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'Non-owner revoked an invitation'; END IF;
 
