@@ -146,6 +146,7 @@ function Dashboard() {
  const [openingCash,setOpeningCash]=useState("0");
  const [countedCash,setCountedCash]=useState("");
  const [dailyCloseSummary,setDailyCloseSummary]=useState<any>(null);
+ const [paymentProviderBreakdown,setPaymentProviderBreakdown]=useState<any[]>([]);
  const [branchCloseHistory,setBranchCloseHistory]=useState<any[]>([]);
  const [dailyCloseBusy,setDailyCloseBusy]=useState(false);
  const [dailyCloseKey,setDailyCloseKey]=useState<string|null>(null);
@@ -385,15 +386,17 @@ function Dashboard() {
  function decreaseCart(productId:string,unit?:string) { if(pendingCheckoutKey){setNotice("Thibitisha mauzo yanayosubiri kabla ya kubadilisha kikapu.");return;} setCart(current=>current.flatMap(line=>line.productId===productId&&(line.unit??"")===(unit??"")?(line.quantity<=1?[]:[{...line,quantity:line.quantity-1}]):[line])); }
  async function loadBranchDailySummary(){
   if(!supabase||!shopId||!activeBranchId){setDailyCloseSummary(null);return;}
-  const [summary,history]=await Promise.all([
+  const [summary,history,providerRows]=await Promise.all([
    supabase.rpc("get_branch_daily_summary",{p_shop_id:shopId,p_branch_id:activeBranchId,p_business_date:null}),
-   supabase.from("branch_daily_closings").select("business_date,gross_sales,refund_total,net_sales,expected_cash,counted_cash,cash_difference,sale_count").eq("shop_id",shopId).eq("branch_id",activeBranchId).order("business_date",{ascending:false}).limit(14)
+   supabase.from("branch_daily_closings").select("business_date,gross_sales,refund_total,net_sales,expected_cash,counted_cash,cash_difference,sale_count").eq("shop_id",shopId).eq("branch_id",activeBranchId).order("business_date",{ascending:false}).limit(14),
+   supabase.rpc("get_branch_payment_provider_breakdown",{p_shop_id:shopId,p_branch_id:activeBranchId,p_business_date:null})
   ]);
   if(summary.error){setDailyCloseSummary(null);setNotice("Muhtasari wa tawi haujapakiwa. Tafadhali jaribu tena.");return;}
   setDailyCloseSummary(summary.data);if(!history.error)setBranchCloseHistory(history.data??[]);
+  setPaymentProviderBreakdown(providerRows.error?[]:(providerRows.data??[]));
  }
  useEffect(()=>{if(screen==="Reports"&&supabaseConfigured&&supabase&&shopId&&activeBranchId)void loadBranchDailySummary();},[screen,shopId,activeBranchId]);
- useEffect(()=>{setDailyCloseKey(null);setDailyCloseSummary(null);setBranchCloseHistory([]);},[activeBranchId]);
+ useEffect(()=>{setDailyCloseKey(null);setDailyCloseSummary(null);setBranchCloseHistory([]);setPaymentProviderBreakdown([]);},[activeBranchId]);
  async function closeBranchDay(){
   if(!supabase||!shopId||!activeBranchId){setNotice("Chagua tawi kabla ya kufunga siku.");return;}
   const opening=Number(openingCash),counted=Number(countedCash);
@@ -789,6 +792,16 @@ function Dashboard() {
             {label:"Credit balance",value:formatTZS(Number(dailyCloseSummary?.credit_outstanding??0))}
           ].map(item=><View key={item.label} style={{width:"48%",minWidth:125,flexGrow:1,padding:12,borderRadius:11,borderWidth:1,borderColor:darkMode?"#29475D":"#DCE5EC",backgroundColor:darkMode?"#0B1B2A":"#FFFFFF"}}><Text style={{color:darkMode?"#AFC0CF":"#64748B",fontSize:10,fontWeight:"800",letterSpacing:0.45}}>{item.label}</Text><Text style={{color:darkMode?"#F4F7FA":"#142D42",fontSize:14,fontWeight:"900",marginTop:7}}>{item.value}</Text></View>)}
         </View>
+        <Text style={[s.heading,!darkMode&&{color:"#142D42"},{marginTop:20}]}>Mchanganuo wa malipo kwa mtoa huduma</Text>
+        {paymentProviderBreakdown.length===0?<Text style={[s.muted,{color:darkMode?"#C1CED8":"#526477"}]}>Hakuna malipo yaliyorekodiwa kwa leo kwenye tawi hili.</Text>:paymentProviderBreakdown.map((row:any,index:number)=>{
+          const providerLabels:Record<string,string>={mpesa:"M-Pesa",halopesa:"HaloPesa",mixx_by_yas:"Mixx by Yas",airtel_money:"Airtel Money",nmb:"NMB",crdb:"CRDB",nbc:"NBC"};
+          const methodLabel=row.method==="cash"?"Cash":row.method==="mobile_money"?"Mobile Money":"Benki";
+          const providerLabel=row.provider?providerLabels[row.provider]??row.provider:methodLabel;
+          return <View key={row.method+":"+row.provider+":"+row.verification_status+":"+index} style={[s.list,!darkMode&&{backgroundColor:"#FFFFFF",borderColor:"#DCE5EC"}]}>
+            <View style={s.flex}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{providerLabel}</Text><Text style={[s.muted,{color:darkMode?"#C1CED8":"#526477"}]}>{methodLabel} · {row.payment_count} {language==="sw"?"malipo":"payments"} · {row.verification_status==="unverified"?"Haijathibitishwa":row.verification_status==="cash_received"?"Cash iliyopokelewa":row.verification_status}</Text></View>
+            <Text style={s.stock}>{formatTZS(Number(row.total_amount))}</Text>
+          </View>;
+        })}
         <Text style={[s.heading,!darkMode&&{color:"#142D42"},{marginTop:22}]}>Historia ya daily close</Text>
         {branchCloseHistory.length===0?<Text style={[s.muted,{color:darkMode?"#C1CED8":"#526477"}]}>Hakuna siku zilizofungwa kwenye tawi hili bado.</Text>:branchCloseHistory.map((row:any)=><View key={row.business_date} style={[s.list,!darkMode&&{backgroundColor:"#FFFFFF",borderColor:"#DCE5EC"}]}><View style={s.flex}><Text style={[s.item,!darkMode&&{color:"#142D42"}]}>{row.business_date} · Mauzo {formatTZS(Number(row.gross_sales))}</Text><Text style={[s.muted,{color:darkMode?"#C1CED8":"#526477"}]}>Net {formatTZS(Number(row.net_sales))} · Sales {row.sale_count}</Text></View><Text style={s.stock}>Δ {formatTZS(Number(row.cash_difference))}</Text></View>)}
         {dailyCloseSummary?.is_closed?<Text style={[s.notice,{marginTop:14}]}>Siku imefungwa. Expected cash: {formatTZS(Number(dailyCloseSummary.expected_cash))} · Counted: {formatTZS(Number(dailyCloseSummary.counted_cash))} · Tofauti: {formatTZS(Number(dailyCloseSummary.cash_difference))}</Text>:<>
