@@ -497,9 +497,9 @@ function Dashboard() {
    if(supabaseConfigured){
     const {data,error}=await supabase!.rpc("create_branch_expense",{p_shop_id:shopId,p_branch_id:activeBranchId,p_description:expenseName.trim(),p_category:"General",p_amount:amount,p_payment_method:expensePaymentMethod,p_note:null,p_expense_date:null});
     if(error){setNotice("Gharama haijahifadhiwa. Tafadhali jaribu tena.");return;}
-    const {data:row,error:loadError}=await supabase!.from("expenses").select("id,description,category,amount,expense_date,created_at").eq("id",data).maybeSingle();
+    const {data:row,error:loadError}=await supabase!.from("expenses").select("id,description,category,amount,expense_date,created_at,created_by,voided_at,voided_by,void_reason").eq("id",data).maybeSingle();
     if(loadError||!row){setNotice("Gharama imehifadhiwa lakini haikuweza kupakiwa kwenye orodha.");return;}
-    setExpenses(v=>[{id:row.id,description:row.description,category:row.category,amount:Number(row.amount),expenseDate:row.expense_date,createdAt:row.created_at},...v]);
+    setExpenses(v=>[{id:row.id,description:row.description,category:row.category,amount:Number(row.amount),expenseDate:row.expense_date,createdAt:row.created_at,createdBy:row.created_by,voidedAt:row.voided_at,voidedBy:row.voided_by,voidReason:row.void_reason},...v]);
     setExpenseName("");setExpenseAmount("");setNotice("Gharama imehifadhiwa.");return;
    }
    const createdAt=new Date().toISOString();setExpenses(v=>[{id:"local-exp-"+Date.now(),description:expenseName.trim(),category:"General",amount,expenseDate:localDateKey(new Date()),createdAt},...v]);
