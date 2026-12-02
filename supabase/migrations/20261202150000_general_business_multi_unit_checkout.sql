@@ -32,8 +32,8 @@ begin
 
   -- Reuse the existing product row lock, then resolve all prices/conversions
   -- from tenant-owned unit configuration. No client price or multiplier is trusted.
-  v_old:='where p.id = v_item.product_id and p.shop_id = p_shop_id for update;';
-  if position(v_old in v_def)=0 then raise exception 'Branch checkout product lock drifted'; end if;
+  v_old:='where p.id = v_item.product_id and p.shop_id = p_shop_id and p.active for update;';
+  if position(v_old in v_def)=0 then raise exception 'Branch checkout active product lock drifted'; end if;
   v_def:=replace(v_def,v_old,v_old||E'
     v_unit_factor:=1;
     v_unit_price:=v_product.selling_price;
