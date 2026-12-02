@@ -128,6 +128,7 @@ function Dashboard() {
 
 
  const [products,setProducts]=useState<Product[]>(supabaseConfigured ? [] : demoProducts);
+ const [productUnitOptions,setProductUnitOptions]=useState<ProductUnitOption[]>([]);
  const [sales,setSales]=useState<Sale[]>(supabaseConfigured ? [] : demoSales);
  const [refundTotal,setRefundTotal]=useState(0);
  const [refunds,setRefunds]=useState<RefundRecord[]>([]);
@@ -214,7 +215,7 @@ function Dashboard() {
  const [pendingOutbox,setPendingOutbox]=useState<PendingSale[]>([]);
  useEffect(()=>{
   if(!supabaseConfigured)return;
-  setProducts([]);
+  setProducts([]);setProductUnitOptions([]);
   setSales([]);
   setExpenses([]);
   setDebts([]);
