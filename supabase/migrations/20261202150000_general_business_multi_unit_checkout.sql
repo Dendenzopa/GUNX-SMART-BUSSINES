@@ -92,20 +92,21 @@ begin
   if position(v_old in v_def)=0 then raise exception 'Checkout line pricing expression drifted'; end if;
   v_def:=replace(v_def,v_old,'v_line := round(v_unit_price * v_item.quantity, 2);');
 
-  v_old:='insert into public.sale_items(sale_id, product_id, product_name_snapshot, quantity, unit_price, unit_cost_snapshot, line_total)
-    values(v_sale_id, v_product.id, v_product.name, v_item.quantity, v_product.selling_price, v_product.cost_price, v_line);';
-  if position(v_old in v_def)=0 then raise exception 'Sale item insert contract drifted'; end if;
-  v_def:=replace(v_def,
-    v_old,
-    'insert into public.sale_items(
+  v_def:=regexp_replace(v_def,
+    $pattern$insert into public\.sale_items\(\s*sale_id,\s*product_id,\s*product_name_snapshot,\s*quantity,\s*unit_price,\s*unit_cost_snapshot,\s*line_total\s*\)\s*values\s*\(\s*v_sale_id,\s*v_product\.id,\s*v_product\.name,\s*v_item\.quantity,\s*v_product\.selling_price,\s*v_product\.cost_price,\s*v_line\s*\);$pattern$,
+    $replacement$insert into public.sale_items(
       sale_id,product_id,product_name_snapshot,quantity,unit_price,unit_cost_snapshot,line_total,
       sale_unit_name,sale_unit_quantity,unit_conversion_factor,sale_unit_price,product_unit_option_id
     ) values(
       v_sale_id,v_product.id,v_product.name,v_base_qty,
       round(v_line/v_base_qty,6),v_product.cost_price,v_line,
       v_unit_name,v_item.quantity,v_unit_factor,v_unit_price,v_item.unit_option_id
-    );'
+    );$replacement$,
+    'g'
   );
+  if position('sale_unit_quantity' in v_def)=0 then
+    raise exception 'Sale item insert contract drifted';
+  end if;
 
   v_old:='quantity=quantity-v_item.quantity';
   if position(v_old in v_def)=0 then raise exception 'Branch stock decrement contract drifted'; end if;
