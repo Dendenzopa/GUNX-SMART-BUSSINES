@@ -103,10 +103,12 @@ DECLARE
   b uuid;
   soda_unit uuid;
   sofa_unit uuid;
-  receipt_id uuid;
+  v_receipt_id uuid;
   replay_id uuid;
   soda_qty numeric;
   sofa_qty numeric;
+  branch_soda_qty numeric;
+  branch_sofa_qty numeric;
   soda_cost numeric;
   sofa_cost numeric;
   movement_count integer;
@@ -125,7 +127,7 @@ BEGIN
     'box',40,65000,NULL,true
   );
 
-  receipt_id:=public.receive_branch_stock_in_unit(
+  v_receipt_id:=public.receive_branch_stock_in_unit(
     '00000000-0000-0000-0000-000000000001',b,
     jsonb_build_array(
       jsonb_build_object('product_id','20000000-0000-0000-0000-000000000003','unit_option_id',soda_unit,'quantity',2,'unit_cost',12000),
@@ -141,24 +143,25 @@ BEGIN
     ),
     'multi-unit-receive-0001','initial multi-unit stock'
   );
-  IF receipt_id<>replay_id THEN RAISE EXCEPTION 'Multi-unit receiving retry did not return original receipt'; END IF;
+  IF v_receipt_id<>replay_id THEN RAISE EXCEPTION 'Multi-unit receiving retry did not return original receipt'; END IF;
 
-  SELECT quantity INTO soda_qty FROM public.branch_stock
+  SELECT quantity INTO branch_soda_qty FROM public.branch_stock
    WHERE branch_id=b AND product_id='20000000-0000-0000-0000-000000000003';
-  SELECT quantity INTO sofa_qty FROM public.branch_stock
+  SELECT quantity INTO branch_sofa_qty FROM public.branch_stock
    WHERE branch_id=b AND product_id='20000000-0000-0000-0000-000000000004';
   SELECT stock_quantity,cost_price INTO soda_qty,soda_cost FROM public.products
    WHERE id='20000000-0000-0000-0000-000000000003';
   SELECT stock_quantity,cost_price INTO sofa_qty,sofa_cost FROM public.products
    WHERE id='20000000-0000-0000-0000-000000000004';
-  IF soda_qty<>48 OR sofa_qty<>40 THEN
-    RAISE EXCEPTION 'Base-unit conversion wrong: soda %, PIN SOFA %',soda_qty,sofa_qty;
+  IF soda_qty<>48 OR sofa_qty<>40 OR branch_soda_qty<>48 OR branch_sofa_qty<>40 THEN
+    RAISE EXCEPTION 'Base-unit conversion wrong (aggregate soda %, PIN SOFA %; branch soda %, PIN SOFA %)',
+      soda_qty,sofa_qty,branch_soda_qty,branch_sofa_qty;
   END IF;
   IF soda_cost<>500 OR sofa_cost<>1000 THEN
     RAISE EXCEPTION 'Weighted base-unit cost wrong: soda %, PIN SOFA %',soda_cost,sofa_cost;
   END IF;
-  SELECT count(*) INTO movement_count FROM public.branch_stock_movements
-   WHERE receipt_id=receipt_id;
+  SELECT count(*) INTO movement_count FROM public.branch_stock_movements m
+   WHERE m.receipt_id=v_receipt_id;
   IF movement_count<>2 THEN RAISE EXCEPTION 'Expected one base-unit ledger movement per product'; END IF;
 
   BEGIN
