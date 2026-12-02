@@ -55,14 +55,14 @@ export default function SubscriptionManagement({ darkMode = true }: { darkMode?:
   const load = useCallback(async () => {
     if (!supabase || !shopId) {
       setSubscription(null);
-      setNotice("Unganisha Supabase na uchague duka ili kuona usajili halisi.");
+      setNotice("Ingia kwenye akaunti ya biashara ili kuona mpango wako.");
       setLoading(false);
       return;
     }
     setLoading(true);
     const { data, error } = await supabase.rpc("get_shop_subscription", { p_shop_id: shopId });
     if (error) {
-      setNotice("Imeshindikana kusoma usajili: " + error.message + ". Hakikisha migration 0011 imetumika.");
+      setNotice("Imeshindikana kusoma mpango wako. Tafadhali jaribu tena.");
       setSubscription(null);
     } else {
       setSubscription(data as Subscription);
@@ -74,7 +74,7 @@ export default function SubscriptionManagement({ darkMode = true }: { darkMode?:
   useEffect(() => { void load(); }, [load]);
 
   const submitPayment = async () => {
-    if (!supabase || !shopId) { setPaymentNotice("Unganisha Supabase na uchague duka kwanza."); return; }
+    if (!supabase || !shopId) { setPaymentNotice("Ingia kwenye akaunti ya biashara kwanza."); return; }
     if (reference.trim().length < 4) { setPaymentNotice("Weka transaction reference yenye angalau herufi/namba 4."); return; }
     setSubmitting(true);
     setPaymentNotice("");
@@ -82,7 +82,7 @@ export default function SubscriptionManagement({ darkMode = true }: { darkMode?:
       p_shop_id: shopId, p_provider: provider,
       p_transaction_reference: reference.trim(), p_payer_phone: payerPhone.trim() || null,
     });
-    if (error) setPaymentNotice("Ombi halikutumwa: " + error.message + ". Hakikisha migration 0013 imetumika.");
+    if (error) setPaymentNotice("Ombi halikutumwa. Tafadhali kagua taarifa zako na ujaribu tena.");
     else { setPaymentNotice("Ombi limepokelewa. Namba ya ombi: " + String(data) + ". PRO itawashwa baada ya msimamizi kuthibitisha muamala."); setReference(""); await load(); }
     setSubmitting(false);
   };
