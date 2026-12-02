@@ -7,6 +7,7 @@ const TextInput = LocalizedTextInput;
 import LocalizedText from "./LocalizedText";
 const Text = LocalizedText;
 import * as ImagePicker from "expo-image-picker";
+import { File } from "expo-file-system";
 import { supabase } from "../lib/supabase";
 import { formatTZS } from "../domain/money";
 import type { Product } from "../domain/types";
@@ -103,12 +104,15 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
       throw new Error("Tumia picha ya JPG, PNG au WEBP.");
     }
     const extension = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
-    const response = await fetch(selectedImage.uri);
-    if (!response.ok) throw new Error("Picha haikuweza kusomwa kutoka kwenye simu.");
-    const blob = await response.blob();
-    if (blob.size > 5 * 1024 * 1024) throw new Error("Picha imezidi 5 MB. Punguza ukubwa wake kisha ujaribu tena.");
+    // React Native must upload raw file bytes; Blob/fetch(uri).blob() is unreliable
+    // on native platforms and can result in a failed or malformed Storage upload.
+    const localFile = new File(selectedImage.uri);
+    if (!localFile.exists) throw new Error("Picha haipatikani kwenye simu. Chagua picha tena.");
+    const fileBytes = await localFile.bytes();
+    if (!fileBytes.byteLength) throw new Error("Picha haina data inayoweza kusomwa.");
+    if (fileBytes.byteLength > 5 * 1024 * 1024) throw new Error("Picha imezidi 5 MB. Punguza ukubwa wake kisha ujaribu tena.");
     const path = shopId + "/" + userResult.user.id + "/products/" + productId + "." + extension;
-    const { error: uploadError } = await supabase.storage.from("business-assets").upload(path, blob, {
+    const { error: uploadError } = await supabase.storage.from("business-assets").upload(path, fileBytes, {
       contentType: mimeType,
       cacheControl: "3600",
       upsert: true,
@@ -148,7 +152,8 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
         await uploadProductImage(productId);
       } catch (error) {
         setBusy(false);
-        setMessage("Taarifa za bidhaa zimehifadhiwa, lakini picha haikupakiwa. Tafadhali jaribu tena.");
+        const reason = error instanceof Error ? error.message : String(error);
+        setMessage("Taarifa za bidhaa zimehifadhiwa, lakini picha haikupakiwa: " + reason.slice(0, 180));
         await load(); onProductsChanged(); return;
       }
     }
