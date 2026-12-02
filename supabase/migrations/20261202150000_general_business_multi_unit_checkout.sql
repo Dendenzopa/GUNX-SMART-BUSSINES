@@ -32,9 +32,9 @@ begin
 
   -- Reuse the existing product row lock, then resolve all prices/conversions
   -- from tenant-owned unit configuration. No client price or multiplier is trusted.
-  v_old:='where p.id = v_item.product_id and p.shop_id = p_shop_id and p.active for update;';
-  if position(v_old in v_def)=0 then raise exception 'Branch checkout active product lock drifted'; end if;
-  v_def:=replace(v_def,v_old,v_old||E'
+  v_def:=regexp_replace(v_def,
+    $pattern$where p\.id = v_item\.product_id and p\.shop_id = p_shop_id and p\.active\s+for update;$pattern$,
+    $replacement$where p.id = v_item.product_id and p.shop_id = p_shop_id and p.active for update;
     v_unit_factor:=1;
     v_unit_price:=v_product.selling_price;
     v_unit_name:=v_product.unit;
@@ -53,7 +53,36 @@ begin
     v_base_qty:=round(v_item.quantity*v_unit_factor,3);
     if v_base_qty<=0 or v_base_qty>100000000 then
       raise exception 'Converted base quantity is out of range';
-    end if;');
+    end if;$replacement$,
+    'g'
+  );
+  v_def:=regexp_replace(v_def,
+    $pattern$where p\.id = v_item\.product_id and p\.shop_id = p_shop_id\s+for update;$pattern$,
+    $replacement$where p.id = v_item.product_id and p.shop_id = p_shop_id for update;
+    v_unit_factor:=1;
+    v_unit_price:=v_product.selling_price;
+    v_unit_name:=v_product.unit;
+    if v_item.unit_option_id is not null then
+      if v_item.quantity<>trunc(v_item.quantity) then
+        raise exception 'Package quantities must be whole numbers';
+      end if;
+      select u.conversion_factor,u.selling_price,u.unit_name
+        into v_unit_factor,v_unit_price,v_unit_name
+      from public.product_unit_options u
+      where u.id=v_item.unit_option_id and u.shop_id=p_shop_id
+        and u.product_id=v_product.id and u.active
+      for share;
+      if not found then raise exception 'Selling unit is unavailable for %',v_product.name; end if;
+    end if;
+    v_base_qty:=round(v_item.quantity*v_unit_factor,3);
+    if v_base_qty<=0 or v_base_qty>100000000 then
+      raise exception 'Converted base quantity is out of range';
+    end if;$replacement$,
+    'g'
+  );
+  if position('v_unit_factor:=1' in v_def)=0 then
+    raise exception 'Could not inject unit resolution into checkout loops';
+  end if;
 
   v_old:='if not found or v_branch_qty < v_item.quantity then';
   if position(v_old in v_def)=0 then raise exception 'Branch stock guard drifted'; end if;
