@@ -178,6 +178,8 @@ jobs:
         run: npm run test:product-media-migration
       - name: Business mode onboarding and migration security checks
         run: npm run test:business-mode-migration
+      - name: Multi-unit inventory conversion and package pricing tests
+        run: npm run test:product-units
       - name: Prepare splash logo as PNG
         run: |
           sudo apt-get update
