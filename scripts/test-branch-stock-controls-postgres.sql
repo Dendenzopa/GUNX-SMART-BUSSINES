@@ -107,7 +107,7 @@ BEGIN
  PERFORM public.mark_branch_stock_alert_read((SELECT alert_id FROM public.get_my_branch_stock_alerts('00000000-0000-0000-0000-000000000001') LIMIT 1));
  PERFORM public.set_branch_stock_reorder_level('00000000-0000-0000-0000-000000000001',b,
   '20000000-0000-0000-0000-000000000001',0);
- SELECT count(*) INTO resolved_count FROM public.branch_stock_alerts WHERE shop_id='00000000-0000-0000-0000-000000000001' AND status='resolved';
+ SELECT count(*) INTO resolved_count FROM public.get_my_branch_stock_alerts('00000000-0000-0000-0000-000000000001') WHERE status='resolved';
  IF resolved_count<>1 THEN RAISE EXCEPTION 'Disabling threshold should resolve the active alert'; END IF;
 END $owner$;
 RESET ROLE;
