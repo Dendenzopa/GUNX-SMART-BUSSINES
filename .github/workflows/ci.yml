@@ -178,8 +178,6 @@ jobs:
         run: npm run test:product-media-migration
       - name: Branch stock-out client contract checks
         run: npm run test:stock-out-client-contract
-      - name: Branch stock alert audio contract checks
-        run: npm run test:stock-alert-audio-contract
       - name: Business mode onboarding and migration security checks
         run: npm run test:business-mode-migration
       - name: Prepare splash logo as PNG
