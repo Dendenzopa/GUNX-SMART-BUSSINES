@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261202010000_branch_stock_audit_and_alerts.sql", import.meta.url), "utf8");
 const audio = readFileSync(new URL("../src/services/stockAlertSound.ts", import.meta.url), "utf8");
+const webAudio = readFileSync(new URL("../src/services/stockAlertSound.web.ts", import.meta.url), "utf8");
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const appConfig = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
 
@@ -45,4 +46,6 @@ assert.match(app, /stockAlertSoundBranchRef\.current!==branchKey/, "existing ale
 assert.match(app, /previewStockAlertSound/, "users must be able to test the sound from Settings");
 assert.match(audio, /createAudioPlayer/, "the alert sound must use Expo Audio");
 assert.match(audio, /EncodingType\.Base64/, "the short alert tone must be created locally without network access");
+assert.match(webAudio, /AudioContext/, "the Web build must use the browser audio API without bundling native Expo Audio");
+assert.doesNotMatch(webAudio, /expo-audio|fetch\(/, "the Web alert sound must not load remote audio or the native module");
 assert.ok(appConfig.expo.plugins.some((plugin) => Array.isArray(plugin) && plugin[0] === "expo-audio" && plugin[1]?.recordAudioAndroid === false && plugin[1]?.enableBackgroundPlayback === false), "audio configuration must not request microphone or background playback");
