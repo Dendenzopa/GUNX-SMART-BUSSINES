@@ -215,4 +215,56 @@ BEGIN
 END;
 $invitation_lifecycle_test$;
 
+-- Exercise two simultaneous invitation requests for a previously unseen phone.
+-- dblink launches both RPC calls asynchronously on independent PostgreSQL sessions.
+CREATE EXTENSION IF NOT EXISTS dblink;
+DO $concurrent_invitation_test$
+DECLARE
+  v_conn text;
+  v_query text;
+  v_token text;
+  v_active_count integer;
+BEGIN
+  v_conn := format(
+    'host=127.0.0.1 port=%s dbname=%s user=postgres password=postgres',
+    current_setting('port'), current_database()
+  );
+  PERFORM dblink_connect('invite_race_a', v_conn);
+  PERFORM dblink_connect('invite_race_b', v_conn);
+
+  v_query := format(
+    'WITH auth AS MATERIALIZED (SELECT set_config(%L,%L,false)) SELECT public.create_shop_invitation(%L::uuid,%L,%L)::text FROM auth',
+    'request.jwt.claim.sub',
+    '10000000-0000-0000-0000-000000000001',
+    '00000000-0000-0000-0000-000000000001',
+    '+255700000099',
+    'cashier'
+  );
+  IF dblink_send_query('invite_race_a', v_query) <> 1 THEN
+    RAISE EXCEPTION 'Could not start first concurrent invitation request';
+  END IF;
+  IF dblink_send_query('invite_race_b', v_query) <> 1 THEN
+    RAISE EXCEPTION 'Could not start second concurrent invitation request';
+  END IF;
+
+  SELECT token INTO v_token FROM dblink_get_result('invite_race_a') AS result(token text);
+  IF v_token IS NULL THEN RAISE EXCEPTION 'First concurrent invitation request returned no token'; END IF;
+  SELECT token INTO v_token FROM dblink_get_result('invite_race_b') AS result(token text);
+  IF v_token IS NULL THEN RAISE EXCEPTION 'Second concurrent invitation request returned no token'; END IF;
+
+  PERFORM dblink_disconnect('invite_race_a');
+  PERFORM dblink_disconnect('invite_race_b');
+
+  SELECT count(*) INTO v_active_count
+  FROM public.shop_invitations
+  WHERE shop_id='00000000-0000-0000-0000-000000000001'
+    AND phone_e164='+255700000099'
+    AND accepted_at IS NULL
+    AND revoked_at IS NULL;
+  IF v_active_count <> 1 THEN
+    RAISE EXCEPTION 'Concurrent reissue left % active invitations; expected exactly one',v_active_count;
+  END IF;
+END;
+$concurrent_invitation_test$;
+
 SELECT 'Employee invitation lifecycle integration tests passed.' AS result;
