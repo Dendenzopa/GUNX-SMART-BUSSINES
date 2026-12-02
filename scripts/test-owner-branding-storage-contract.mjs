@@ -18,5 +18,10 @@ assert.match(bucketMigration, /values \('business-assets', 'business-assets', tr
 assert.match(ownerPolicyMigration, /bucket_id = 'business-assets'/i, "Storage upload policy must scope writes to business-assets");
 assert.match(ownerPolicyMigration, /sm\.role = 'owner'/i, "Storage upload policy must restrict uploads to business owners");
 assert.match(app, /update\(\{hero_media_type:type,hero_media_url:publicUrl\}\)/, "Uploaded logo must be saved to the shop branding columns");
+assert.match(app, /import \{ File \} from "expo-file-system"/, "Android owner logo upload must use Expo native file access");
+assert.match(app, /new File\(asset\.uri\)/, "Owner logo upload must read the selected native file");
+assert.match(app, /localFile\.bytes\(\)/, "Owner logo upload must send raw file bytes to Storage");
+assert.match(app, /upload\(uploadedPath,fileBytes/, "Owner logo Storage upload must use the native file bytes");
+assert.doesNotMatch(app, /fetch\(asset\.uri\)[\s\S]{0,100}\.blob\(\)/, "Owner logo upload must not depend on fetch(file URI).blob()");
 
 console.log("Owner branding storage contract checks passed.");
