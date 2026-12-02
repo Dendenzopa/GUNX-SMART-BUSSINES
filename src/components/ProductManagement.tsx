@@ -99,15 +99,15 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     if (!supabase || !shopId || !selectedImage) return;
     const { data: userResult, error: userError } = await supabase.auth.getUser();
     if (userError || !userResult.user) throw new Error("Akaunti haijathibitishwa. Ingia tena kisha ujaribu kupakia picha.");
-    const mimeType = selectedImage.mimeType || "image/jpeg";
-    if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
-      throw new Error("Tumia picha ya JPG, PNG au WEBP.");
-    }
-    const extension = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
     // React Native must upload raw file bytes; Blob/fetch(uri).blob() is unreliable
     // on native platforms and can result in a failed or malformed Storage upload.
     const localFile = new File(selectedImage.uri);
     if (!localFile.exists) throw new Error("Picha haipatikani kwenye simu. Chagua picha tena.");
+    const mimeType = selectedImage.mimeType || localFile.type || "image/jpeg";
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+      throw new Error("Tumia picha ya JPG, PNG au WEBP.");
+    }
+    const extension = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
     const fileBytes = await localFile.bytes();
     if (!fileBytes.byteLength) throw new Error("Picha haina data inayoweza kusomwa.");
     if (fileBytes.byteLength > 5 * 1024 * 1024) throw new Error("Picha imezidi 5 MB. Punguza ukubwa wake kisha ujaribu tena.");
