@@ -28,7 +28,7 @@ const permissionOptions = [
   { id: "reports.view", label: "Ripoti", detail: "Kuona ripoti za biashara" },
   { id: "reports.profit", label: "Faida na gharama za bidhaa", detail: "Kuona gharama ya bidhaa na makadirio ya faida" },
   { id: "costs.view", label: "Bei za kununua", detail: "Kuona cost price ya bidhaa" },
-  { id: "sync.manage", label: "Offline sync", detail: "Kusimamia mauzo yanayosubiri kusawazishwa" },
+  { id: "sync.manage", label: "Mauzo Yanayosubiri", detail: "Kusimamia mauzo yanayosubiri kuunganishwa" },
 ];
 const pharmacyPermissionOptions = [
   { id: "pharmacy.catalogue.manage", label: "Pharmacy catalogue", detail: "Kusimamia generic/brand, strength, dosage form na units" },
@@ -112,7 +112,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
       : "gunxsmartbusiness://auth/callback?invite=" + encodeURIComponent(String(token));
     setPhone("");
     setInviteLink(link);
-    setNotice("Mwaliko wa " + target + " umetengenezwa. Mfanyakazi lazima athibitishe namba hii kwa SMS.");
+    setNotice("Mwaliko umetengenezwa. Mfanyakazi atapokea maelekezo ya kujiunga.");
     await shareInvitation(link);
   }
 
@@ -231,7 +231,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Wafanyakazi wa Duka</Text>
     <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Alika wafanyakazi kwa namba ya simu. Kila mfanyakazi atakuwa na akaunti yake binafsi na ataingia kwa simu na password.</Text>
     {loading && <ActivityIndicator color="#43C99A" />}
-    {!owner && !loading && <Text style={[s.notice, !darkMode && { color: "#075E46", backgroundColor: "#E8F7F0" }]}>Akaunti hii haina ruhusa ya mmiliki. Unaweza kuona orodha tu; maamuzi ya ruhusa yanathibitishwa na database.</Text>}
+    {!owner && !loading && <Text style={[s.notice, !darkMode && { color: "#075E46", backgroundColor: "#E8F7F0" }]}>Akaunti hii haina ruhusa ya mmiliki. Unaweza kuona orodha ya wafanyakazi tu.</Text>}
     {owner && <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Ongeza mfanyakazi</Text>
       <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Ingiza namba ya simu ya mfanyakazi. Link ya mwaliko itatengenezwa ili umshirikishe.</Text>
@@ -293,7 +293,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     </View>}
     {owner && pharmacyPermissionTarget && <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Pharmacy Permissions</Text>
-      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Mfanyakazi ••••{pharmacyPermissionTarget.user_id.slice(-6)}. Ruhusa hizi zinatumika kwenye Pharmacy Mode na zinahakikiwa na server pamoja na branch assignment.</Text>
+      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Mfanyakazi ••••{pharmacyPermissionTarget.user_id.slice(-6)}. Ruhusa hizi zinatumika kwenye hali ya Pharmacy na tawi alilopangiwa.</Text>
       {pharmacyPermissionOptions.map(item => <Pressable key={item.id} disabled={busy} onPress={() => togglePharmacyPermission(item.id)} style={[s.role, pharmacyPermissions.includes(item.id) && s.selected]}>
         <Text style={[s.roleTitle, !darkMode && { color: "#142D42" }]}>{pharmacyPermissions.includes(item.id) ? "✓ " : "○ "}{item.label}</Text>
         <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{item.detail}</Text>

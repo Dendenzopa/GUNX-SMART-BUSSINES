@@ -75,7 +75,7 @@ function BusinessDirectory({ onBack, darkMode }: { onBack: () => void; darkMode:
 
   const loadBusinesses = useCallback(async (term = "") => {
     if (!supabase) {
-      setError("Supabase haijaunganishwa.");
+      setError("Huduma haipatikani kwa sasa. Tafadhali jaribu tena.");
       setRows([]);
       setLoading(false);
       return;
@@ -268,7 +268,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
   const { language: selectedLanguage, setLanguage } = useInterfaceLanguage();
   const chooseLanguage=async (language:"sw"|"en")=>{try{await setLanguage(language);}catch{setError("Chaguo la lugha halikuweza kuhifadhiwa kwenye kifaa.");}};
   const loadPage = async () => {
-    if (!supabase) { setError("Supabase haijaunganishwa."); return; }
+    if (!supabase) { setError("Huduma haipatikani kwa sasa. Tafadhali jaribu tena."); return; }
     setBusy(true); setError("");
     try {
       if (moduleKey === "Users") {
@@ -323,7 +323,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
   const markRead = async (id:string) => {
     if(!supabase) return;
     const {error:err}=await supabase.rpc("mark_platform_notification_read",{p_notification_id:id});
-    if(err) setError(err.message); else setNotifications(rows=>rows.map(row=>row.id===id?{...row,read_at:new Date().toISOString()}:row));
+    if(err) setError("Arifa haijasasishwa. Tafadhali jaribu tena."); else setNotifications(rows=>rows.map(row=>row.id===id?{...row,read_at:new Date().toISOString()}:row));
   };
 
   if (!page) return null;
@@ -475,7 +475,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
   const load = useCallback(async () => {
     if (!supabase) {
       setMetrics(null);
-      setNotice("Supabase haijaunganishwa. Takwimu za moja kwa moja hazipatikani.");
+      setNotice("Takwimu za moja kwa moja hazipatikani kwa sasa.");
       setLoading(false);
       return;
     }
@@ -489,7 +489,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
       setNotice("Takwimu hazijapatikana. Hakikisha akaunti ina ruhusa za msimamizi wa jukwaa.");
     } else {
       setMetrics(platformResult.data as Metrics);
-      setNotice("Takwimu zimechukuliwa moja kwa moja kutoka Supabase.");
+      setNotice("Takwimu zimesasishwa.");
     }
     if (subscriptionResult.error) setSubscriptionMetrics(null);
     else setSubscriptionMetrics(subscriptionResult.data as SubscriptionMetrics);

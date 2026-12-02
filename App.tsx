@@ -285,7 +285,7 @@ function Dashboard() {
   Promise.all([supabase.rpc("get_shop_products",{p_shop_id:shopId}),supabase.rpc("get_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId})])
    .then(([productsResult,stockResult]) => {
     if (!active) return;
-    if (productsResult.error||stockResult.error) setNotice("Imeshindikana kupakia stock ya tawi: "+(productsResult.error?.message??stockResult.error?.message));
+    if (productsResult.error||stockResult.error) setNotice("Imeshindikana kupakia stock ya tawi. Tafadhali jaribu tena.");
     else { const stockMap=new Map((stockResult.data??[]).map((row:any)=>[row.product_id,row]));const mapped=(productsResult.data ?? []).map((p:any) => {const stock:any=stockMap.get(p.id);return {id:p.id,name:p.name,sku:p.sku ?? "",imageUrl:p.image_url??null,unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(stock?.quantity??0),reorderLevel:Number(stock?.reorder_level??p.reorder_level),active:p.active};});setProducts(mapped);setHasShopProductCache(true);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"",activeBranchId); }
     setCloudLoading(false);
    });
@@ -331,7 +331,7 @@ function Dashboard() {
   let active=true;
   Promise.all([supabase.rpc("get_shop_products",{p_shop_id:shopId}),supabase.rpc("get_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId})]).then(([productsResult,stockResult])=>{
    if(!active)return;
-   if(productsResult.error||stockResult.error){setNotice("Bidhaa/stock ya tawi haijapakiwa: "+(productsResult.error?.message??stockResult.error?.message));return;}
+   if(productsResult.error||stockResult.error){setNotice("Bidhaa na stock ya tawi hazijapakiwa. Tafadhali jaribu tena.");return;}
    const stockMap=new Map((stockResult.data??[]).map((row:any)=>[row.product_id,row]));
    const mapped=(productsResult.data??[]).map((p:any)=>{const stock:any=stockMap.get(p.id);return {id:p.id,name:p.name,sku:p.sku??"",imageUrl:p.image_url??null,unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(stock?.quantity??0),reorderLevel:Number(stock?.reorder_level??p.reorder_level),active:p.active};});
    setProducts(mapped);setHasShopProductCache(true);void writeCachedProducts(shopId,userId,effectiveRole,mapped,"",activeBranchId);
@@ -351,7 +351,7 @@ function Dashboard() {
    supabase.rpc("get_branch_daily_summary",{p_shop_id:shopId,p_branch_id:activeBranchId,p_business_date:null}),
    supabase.from("branch_daily_closings").select("business_date,gross_sales,refund_total,net_sales,expected_cash,counted_cash,cash_difference,sale_count").eq("shop_id",shopId).eq("branch_id",activeBranchId).order("business_date",{ascending:false}).limit(14)
   ]);
-  if(summary.error){setDailyCloseSummary(null);setNotice("Muhtasari wa tawi haujapakiwa: "+summary.error.message);return;}
+  if(summary.error){setDailyCloseSummary(null);setNotice("Muhtasari wa tawi haujapakiwa. Tafadhali jaribu tena.");return;}
   setDailyCloseSummary(summary.data);if(!history.error)setBranchCloseHistory(history.data??[]);
  }
  useEffect(()=>{if(screen==="Reports"&&supabaseConfigured&&supabase&&shopId&&activeBranchId)void loadBranchDailySummary();},[screen,shopId,activeBranchId]);
@@ -365,7 +365,7 @@ function Dashboard() {
   setDailyCloseBusy(true);
   const {data,error}=await supabase.rpc("close_branch_day",{p_shop_id:shopId,p_branch_id:activeBranchId,p_opening_cash:opening,p_counted_cash:counted,p_idempotency_key:key});
   setDailyCloseBusy(false);
-  if(error){setNotice("Daily close haijakamilika: "+error.message);return;}
+  if(error){setNotice("Kufunga siku hakujakamilika. Tafadhali hakiki taarifa na ujaribu tena.");return;}
   setDailyCloseKey(null);setNotice("Daily close imehifadhiwa salama. Rejea: "+String(data).slice(0,8));await loadBranchDailySummary();
  }
  async function loadPharmacyData(){
@@ -394,7 +394,7 @@ function Dashboard() {
   const delta=Number(pharmacyAdjustment);if(!Number.isFinite(delta)||delta===0||!pharmacyAdjustmentReason.trim()){setNotice("Weka adjustment isiyo sifuri na sababu ya marekebisho.");return;}
   const key=pharmacyAdjustmentKey??makeIdempotencyKey();if(!pharmacyAdjustmentKey)setPharmacyAdjustmentKey(key);
   const {data,error}=await supabase.rpc("adjust_pharmacy_batch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId,p_batch_id:selectedPharmacyBatchId,p_quantity_change:delta,p_reason:pharmacyAdjustmentReason,p_idempotency_key:key});
-  if(error){setNotice("Batch adjustment haijakamilika: "+error.message);return;}
+  if(error){setNotice("Marekebisho ya batch hayajakamilika. Tafadhali jaribu tena.");return;}
   setPharmacyAdjustmentKey(null);setSelectedPharmacyBatchId(null);setPharmacyAdjustmentReason("");setPharmacyAdjustment("-1");
   setNotice("Batch adjustment imehifadhiwa na kuingia kwenye audit ledger. Rejea: "+String(data).slice(0,8));
   await Promise.all([loadPharmacyData(),refreshProductsFromCloud()]);
@@ -403,7 +403,7 @@ function Dashboard() {
   if(cart.length>0){setNotice("Maliza au futa cart kabla ya kubadilisha unit conversion ya dawa.");return;}
   if(!supabase||!shopId||!pharmacyProductId){setNotice("Chagua dawa kabla ya kuhifadhi taarifa zake.");return;}
   const units=Number(pharmacyUnitsPerPack);if(!pharmacyGenericName.trim()||!pharmacyDosageForm.trim()||!pharmacyBaseUnit.trim()||!Number.isFinite(units)||units<=0){setNotice("Jaza generic name, dosage form, base unit na conversion sahihi.");return;}  const {data,error}=await supabase.rpc("upsert_pharmacy_product_details",{p_shop_id:shopId,p_product_id:pharmacyProductId,p_generic_name:pharmacyGenericName,p_brand_name:pharmacyBrandName||null,p_strength:pharmacyStrength||null,p_dosage_form:pharmacyDosageForm,p_base_unit:pharmacyBaseUnit,p_pack_unit:pharmacyPackUnit||null,p_units_per_pack:units,p_requires_prescription:pharmacyRequiresPrescription,p_notes:null});
-  if(error){setNotice("Taarifa za dawa hazijahifadhiwa: "+error.message);return;}
+  if(error){setNotice("Taarifa za dawa hazijahifadhiwa. Tafadhali hakiki taarifa ujaribu tena.");return;}
   setNotice("Taarifa za dawa zimehifadhiwa.");await loadPharmacyData();
  }
  async function receivePharmacyBatch(opening=false){
@@ -415,7 +415,7 @@ function Dashboard() {
   const rpc=opening?"record_pharmacy_opening_batch":"receive_pharmacy_batch";
   const args=opening?{p_shop_id:shopId,p_branch_id:activeBranchId,p_product_id:pharmacyProductId,p_batch_number:pharmacyBatchNumber,p_expiry_date:pharmacyBatchExpiry,p_quantity:quantity,p_unit_cost:unitCost,p_idempotency_key:key,p_note:"Opening batch balance"}:{p_shop_id:shopId,p_branch_id:activeBranchId,p_product_id:pharmacyProductId,p_batch_number:pharmacyBatchNumber,p_expiry_date:pharmacyBatchExpiry,p_quantity:quantity,p_unit_cost:unitCost,p_supplier_name:pharmacySupplier||null,p_idempotency_key:key,p_note:"Pharmacy batch receiving"};
   const {data,error}=await supabase.rpc(rpc,args);
-  if(error){setNotice("Batch haijahifadhiwa: "+error.message);return;}
+  if(error){setNotice("Batch haijahifadhiwa. Tafadhali hakiki taarifa ujaribu tena.");return;}
   if(opening)setPharmacyOpeningKey(null);else setPharmacyReceiptKey(null);
   setPharmacyBatchNumber("");setPharmacyBatchExpiry("");setPharmacyBatchQuantity("1");setPharmacyBatchUnitCost("0");setPharmacySupplier("");
   setNotice((opening?"Opening batch imerekodiwa.":"Batch imepokelewa.")+" Rejea: "+String(data).slice(0,8));
@@ -428,7 +428,7 @@ function Dashboard() {
    const input={businessName:businessBrand.name?.trim()||"GUNX SMART BUSINESS",periodLabel:labels[reportRange],sales:reportSales,expenses:reportExpenses,refundTotal:reportRefundTotal,refunds:reportRefundRecords};
    if(kind==="pdf")await exportBusinessReportPdf(input);else await exportBusinessReportCsv(input);
    setNotice(kind==="pdf"?"Ripoti ya PDF imeandaliwa kwa kushirikishwa.":"Ripoti ya CSV inayofunguka kwenye Excel imeandaliwa.");
-  }catch(error){setNotice("Imeshindikana kutoa ripoti: "+(error instanceof Error?error.message:"Hitilafu isiyojulikana"));}
+  }catch(error){setNotice("Imeshindikana kutoa ripoti. Tafadhali jaribu tena.");}
  }
  async function receiveStock(productId:string) {
   if(businessMode==="pharmacy"){setNotice("Pharmacy Mode: pokea dawa kupitia batch receiving yenye batch number na expiry date.");return;}
@@ -446,7 +446,7 @@ function Dashboard() {
    try{
     const {data,error}=await supabase.rpc("receive_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId,p_items:[{product_id:productId,quantity}],p_idempotency_key:key,p_note:"Stock received from app"});
     setCloudLoading(false);
-    if(error){setNotice("Stock haijaongezwa: "+error.message+" Jaribu tena kwa kiasi kilekile.");return;}
+    if(error){setNotice("Stock haijaongezwa. Tafadhali jaribu tena kwa kiasi kilekile.");return;}
     setPendingStockReceipts(v=>{const n={...v};delete n[productId];return n;});
     setProducts(v=>v.map(p=>p.id===productId?{...p,stockQuantity:p.stockQuantity+quantity}:p));
     setNotice("Stock imepokelewa kwenye tawi hili. Rejea: "+String(data).slice(0,8));return;
@@ -465,11 +465,11 @@ function Dashboard() {
    if(!activeBranchId){setNotice("Chagua tawi kabla ya kurekodi gharama.");setCloudLoading(false);return;}
    const {data,error}=await supabase.rpc("create_branch_expense",{p_shop_id:shopId,p_branch_id:activeBranchId,p_description:expenseName.trim(),p_category:"General",p_amount:amount,p_payment_method:expensePaymentMethod,p_note:null,p_expense_date:null});
    setCloudLoading(false);
-   if(error){setNotice("Gharama haijahifadhiwa: "+error.message);return;}
+   if(error){setNotice("Gharama haijahifadhiwa. Tafadhali jaribu tena.");return;}
    const {data:row,error:loadError}=await supabase.from("expenses").select("id,description,category,amount,expense_date,created_at").eq("id",data).maybeSingle();
    if(loadError||!row){setNotice("Gharama imehifadhiwa lakini haikuweza kupakiwa kwenye orodha.");return;}
    setExpenses(v=>[{id:row.id,description:row.description,category:row.category,amount:Number(row.amount),expenseDate:row.expense_date,createdAt:row.created_at},...v]);
-   setExpenseName("");setExpenseAmount("");setNotice("Gharama imehifadhiwa kwenye database.");return;
+   setExpenseName("");setExpenseAmount("");setNotice("Gharama imehifadhiwa.");return;
   }
   const createdAt=new Date().toISOString();setExpenses(v=>[{id:"local-exp-"+Date.now(),description:expenseName.trim(),category:"General",amount,expenseDate:localDateKey(new Date()),createdAt},...v]);
   setExpenseName("");setExpenseAmount("");setNotice("Gharama imeongezwa kwenye demo.");

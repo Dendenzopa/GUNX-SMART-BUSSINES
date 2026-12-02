@@ -66,7 +66,7 @@ export default function SubscriptionManagement({ darkMode = true }: { darkMode?:
       setSubscription(null);
     } else {
       setSubscription(data as Subscription);
-      setNotice("Hali ya usajili imesasishwa kutoka database.");
+      setNotice("Hali ya usajili imesasishwa.");
     }
     setLoading(false);
   }, [shopId]);
