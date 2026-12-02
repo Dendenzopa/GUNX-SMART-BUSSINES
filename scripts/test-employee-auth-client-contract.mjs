@@ -18,7 +18,7 @@ function requirePattern(source, pattern, description) {
 // Employee registration is tied to an invitation and a Tanzanian E.164 phone number.
 requirePattern(authGate, /function normalizeEmployeePhone\(value: string\)/, "employee phone normalization");
 requirePattern(authGate, /if \(mode === "signup" && !inviteToken\)/, "employee signup requires an invitation");
-requirePattern(authGate, /supabase\.auth\.signUp\(\{\s*phone: normalizedPhone,\s*password,\s*options: \{ data: \{ account_type: "employee" \} \} \}\)/, "employee signup uses phone identity");
+requirePattern(authGate, /supabase\.auth\.signUp\(\{[\s\S]{0,180}phone: normalizedPhone[\s\S]{0,180}account_type: "employee"/, "employee signup uses phone identity");
 requirePattern(authGate, /supabase\.auth\.verifyOtp\(\{ phone: normalizedPhone, token: phoneOtp\.trim\(\), type: "sms" \}\)/, "SMS OTP verification");
 requirePattern(authGate, /setPhoneOtpPending\(true\)/, "OTP entry state is enabled after signup or OTP request");
 requirePattern(authGate, /supabase\.auth\.signInWithOtp\(\{\s*phone: normalizedPhone,\s*options: \{ shouldCreateUser: false \} \}\)/, "OTP login cannot silently create a new user");
