@@ -52,6 +52,15 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
         run: psql -v ON_ERROR_STOP=1 -f scripts/test-refund-migration-postgres.sql
+      - name: Run product image Storage migration and tenant RLS integration
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          createdb gunx_product_image_test
+          PGDATABASE=gunx_product_image_test psql -v ON_ERROR_STOP=1 -f scripts/test-product-image-storage-postgres.sql
       - name: Run two-tenant owner, manager, cashier and stockkeeper RLS matrix
         env:
           PGHOST: 127.0.0.1
