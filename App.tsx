@@ -236,7 +236,7 @@ function Dashboard() {
   return()=>{active=false;};
  },[shopId,userId,effectiveRole,isPlatformAdmin]);
  const syncingOutboxRef=useRef(false);
- const cartTotal=useMemo(()=>cart.reduce((sum,line)=>sum+(products.find(p=>p.id===line.productId)?.sellingPrice||0)*line.quantity*(line.unitMultiplier??1),0),[cart,products]);
+ const cartTotal=useMemo(()=>cart.reduce((sum,line)=>{const product=products.find(p=>p.id===line.productId);return sum+(line.unitPrice??(product?.sellingPrice||0)*(line.unitMultiplier??1))*line.quantity;},0),[cart,products]);
  const lowStock=products.filter(p=>p.stockQuantity<=p.reorderLevel).length;
  const saleDebtEntries:DebtEntry[]=sales.filter(sale=>sale.status==="partially_paid"&&sale.balance>0&&Boolean(sale.customerId)).map(sale=>({
   id:"sale:"+sale.id,customerId:sale.customerId!,customerName:sale.customerName??customers.find(customer=>customer.id===sale.customerId)?.name??"Mteja",
