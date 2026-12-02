@@ -60,6 +60,33 @@ GRANT SELECT,UPDATE,DELETE ON public.expenses TO authenticated;
 GRANT SELECT ON public.sale_refunds,public.sale_refund_items TO authenticated;
 
 \ir ../supabase/migrations/20261130170000_branch_daily_closing.sql
+\ir ../supabase/migrations/20261202120000_branch_cashier_expense_void.sql
+
+-- Cashiers may record and cancel only their own expense before the branch closes.
+INSERT INTO public.shop_member_branches(shop_id,branch_id,user_id)
+SELECT '00000000-0000-0000-0000-000000000001',b.id,'10000000-0000-0000-0000-000000000004'
+FROM public.branches b
+WHERE b.shop_id='00000000-0000-0000-0000-000000000001' AND b.is_primary
+ON CONFLICT DO NOTHING;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000004',false);
+SET ROLE authenticated;
+DO $cashier_expenses$
+DECLARE b1 uuid;expense_id uuid;summary jsonb;visible_count integer;
+BEGIN
+ SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
+ expense_id:=public.create_branch_expense('00000000-0000-0000-0000-000000000001',b1,'Wrong electricity entry','Operations',350,'cash','duplicate correction',null);
+ SELECT count(*) INTO visible_count FROM public.expenses WHERE id=expense_id;
+ IF visible_count<>1 THEN RAISE EXCEPTION 'Cashier could not read own branch expense'; END IF;
+ PERFORM public.void_branch_expense('00000000-0000-0000-0000-000000000001',expense_id,'Entered twice by mistake');
+ IF NOT EXISTS(SELECT 1 FROM public.expenses WHERE id=expense_id AND voided_at IS NOT NULL AND voided_by=auth.uid() AND void_reason='Entered twice by mistake') THEN
+  RAISE EXCEPTION 'Cashier expense cancellation audit metadata missing';
+ END IF;
+ summary:=public.get_branch_daily_summary('00000000-0000-0000-0000-000000000001',b1,null);
+ IF (summary->>'cash_expenses')::numeric<>0 OR (summary->>'expense_total')::numeric<>0 THEN
+  RAISE EXCEPTION 'Cancelled expense still included in daily totals';
+ END IF;
+END $cashier_expenses$;
+RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
