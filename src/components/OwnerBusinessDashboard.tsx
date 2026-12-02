@@ -272,7 +272,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
               </View>
             ))}
           </View>
-          <Text style={[s.chartFoot,darkMode&&s.dashboardMuted]}>Mauzo halisi baada ya kutoa marejesho · Saa za Tanzania</Text>
+          <Text style={[s.weekChartFoot,darkMode&&s.dashboardMuted]}>Mauzo halisi baada ya kutoa marejesho · Saa za Tanzania</Text>
         </> : <View style={s.chartLoadingPanel}><ActivityIndicator size="large" color={darkMode ? "#6EE7B7" : "#15803D"}/><Text style={[s.chartLoadingText,darkMode&&s.dashboardMuted]}>Tunasoma taarifa za mauzo...</Text></View>}
       </View>
 
@@ -531,7 +531,7 @@ const s = StyleSheet.create({
   weekBarTrack: { height:92, width:"100%", alignItems:"center", justifyContent:"flex-end", borderBottomWidth:1, borderBottomColor:"#DDE4EC" },
   weekBarFill: { width:"68%", minHeight:4, borderTopLeftRadius:5, borderTopRightRadius:5 },
   weekDay: { color:"#566679", fontSize:10, fontWeight:"700" },
-  chartFoot: { color:"#64748B", fontSize:10, marginTop:10 },
+  weekChartFoot: { color:"#64748B", fontSize:10, marginTop:10 },
   noticeCount: { backgroundColor:"#FEF3C7", minWidth:22, height:22, borderRadius:11, alignItems:"center", justifyContent:"center", paddingHorizontal:5 },
   noticeCountText: { color:"#92400E", fontSize:11, fontWeight:"900" },
   noticeEmpty: { color:"#64748B", fontSize:12, paddingVertical:8 },
