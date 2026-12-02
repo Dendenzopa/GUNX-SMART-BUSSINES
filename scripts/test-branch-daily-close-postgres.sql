@@ -64,6 +64,7 @@ GRANT SELECT ON public.sale_refunds,public.sale_refund_items TO authenticated;
 \ir ../supabase/migrations/20261202140000_branch_split_payments.sql
 \ir ../supabase/migrations/20261202150000_branch_payment_provider_report.sql
 \ir ../supabase/migrations/20261202160000_record_sale_balance_payment.sql
+\ir ../supabase/migrations/20261202170000_debt_payment_provider_metadata.sql
 
 -- Cashiers may record and cancel only their own expense before the branch closes.
 INSERT INTO public.shop_member_branches(shop_id,branch_id,user_id)
@@ -203,7 +204,7 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
 DO $daily_close$
-DECLARE b1 uuid;close_id uuid;again uuid;summary jsonb;gross numeric;cash numeric;expenses numeric;expected numeric;difference numeric;debt_id uuid;debt_balance numeric;credit numeric;expense_id uuid;
+DECLARE b1 uuid;close_id uuid;again uuid;summary jsonb;gross numeric;cash numeric;expenses numeric;expected numeric;difference numeric;debt_id uuid;debt_balance numeric;credit numeric;expense_id uuid;provider_total numeric;
 BEGIN
  SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
  debt_id:=public.create_branch_manual_debt('00000000-0000-0000-0000-000000000001',b1,'Branch Customer',1000,'Manual credit');
@@ -212,6 +213,10 @@ BEGIN
  END IF;
  debt_balance:=public.record_branch_debt_payment(debt_id,200,'cash','partial repayment');
  IF debt_balance<>800 THEN RAISE EXCEPTION 'Branch debt repayment balance mismatch'; END IF;
+ SELECT total_amount INTO provider_total FROM public.get_branch_payment_provider_breakdown(
+  '00000000-0000-0000-0000-000000000001',b1,null)
+ WHERE method='cash' AND provider='' AND verification_status='cash_received';
+ IF provider_total<>3950 THEN RAISE EXCEPTION 'Daily cash provider breakdown must include manual debt repayment: %',provider_total; END IF;
  summary:=public.get_branch_daily_summary('00000000-0000-0000-0000-000000000001',b1,null);
  IF (summary->>'cash_expenses')::numeric<>0 OR (summary->>'expense_total')::numeric<>0 THEN
   RAISE EXCEPTION 'Cancelled cashier expense still included in daily totals';
