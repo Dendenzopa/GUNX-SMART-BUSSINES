@@ -18,7 +18,7 @@ import type { Product, Sale, Expense, DebtEntry } from "./src/domain/types";
 import AuthGate, { useShopContext } from "./src/components/AuthGate";
 import { supabase, supabaseConfigured } from "./src/lib/supabase";
 import { submitCheckout, submitCheckoutWithPaymentSplits, submitPharmacyCheckout, type CheckoutPaymentSplit } from "./src/services/checkout";
-import { loadProductUnitOptions, type ProductUnitOption } from "./src/services/productUnits";
+import { loadProductUnitOptions, receiveBranchStockInUnit, type ProductUnitOption } from "./src/services/productUnits";
 import { readPendingSales, writePendingSales, readCachedProducts, writeCachedProducts, readCachedBusinessSnapshot, writeCachedBusinessSnapshot, type PendingSale } from "./src/services/offlineSales";
 import { exportBusinessReportPdf, exportBusinessReportCsv } from "./src/services/reportExports";
 import StaffManagement from "./src/components/StaffManagement";
@@ -147,6 +147,8 @@ function Dashboard() {
  const [debtAmount,setDebtAmount]=useState("");
  const [repaymentAmount,setRepaymentAmount]=useState("");
  const [stockInAmounts,setStockInAmounts]=useState<Record<string,string>>({});
+ const [stockInUnitOptions,setStockInUnitOptions]=useState<Record<string,string>>({});
+ const [stockInCosts,setStockInCosts]=useState<Record<string,string>>({});
  const [stockOutProductId,setStockOutProductId]=useState<string|null>(null);
  const [stockOutQuantity,setStockOutQuantity]=useState("1");
  const [stockOutType,setStockOutType]=useState<"damage"|"loss"|"correction"|"count">("damage");
@@ -170,7 +172,7 @@ function Dashboard() {
  useEffect(()=>{if(!activeBranchId)return;const branchKey=String(userId??"guest")+":"+activeBranchId;if(stockAlertsContextKey!==branchKey)return;const activeIds=branchStockAlerts.filter(alert=>alert.branch_id===activeBranchId&&alert.status==="active").map(alert=>String(alert.alert_id));if(stockAlertSoundBranchRef.current!==branchKey){stockAlertSoundBranchRef.current=branchKey;seenStockAlertIdsRef.current=new Set(activeIds);return;}const newAlert=activeIds.some(id=>!seenStockAlertIdsRef.current.has(id));activeIds.forEach(id=>seenStockAlertIdsRef.current.add(id));if(newAlert&&stockAlertSoundEnabled)void playStockAlertSound().catch(()=>{});},[branchStockAlerts,activeBranchId,stockAlertsContextKey,userId,stockAlertSoundEnabled]);
  function toggleStockAlertSound(){const next=!stockAlertSoundEnabled;setStockAlertSoundEnabled(next);void AsyncStorage.setItem(stockAlertSoundStorageKey,String(next)).catch(()=>setNotice(language==="sw"?"Mpangilio wa sauti haukuhifadhiwa.":"Sound preference could not be saved."));}
  function previewStockAlertSound(){void playStockAlertSound().catch(()=>setNotice(language==="sw"?"Sauti haikuweza kuchezwa kwenye kifaa hiki.":"The alert sound could not be played on this device."));}
- const [pendingStockReceipts,setPendingStockReceipts]=useState<Record<string,{key:string;quantity:number;branchId:string}>>({});
+ const [pendingStockReceipts,setPendingStockReceipts]=useState<Record<string,{key:string;quantity:number;branchId:string;unitOptionId:string|null;unitCost:number}>>({});
  const [openingCash,setOpeningCash]=useState("0");
  const [countedCash,setCountedCash]=useState("");
  const [dailyCloseSummary,setDailyCloseSummary]=useState<any>(null);
@@ -547,29 +549,48 @@ function Dashboard() {
  }
  async function receiveStock(productId:string) {
   if(businessMode==="pharmacy"){setNotice("Pharmacy Mode: pokea dawa kupitia batch receiving yenye batch number na expiry date.");return;}
+  const product=products.find(item=>item.id===productId);
+  if(!product){setNotice("Bidhaa haipatikani.");return;}
   const quantity=Number(stockInAmounts[productId]??"1");
-  if(!Number.isFinite(quantity)||quantity<=0){setNotice("Weka kiasi cha stock kinachoingia.");return;}
+  const unitOptionId=stockInUnitOptions[productId]||null;
+  const unitOption=productUnitOptions.find(option=>option.id===unitOptionId&&option.productId===productId&&option.active);
+  if(unitOptionId&&!unitOption){setNotice("Kipimo cha kupokea hakipatikani tena. Chagua kipimo upya.");return;}
+  const factor=unitOption?.conversionFactor??1;
+  const defaultCost=product.costPrice*factor;
+  const unitCost=Number(stockInCosts[productId]??String(defaultCost));
+  if(!Number.isFinite(quantity)||quantity<=0||!Number.isInteger(quantity)){setNotice("Weka idadi kamili ya vipimo vya kupokea.");return;}
+  if(!Number.isFinite(unitCost)||unitCost<0){setNotice("Weka gharama sahihi ya kipimo cha kununua.");return;}
   if(supabaseConfigured&&isConnected===false){setNotice("Stock-in haiwezi kuthibitishwa bila mtandao. Hakuna mabadiliko yaliyofanywa.");return;}
   if(supabaseConfigured){
    if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
    if(!activeBranchId){setNotice("Chagua tawi kabla ya kupokea stock.");return;}
    const pending=pendingStockReceipts[productId];
-   if(pending&&(pending.quantity!==quantity||pending.branchId!==activeBranchId)){setNotice("Ombi la awali linaweza kuwa limepokelewa. Rudia kwenye tawi na kiasi kilekile kabla ya kuanza ombi jingine.");return;}
+   if(pending&&(pending.quantity!==quantity||pending.branchId!==activeBranchId||pending.unitOptionId!==unitOptionId||pending.unitCost!==unitCost)){
+    setNotice("Ombi la awali linaweza kuwa limepokelewa. Rudia kwa kipimo, kiasi na gharama vilevile kabla ya kuanza ombi jingine.");return;
+   }
    const key=pending?.key??makeIdempotencyKey();
-   if(!pending)setPendingStockReceipts(v=>({...v,[productId]:{key,quantity,branchId:activeBranchId}}));
+   if(!pending)setPendingStockReceipts(v=>({...v,[productId]:{key,quantity,branchId:activeBranchId,unitOptionId,unitCost}}));
    setCloudLoading(true);
    try{
-    const {data,error}=await supabase.rpc("receive_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId,p_items:[{product_id:productId,quantity}],p_idempotency_key:key,p_note:"Stock received from app"});
+    const receiptId=await receiveBranchStockInUnit({
+     shopId,branchId:activeBranchId,idempotencyKey:key,
+     items:[{product_id:productId,quantity,unit_option_id:unitOptionId,unit_cost:unitCost}],
+     note:"Stock received from app"
+    });
     setCloudLoading(false);
-    if(error){setNotice("Stock haijaongezwa. Tafadhali jaribu tena kwa kiasi kilekile.");return;}
     setPendingStockReceipts(v=>{const n={...v};delete n[productId];return n;});
-    setProducts(v=>v.map(p=>p.id===productId?{...p,stockQuantity:p.stockQuantity+quantity}:p));
-    void loadBranchStockPanel(activeBranchId);
     setStockInAmounts(v=>({...v,[productId]:"1"}));
-    setNotice("Stock imepokelewa kwenye tawi hili. Rejea: "+String(data).slice(0,8));return;
-   }catch(error){setCloudLoading(false);setNotice("Majibu ya stock-in hayajathibitishwa. Jaribu tena kwa kiasi kilekile ili kuzuia kurudia stock.");return;}
+    setStockInCosts(v=>({...v,[productId]:""}));
+    await refreshProductsFromCloud();
+    void loadBranchStockPanel(activeBranchId);
+    setNotice("Stock imepokelewa kwa "+(unitOption?.unitName??product.unit)+". Jumla imebadilishwa kuwa "+(quantity*factor)+" "+product.unit+". Rejea: "+receiptId.slice(0,8));return;
+   }catch(error){
+    setCloudLoading(false);
+    setNotice("Stock haijathibitishwa. Rudia kwa kipimo, kiasi na gharama vilevile ili kuzuia kuongeza mara mbili.");
+    return;
+   }
   }
-  setProducts(v=>v.map(p=>p.id===productId?{...p,stockQuantity:p.stockQuantity+quantity}:p));
+  setProducts(v=>v.map(p=>p.id===productId?{...p,stockQuantity:p.stockQuantity+quantity*factor}:p));
   setNotice("Stock imeongezwa kwenye demo.");
  }
  async function submitStockOut(){
