@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#061522",
+    "backgroundColor": "#0A192F",
     "newArchEnabled": true,
     "scheme": "gunxsmartbusiness",
     "icon": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
@@ -17,22 +17,22 @@
       "package": "com.gunx.smartbusiness",
       "adaptiveIcon": {
         "foregroundImage": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
-        "backgroundColor": "#061522"
+        "backgroundColor": "#0A192F"
       }
     },
     "web": {
       "bundler": "metro",
-      "backgroundColor": "#061522",
-      "themeColor": "#061522"
+      "backgroundColor": "#0A192F",
+      "themeColor": "#0A192F"
     },
     "plugins": [
       [
         "expo-splash-screen",
         {
           "image": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
-          "imageWidth": 280,
+          "imageWidth": 400,
           "resizeMode": "contain",
-          "backgroundColor": "#061522"
+          "backgroundColor": "#0A192F"
         }
       ]
     ],

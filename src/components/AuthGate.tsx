@@ -495,16 +495,19 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     setMessage("");
   }
 
+  // Hide the OS-level splash immediately, then show our own full-screen React splash.
+  // Android 12 masks the native splash artwork into a small system icon; the in-app
+  // splash below is the branded, edge-to-edge presentation users should see.
   useEffect(() => {
-    if (!loading) void SplashScreen.hideAsync().catch(() => {});
-  }, [loading]);
+    void SplashScreen.hideAsync().catch(() => {});
+  }, []);
   if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
-  if (loading) return <SafeAreaView style={a.splashScreen}><View style={a.splashBrandStage}><Image accessibilityLabel="GUNX SMART BUSINESS" source={GUNX_OFFICIAL_LOGO} style={a.splashLogo} resizeMode="contain"/><ActivityIndicator color="#43C99A" size="small" style={a.splashIndicator}/></View></SafeAreaView>;
+  if (loading) return <SafeAreaView style={a.splashScreen}><View style={a.splashBrandStage}><Image accessibilityLabel="GUNX SMART BUSINESS" source={GUNX_OFFICIAL_LOGO} style={{ width: "100%", height: "82%", alignSelf: "center" }} resizeMode="contain"/><ActivityIndicator color="#43C99A" size="small" style={a.splashIndicator}/></View></SafeAreaView>;
   if (!session || mode === "reset") return <SafeAreaView style={[a.safe, darkMode ? a.safeDark : a.safeLight]}>
     <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
       <View style={a.authContent}>
         <View style={a.authTopBar}><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
-        <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={a.logoImage} resizeMode="contain" fadeDuration={0}/></View>
+        <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={{ width: 252, height: 158, alignSelf: "center", backgroundColor: "transparent" }} resizeMode="contain" fadeDuration={0}/></View>
         <Text style={[a.title, darkMode ? a.titleDark : a.titleLight]}>{mode === "signup" ? "Fungua akaunti" : mode === "forgot" ? "Umesahau password?" : mode === "reset" ? "Weka password mpya" : "Ingia kwenye akaunti yako"}</Text>
         <View style={[a.authCard, darkMode ? a.authCardDark : a.authCardLight]}>
           {mode === "login" && !phoneLogin && !inviteToken && <>
@@ -571,7 +574,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         </> : <>
           <Text style={[a.prompt, darkMode && { color: "#F4F7FA" }]}>Pakia Picha ya Biashara yako, Logo au Icon</Text>
           <Pressable disabled={busy} onPress={()=>void uploadBusinessImage()} style={a.uploadArea}>
-            {businessImageUri ? <Image source={{uri:businessImageUri}} style={a.previewImage} resizeMode="cover"/> : <><Text style={a.uploadIcon}>＋</Text><Text style={[a.uploadHint, darkMode && { color: "#C1CED8" }]}>Chagua picha, logo au icon kutoka kwenye simu</Text></>}
+            {businessImageUri ? <Image source={{uri:businessImageUri}} style={{ width: 132, height: 132, borderRadius: 14 }} resizeMode="cover"/> : <><Text style={a.uploadIcon}>＋</Text><Text style={[a.uploadHint, darkMode && { color: "#C1CED8" }]}>Chagua picha, logo au icon kutoka kwenye simu</Text></>}
           </Pressable>
           <Pressable disabled={busy} onPress={()=>void uploadBusinessImage()} style={a.onboardingButton}><Text style={a.onboardingButtonText}>{busy ? "Inapakia..." : "Create"}</Text></Pressable>
           <Pressable disabled={busy} onPress={skipBusinessPhoto} style={a.skipButton}><Text style={[a.skipText, darkMode && { color: "#75E0B8" }]}>Skip</Text></Pressable>
@@ -644,10 +647,10 @@ const a = StyleSheet.create({
   warning:{color:"#8A5B00",fontSize:12,marginTop:14},
   card:{width:"100%",maxWidth:460,alignSelf:"center",backgroundColor:"#FFFFFF",borderColor:"#D9E2F1",borderWidth:1,borderRadius:18,padding:22},
   brand:{color:"#102B63",fontWeight:"900",letterSpacing:1.3,fontSize:12},
-  splashScreen:{flex:1,backgroundColor:"#061522",alignItems:"center",justifyContent:"center"},
-  splashBrandStage:{width:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:28},
-  splashLogo:{width:290,height:190,alignSelf:"center"},
-  splashIndicator:{marginTop:8},
+  splashScreen:{flex:1,width:"100%",backgroundColor:"#0A192F",alignItems:"center",justifyContent:"center"},
+  splashBrandStage:{flex:1,width:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:0,paddingVertical:0},
+  splashLogo:{width:"100%",height:"82%",alignSelf:"center"},
+  splashIndicator:{position:"absolute",bottom:28,alignSelf:"center"},
   safeDark:{backgroundColor:"#061522"},
   safeLight:{backgroundColor:"#F3F7FA"},
   authScrollDark:{backgroundColor:"#061522"},
