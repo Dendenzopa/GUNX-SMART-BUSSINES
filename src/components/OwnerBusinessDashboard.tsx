@@ -147,76 +147,43 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   }, [sales, chartLiveSales, refundsLoaded]);
 
   const now = new Date();
-  const todayStart = new Date(now);
-  todayStart.setHours(0, 0, 0, 0);
-  const todaySales = chartSales.filter(item => {
-    const date = new Date(item.createdAt);
-    return date >= todayStart && date <= now;
-  });
-  const refundAmountBetween = (start: Date, end: Date) => refundsLoaded ? refunds.filter(item => { const date = new Date(item.createdAt); return date >= start && date < end; }).reduce((sum, item) => sum + item.amount, 0) : 0;
+  const tz = "Africa/Dar_es_Salaam";
+  const dateKey = (value: Date) => value.toLocaleDateString("en-CA", { timeZone: tz });
+  const shiftDateKey = (key: string, days: number) => {
+    const value = new Date(key + "T12:00:00+03:00");
+    value.setUTCDate(value.getUTCDate() + days);
+    return value.toISOString().slice(0, 10);
+  };
+  const dayStart = (key: string) => new Date(key + "T00:00:00+03:00");
+  const todayKey = dateKey(now);
+  const yesterdayKey = shiftDateKey(todayKey, -1);
+  const todayStart = dayStart(todayKey);
+  const tomorrowStart = dayStart(shiftDateKey(todayKey, 1));
+  const refundAmountBetween = (start: Date, end: Date) => refundsLoaded
+    ? refunds.filter(item => { const date = new Date(item.createdAt); return date >= start && date < end; })
+      .reduce((sum, item) => sum + item.amount, 0)
+    : 0;
+  const todaySales = chartSales.filter(item => dateKey(new Date(item.createdAt)) === todayKey);
+  const yesterdaySales = chartSales.filter(item => dateKey(new Date(item.createdAt)) === yesterdayKey);
+  const todayTotal = Math.max(0, todaySales.reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(todayStart, tomorrowStart));
+  const yesterdayTotal = Math.max(0, yesterdaySales.reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(dayStart(yesterdayKey), todayStart));
+  const changePct = yesterdayTotal > 0 ? ((todayTotal - yesterdayTotal) / yesterdayTotal) * 100 : todayTotal > 0 ? 100 : 0;
+  const changeLabel = yesterdayTotal === 0 ? (todayTotal > 0 ? "Mauzo mapya" : "Hakuna mauzo jana") :
+    (changePct >= 0 ? "+" : "") + Math.round(changePct) + "% dhidi ya jana";
   const lowStock = products.filter(item => item.active && item.stockQuantity <= item.reorderLevel);
   const activeProducts = products.filter(item => item.active).length;
   const stockValue = products.filter(item => item.active).reduce((sum, item) => sum + item.costPrice * item.stockQuantity, 0);
-
-  const chartCurrentStart = new Date(todayStart);
-  if (period === "Wiki") chartCurrentStart.setDate(chartCurrentStart.getDate() - 6);
-  const chartPreviousStart = new Date(chartCurrentStart);
-  chartPreviousStart.setDate(chartPreviousStart.getDate() - (period === "Leo" ? 1 : 7));
-  const chartPreviousEnd = new Date(chartPreviousStart.getTime() + (now.getTime() - chartCurrentStart.getTime()));
-  const currentPeriodSales = chartSales.filter(item => {
-    const date = new Date(item.createdAt);
-    return date >= chartCurrentStart && date <= now;
-  });
-  const previousPeriodSales = chartSales.filter(item => {
-    const date = new Date(item.createdAt);
-    return date >= chartPreviousStart && date < chartPreviousEnd;
-  });
-  const chartTotal = currentPeriodSales.reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(chartCurrentStart, new Date(now.getTime() + 1));
-  const previousPeriodTotal = previousPeriodSales.reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(chartPreviousStart, chartPreviousEnd);
-  const changePct = previousPeriodTotal > 0
-    ? ((chartTotal - previousPeriodTotal) / previousPeriodTotal) * 100
-    : chartTotal > 0 ? 100 : 0;
-  const trendLabel = !refundsLoaded ? "Inapakia historia ya refunds" : previousPeriodTotal === 0
-    ? (chartTotal > 0 ? "Mauzo mapya" : "Hakuna mauzo")
-    : (changePct >= 0 ? "+" : "") + Math.round(changePct) + "% dhidi ya " + (period === "Leo" ? "jana" : "wiki iliyopita");
-  const growing = changePct >= 0;
-  const chartColor = growing ? "#159A70" : "#D69E0B";
-
-  const chartPoints = useMemo(() => {
-    if (period === "Leo") {
-      return Array.from({ length: 6 }, (_, index) => {
-        const start = new Date(todayStart);
-        start.setHours(index * 4, 0, 0, 0);
-        const end = new Date(start);
-        end.setHours(end.getHours() + 4);
-        const amount = chartSales.filter(item => {
-          const date = new Date(item.createdAt);
-          return date >= start && date < end && date <= now;
-        }).reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(start, end);
-        return { label: String(index * 4).padStart(2, "0") + ":00", amount };
-      });
-    }
-    return Array.from({ length: 7 }, (_, index) => {
-      const start = new Date(todayStart);
-      start.setDate(start.getDate() - (6 - index));
-      const end = new Date(start);
-      end.setDate(end.getDate() + 1);
-      const amount = chartSales.filter(item => {
-        const date = new Date(item.createdAt);
-        return date >= start && date < end && date <= now;
-      }).reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(start, end);
-      return { label: start.toLocaleDateString("sw-TZ", { weekday: "short" }), amount };
-    });
-  }, [chartSales, period, now, refunds, refundsLoaded]);
+  const chartPoints = useMemo(() => Array.from({ length: 7 }, (_, index) => {
+    const key = shiftDateKey(todayKey, index - 6);
+    const start = dayStart(key);
+    const end = dayStart(shiftDateKey(key, 1));
+    const amount = chartSales.filter(item => dateKey(new Date(item.createdAt)) === key)
+      .reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(start, end);
+    return { key, label: start.toLocaleDateString("sw-TZ", { weekday: "short", timeZone: tz }), amount: Math.max(0, amount) };
+  }), [chartSales, todayKey, refunds, refundsLoaded]);
   const chartMax = Math.max(1, ...chartPoints.map(point => point.amount));
-  const chartCoords = chartPoints.map((point, index) => ({
-    x: 7 + index * (126 / Math.max(1, chartPoints.length - 1)),
-    y: 91 - (point.amount / chartMax) * 68,
-  }));
-  const peakIndex = chartPoints.reduce((best, point, index) =>
-    point.amount > chartPoints[best].amount ? index : best, 0);
-
-  const smoothCoords = smoothLinePoints(chartCoords);
+  const weekTotal = chartPoints.reduce((sum, point) => sum + point.amount, 0);
+  const hasNotices = lowStock.length > 0 || pendingSales.length > 0 || online === false || Boolean(notice);
 
   return <View style={[s.container,darkMode&&{backgroundColor:"#081522"}]}>
     <View style={[s.hero,darkMode&&{backgroundColor:"#081522"}]}>
@@ -257,113 +224,117 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
     </View>
 
     <View style={[s.lowerContent,darkMode&&{backgroundColor:"#081522"}]}>
-      <View style={s.serviceGrid}>
-        <Pressable onPress={() => onNavigate("POS")} style={[s.serviceTile,darkMode&&s.serviceTileDark]}>
-          <View style={s.serviceAccent}/><Text style={[s.serviceIcon,darkMode&&s.serviceIconDark]}>🛒</Text><Text style={[s.serviceLabel,darkMode&&s.serviceLabelDark]}>Mauzo ya Leo</Text>
-        </Pressable>
-        <Pressable onPress={() => onNavigate("Stock")} style={[s.serviceTile,darkMode&&s.serviceTileDark]}>
-          <View style={s.serviceAccent}/><Text style={[s.serviceIcon,darkMode&&s.serviceIconDark]}>📦</Text><Text style={[s.serviceLabel,darkMode&&s.serviceLabelDark]}>Stock Kuu</Text>
-        </Pressable>
-        <Pressable onPress={() => onNavigate("Staff")} style={[s.serviceTile,darkMode&&s.serviceTileDark]}>
-          <View style={s.serviceAccent}/><Text style={[s.serviceIcon,darkMode&&s.serviceIconDark]}>👥</Text><Text style={[s.serviceLabel,darkMode&&s.serviceLabelDark]}>Wafanyakazi</Text>
-        </Pressable>
-        <Pressable onPress={() => onNavigate("Reports")} style={[s.serviceTile,darkMode&&s.serviceTileDark]}>
-          <View style={s.serviceAccent}/><Text style={[s.serviceIcon,darkMode&&s.serviceIconDark]}>📄</Text><Text style={[s.serviceLabel,darkMode&&s.serviceLabelDark]}>Ripoti</Text>
-        </Pressable>
-      </View>
-
-      <View style={[s.summarySection,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
-        <View style={s.summaryHeading}><Text style={s.summaryIcon}>▥</Text><Text style={[s.summaryTitle,darkMode&&{color:"#F4F7FA"}]}>Muhtasari wa Biashara</Text><Text style={s.summaryPeriod}>Leo</Text></View>
-        <View style={s.summaryGrid}>
-          <View style={[s.summaryTile,darkMode&&s.summaryTileDark]}><Text style={s.summaryTileIcon}>🛒</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#F4F7FA"}]}>Mauzo ya Leo</Text><View style={s.loadingValue}>{refundsLoaded ? <Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(todaySales.reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(todayStart, new Date(now.getTime() + 1)))}</Text> : <><ActivityIndicator size="small" color={darkMode ? "#6EE7B7" : "#15803D"} /><Text style={[s.loadingLabel,darkMode&&{color:"#CBD5E1"}]}>Inapakia mauzo...</Text></>}</View></View>
-          <View style={[s.summaryTile,darkMode&&s.summaryTileDark]}><Text style={s.summaryTileIcon}>📦</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#CBD5E1"}]}>Bidhaa Hai</Text><Text style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{activeProducts}</Text></View>
-          <View style={[s.summaryTile,darkMode&&s.summaryTileDark]}><Text style={[s.summaryTileIcon]}>👛</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#CBD5E1"}]}>Madeni</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(debts.reduce((sum, item) => sum + item.balance, 0))}</Text></View>
-          <View style={[s.summaryTile,darkMode&&s.summaryTileDark]}><Text style={s.summaryTileIcon}>💰</Text><Text style={[s.summaryTileLabel,darkMode&&{color:"#CBD5E1"}]}>Thamani ya Stock</Text><Text numberOfLines={1} style={[s.summaryTileValue,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(stockValue)}</Text></View>
-        </View>
-      </View>
-
-      <View style={s.midSection}>
-        <View style={[s.chartCard, s.splitCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
-          <View style={s.cardHeader}>
-            <View style={s.chartTitleRow}><Text style={s.chartTitleIcon}>▥</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>Muhtasari wa Mauzo</Text></View>
-            <Pressable onPress={() => setPeriodMenu(value => !value)} style={s.periodSelect}>
-              <Text style={s.periodSelectText}>{period}⌄</Text>
-            </Pressable>
+      <View style={[s.salesHeroCard,darkMode&&s.salesHeroCardDark]}>
+        <View style={s.salesHeroTop}>
+          <Text style={[s.salesHeroLabel,darkMode&&s.dashboardMuted]}>Mauzo ya Leo</Text>
+          <View style={[s.deltaChip, changePct >= 0 ? s.deltaPositive : s.deltaNegative]}>
+            <Text style={[s.deltaText, changePct >= 0 ? s.deltaPositiveText : s.deltaNegativeText]}>{changeLabel}</Text>
           </View>
-          {periodMenu && <View style={s.periodOptions}>
-            {(["Leo", "Wiki"] as const).map(option => <Pressable key={option} onPress={() => { setPeriod(option); setPeriodMenu(false); }} style={s.periodOption}><Text style={s.periodOptionText}>{option}</Text></Pressable>)}
-          </View>}
-          <View style={s.chartTotalRow}>{refundsLoaded ? <Text numberOfLines={1} style={[s.chartTotal,darkMode&&{color:"#F4F7FA"}]}>{formatTZS(chartTotal)}</Text> : <><ActivityIndicator size="small" color={darkMode ? "#6EE7B7" : "#15803D"} /><Text style={[s.chartLoadingText,darkMode&&{color:"#CBD5E1"}]}>Inapakia muhtasari wa mauzo...</Text></>}</View>
-          <View style={s.chartLegend}><Text style={[s.chartSubLabel,darkMode&&{color:"#F4F7FA"}]}>Mauzo {period.toLowerCase()}</Text><Text style={[s.trendPill, { color: chartColor }]}>{trendLabel}</Text></View>
-          {refundsLoaded ? <>
-          <View style={s.chartPlot}>
-            <View style={[s.chartGridLine, { top: 22 }]} /><View style={[s.chartGridLine, { top: 57 }]} />
-            <View style={s.chartYAxis}><Text style={s.axisSmall}>{formatTZS(chartMax)}</Text><Text style={s.axisSmall}>0</Text></View>
-            {chartPoints.map((point, index) => {
-              const coord = chartCoords[index];
-              const barHeight = Math.max(2, (point.amount / chartMax) * 70);
-              return <View key={"fill-" + point.label} style={[s.areaColumn, { left: coord.x - 5, height: barHeight, backgroundColor: chartColor }]} />;
-            })}
-            {smoothCoords.slice(1).map((point, index) => {
-              const previous = smoothCoords[index];
-              const dx = point.x - previous.x; const dy = point.y - previous.y;
-              return <View key={"line-" + index} style={[s.lineSegment, { left: previous.x, top: previous.y, width: Math.sqrt(dx * dx + dy * dy), backgroundColor: chartColor, transform: [{ rotate: Math.atan2(dy, dx) * 180 / Math.PI + "deg" }] }]} />;
-            })}
-            {chartCoords.map((point, index) => <View key={"dot-" + index} style={[s.chartDot, { left: point.x - 3.5, top: point.y - 3.5, borderColor: chartColor }]} />)}
-            <View style={[s.chartCallout, { left: Math.min(92, Math.max(4, chartCoords[peakIndex].x - 20)), borderColor: chartColor }]}><Text style={[s.chartCalloutText, { color: chartColor }]}>{formatTZS(chartPoints[peakIndex].amount)}</Text></View>
-          </View>
-          <View style={s.chartAxis}>{chartPoints.map(point => <Text key={point.label} style={s.axisText}>{period === "Leo" ? point.label.slice(0, 2) : point.label.slice(0, 3)}</Text>)}</View>
-          <Text style={s.chartFoot}>Hujisasisha mauzo yanapoingia · Ulinganisho wa kipindi kilichopita</Text>
-          </> : <View style={[s.chartLoadingPanel,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><ActivityIndicator size="large" color={darkMode ? "#6EE7B7" : "#15803D"} /><Text style={[s.chartLoadingText,darkMode&&{color:"#CBD5E1"}]}>Tunasoma taarifa za mauzo...</Text><Text style={[s.chartFoot,darkMode&&{color:"#CBD5E1"}]}>Taarifa zitaonekana zikishapakiwa.</Text></View>}
         </View>
+        {refundsLoaded
+          ? <Text numberOfLines={1} adjustsFontSizeToFit style={[s.salesHeroAmount,darkMode&&{color:"#F1F5F9"}]}>{formatTZS(todayTotal)}</Text>
+          : <View style={s.loadingValue}><ActivityIndicator size="small" color={darkMode ? "#6EE7B7" : "#15803D"}/><Text style={[s.dashboardMuted,darkMode&&{color:"#CBD5E1"}]}>Inapakia mauzo...</Text></View>}
+        <Text style={[s.salesHeroFoot,darkMode&&s.dashboardMuted]}>{todaySales.length} miamala leo · Jana {formatTZS(yesterdayTotal)}</Text>
+      </View>
 
-        <View style={[s.quickCard, s.splitCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
-          <View style={s.quickTitleRow}><Text style={s.quickBolt}>ϟ</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>Vitendo vya Haraka</Text></View>
-          <Pressable onPress={() => onNavigate("Stock")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#16A34A" }]}>＋</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>Ongeza Bidhaa</Text><Text style={s.chevron}>›</Text></Pressable>
-          <Pressable onPress={() => onNavigate("Staff")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#2563EB" }]}>♟</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>Ongeza Mfanyakazi</Text><Text style={s.chevron}>›</Text></Pressable>
-          <Pressable onPress={() => onNavigate("Reports")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#D69E0B" }]}>▥</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>Angalia Ripoti</Text><Text style={s.chevron}>›</Text></Pressable>
-          <Pressable onPress={() => onNavigate("Stock")} style={s.quickRow}><Text style={[s.quickBadge, { backgroundColor: "#2563EB" }]}>↓</Text><Text style={[s.quickLabel,darkMode&&{color:"#F4F7FA"}]}>Dhibiti Stock</Text><Text style={s.chevron}>›</Text></Pressable>
+      <View style={s.kpiGrid}>
+        <View style={[s.kpiCard,darkMode&&s.kpiCardDark]}>
+          <Text style={[s.kpiIcon,{color:"#2563EB"}]}>▦</Text>
+          <Text style={[s.kpiLabel,darkMode&&s.dashboardMuted]}>Bidhaa Hai</Text>
+          <Text style={[s.kpiValue,darkMode&&{color:"#F1F5F9"}]}>{activeProducts}</Text>
+        </View>
+        <View style={[s.kpiCard,darkMode&&s.kpiCardDark]}>
+          <Text style={[s.kpiIcon,{color:"#A855F7"}]}>◉</Text>
+          <Text style={[s.kpiLabel,darkMode&&s.dashboardMuted]}>Madeni</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={[s.kpiValue,darkMode&&{color:"#F1F5F9"}]}>{formatTZS(debts.reduce((sum, item) => sum + item.balance, 0))}</Text>
+        </View>
+        <View style={[s.kpiCard,darkMode&&s.kpiCardDark]}>
+          <Text style={[s.kpiIcon,{color:"#D69E0B"}]}>▣</Text>
+          <Text style={[s.kpiLabel,darkMode&&s.dashboardMuted]}>Thamani ya Stock</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={[s.kpiValue,darkMode&&{color:"#F1F5F9"}]}>{formatTZS(stockValue)}</Text>
         </View>
       </View>
 
-      <View style={[s.systemCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
-        <View style={s.systemHeading}><Text style={s.systemBell}>♧</Text><Text style={[s.cardTitle,darkMode&&{color:"#F4F7FA"}]}>Taarifa za Mfumo</Text></View>
-        {lowStock.length > 0 && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#F59E0B"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>{lowStock.length} bidhaa zinahitaji kuongezewa stock</Text><Text style={s.chevron}>›</Text></View>}
-        {pendingSales.length > 0 && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#2563EB"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>{pendingSales.length} mauzo yanasubiri kusawazishwa</Text><Text style={s.chevron}>›</Text></View>}
-        {online === false && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#EA580C"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>Hakuna muunganisho wa intaneti kwa sasa</Text><Text style={s.chevron}>›</Text></View>}
-        {lowStock.length === 0 && pendingSales.length === 0 && online !== false && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#16A34A"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>Biashara yako iko tayari — hakuna tahadhari mpya</Text><Text style={s.chevron}>›</Text></View>}
-        {!!notice && <View style={s.systemRow}><View style={[s.systemDot,{backgroundColor:"#7C3AED"}]}/><Text style={[s.systemText,darkMode&&{color:"#F4F7FA"}]}>{notice}</Text><Text style={s.chevron}>›</Text></View>}
+      <View style={[s.sectionCard,darkMode&&s.sectionCardDark]}>
+        <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Hatua za Haraka</Text>
+        <View style={s.actionGrid}>
+          <Pressable onPress={() => onNavigate("POS")} style={s.actionItem}>
+            <View style={[s.actionIcon,{backgroundColor:"#DCFCE7"}]}><Text style={[s.actionIconText,{color:"#15803D"}]}>🛒</Text></View>
+            <Text style={[s.actionLabel,darkMode&&{color:"#F1F5F9"}]}>Uza bidhaa</Text>
+          </Pressable>
+          <Pressable onPress={() => onNavigate("Stock")} style={s.actionItem}>
+            <View style={[s.actionIcon,{backgroundColor:"#DBEAFE"}]}><Text style={[s.actionIconText,{color:"#1D4ED8"}]}>＋</Text></View>
+            <Text style={[s.actionLabel,darkMode&&{color:"#F1F5F9"}]}>Ongeza bidhaa</Text>
+          </Pressable>
+          <Pressable onPress={() => onNavigate("Staff")} style={s.actionItem}>
+            <View style={[s.actionIcon,{backgroundColor:"#F3E8FF"}]}><Text style={[s.actionIconText,{color:"#7E22CE"}]}>♟</Text></View>
+            <Text style={[s.actionLabel,darkMode&&{color:"#F1F5F9"}]}>Wafanyakazi</Text>
+          </Pressable>
+          <Pressable onPress={() => onNavigate("Reports")} style={s.actionItem}>
+            <View style={[s.actionIcon,{backgroundColor:"#FEF3C7"}]}><Text style={[s.actionIconText,{color:"#A16207"}]}>▤</Text></View>
+            <Text style={[s.actionLabel,darkMode&&{color:"#F1F5F9"}]}>Ripoti</Text>
+          </Pressable>
+        </View>
       </View>
-      {lowStock.length > 0 && <View style={s.stockAlert}>
-        <Text style={s.alertTitle}>Tahadhari ya Stock · {lowStock.length}</Text>
-        {lowStock.slice(0, 3).map(item => <Text key={item.id} style={s.alertText}>{item.name} — {item.stockQuantity} {item.unit}</Text>)}
-        <Pressable onPress={() => onNavigate("Stock")}><Text style={s.alertLink}>Fungua Stock →</Text></Pressable>
-      </View>}
-      <View style={[s.bottomNav,darkMode&&s.bottomNavDark]}>
-        <Pressable onPress={() => onNavigate("POS")} style={[s.bottomNavItem,darkMode&&s.bottomNavItemDark]}><Text style={[s.bottomNavIcon,darkMode&&s.bottomNavTextDark]}>🛒</Text><Text style={[s.bottomNavLabel,darkMode&&s.bottomNavTextDark]}>Mauzo</Text></Pressable>
-        <Pressable onPress={() => onNavigate("Stock")} style={[s.bottomNavItem,darkMode&&s.bottomNavItemDark]}><Text style={[s.bottomNavIcon,darkMode&&s.bottomNavTextDark]}>📦</Text><Text style={[s.bottomNavLabel,darkMode&&s.bottomNavTextDark]}>Stock</Text></Pressable>
-        <Pressable onPress={() => onNavigate("Staff")} style={[s.bottomNavItem,darkMode&&s.bottomNavItemDark]}><Text style={[s.bottomNavIcon,darkMode&&s.bottomNavTextDark]}>👥</Text><Text style={[s.bottomNavLabel,darkMode&&s.bottomNavTextDark]}>Wafanyakazi</Text></Pressable>
-        <Pressable onPress={() => onNavigate("Reports")} style={[s.bottomNavItem,darkMode&&s.bottomNavItemDark]}><Text style={[s.bottomNavIcon,darkMode&&s.bottomNavTextDark]}>▤</Text><Text style={[s.bottomNavLabel,darkMode&&s.bottomNavTextDark]}>Ripoti</Text></Pressable>
-      </View>
-      <View style={[s.footer,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}><View style={s.footerCopy}><Text style={[s.footerName,darkMode&&{color:"#F4F7FA"}]}>{businessName}</Text><Text style={s.footerTag}>Smart Business Better Future</Text><Text style={s.footerPrivacy}>Your Business, Your Data, Your Privacy.</Text></View><Text style={s.footerValue}>{formatTZS(stockValue)}</Text></View>
-      <View style={[s.goalCard,darkMode&&{backgroundColor:"#102438",borderColor:"#1D3A50"}]}>
-        <View style={s.goalHeading}><Text style={s.goalIcon}>◎</Text><Text style={[s.goalTitle,darkMode&&{color:"#F4F7FA"}]}>Malengo ya Biashara</Text></View>
-        <Text style={[s.goalMessage,darkMode&&{color:"#F4F7FA"}]}>Pamoja Tunaijenga Biashara Yako</Text>
-        <View style={s.goalBottom}>
-          <Pressable onPress={() => onNavigate("Reports")} style={s.goalButton}><Text style={s.goalButtonText}>Anza Sasa →</Text></Pressable>
-          <View style={s.goalChart} accessibilityLabel="Grafu ya ukuaji wa biashara">
-            {chartPoints.slice(-4).map((point, index) => (
-              <View key={point.label} style={[s.goalBar, {
-                height: Math.max(8, (point.amount / chartMax) * 62),
-                backgroundColor: ["#94A3B8", "#64748B", "#2D8A72", "#159A70"][index]
-              }]} />
+
+      <View style={[s.sectionCard,darkMode&&s.sectionCardDark]}>
+        <View style={s.sectionHeadingRow}>
+          <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Mauzo ya Siku 7</Text>
+          <Text style={[s.weekTotal,darkMode&&{color:"#6EE7B7"}]}>{refundsLoaded ? formatTZS(weekTotal) : "Inapakia..."}</Text>
+        </View>
+        {refundsLoaded ? <>
+          <View style={s.weekChart}>
+            {chartPoints.map((point,index) => (
+              <View key={point.key} style={s.weekBarColumn}>
+                <Text numberOfLines={1} style={[s.weekBarValue,darkMode&&s.dashboardMuted]}>{point.amount > 0 ? formatTZS(point.amount) : "—"}</Text>
+                <View style={s.weekBarTrack}>
+                  <View style={[s.weekBarFill,{height:Math.max(4,(point.amount/chartMax)*86),backgroundColor:index===6?"#159A70":"#93C5B4"}]}/>
+                </View>
+                <Text style={[s.weekDay,darkMode&&s.dashboardMuted]}>{point.label}</Text>
+              </View>
             ))}
-            <Text style={s.goalArrow}>↗</Text>
           </View>
-        </View>
+          <Text style={[s.chartFoot,darkMode&&s.dashboardMuted]}>Mauzo halisi baada ya kutoa marejesho · Saa za Tanzania</Text>
+        </> : <View style={s.chartLoadingPanel}><ActivityIndicator size="large" color={darkMode ? "#6EE7B7" : "#15803D"}/><Text style={[s.chartLoadingText,darkMode&&s.dashboardMuted]}>Tunasoma taarifa za mauzo...</Text></View>}
       </View>
+
+      <View style={[s.sectionCard,darkMode&&s.sectionCardDark]}>
+        <View style={s.sectionHeadingRow}>
+          <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Zinahitaji Uangalizi</Text>
+          {(lowStock.length > 0 || pendingSales.length > 0) && <View style={s.noticeCount}><Text style={s.noticeCountText}>{lowStock.length + pendingSales.length}</Text></View>}
+        </View>
+        {!hasNotices
+          ? <Text style={[s.noticeEmpty,darkMode&&s.dashboardMuted]}>Hakuna cha kushughulikia. Biashara iko sawa.</Text>
+          : <>
+            {lowStock.length > 0 && <Pressable onPress={() => onNavigate("Stock")} style={s.noticeRowNew}>
+              <Text style={s.noticeSymbol}>!</Text>
+              <View style={s.noticeCopy}><Text style={[s.noticeHeadingNew,darkMode&&{color:"#F1F5F9"}]}>Bidhaa zinaisha stoo</Text><Text style={[s.noticeBodyNew,darkMode&&s.dashboardMuted]}>{lowStock.length} bidhaa ziko chini ya kiwango cha kuagiza. {lowStock.slice(0,2).map(item=>item.name).join(", ")}</Text></View>
+              <Text style={s.noticeArrow}>›</Text>
+            </Pressable>}
+            {pendingSales.length > 0 && <View style={s.noticeRowNew}>
+              <Text style={[s.noticeSymbol,{backgroundColor:"#DBEAFE",color:"#1D4ED8"}]}>↻</Text>
+              <View style={s.noticeCopy}><Text style={[s.noticeHeadingNew,darkMode&&{color:"#F1F5F9"}]}>Mauzo yanasubiri kusawazishwa</Text><Text style={[s.noticeBodyNew,darkMode&&s.dashboardMuted]}>{pendingSales.length} mauzo yatasawazishwa mtandao utakaporejea.</Text></View>
+            </View>}
+            {online === false && <View style={s.noticeRowNew}>
+              <Text style={[s.noticeSymbol,{backgroundColor:"#FFEDD5",color:"#C2410C"}]}>⌁</Text>
+              <View style={s.noticeCopy}><Text style={[s.noticeHeadingNew,darkMode&&{color:"#F1F5F9"}]}>Nje ya mtandao</Text><Text style={[s.noticeBodyNew,darkMode&&s.dashboardMuted]}>Taarifa mpya zitasawazishwa mtandao utakaporejea.</Text></View>
+            </View>}
+            {!!notice && <View style={s.noticeRowNew}>
+              <Text style={[s.noticeSymbol,{backgroundColor:"#EDE9FE",color:"#6D28D9"}]}>i</Text>
+              <View style={s.noticeCopy}><Text style={[s.noticeHeadingNew,darkMode&&{color:"#F1F5F9"}]}>Taarifa ya Mfumo</Text><Text style={[s.noticeBodyNew,darkMode&&s.dashboardMuted]}>{notice}</Text></View>
+            </View>}
+          </>}
+      </View>
+
+      <View style={[s.bottomNavNew,darkMode&&s.bottomNavDark]}>
+        <View style={[s.bottomNavNewItem,s.bottomNavNewActive]}><Text style={s.bottomNavNewIcon}>⌂</Text><Text style={s.bottomNavNewLabel}>Nyumbani</Text></View>
+        <Pressable onPress={() => onNavigate("POS")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>🛒</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>POS</Text></Pressable>
+        <Pressable onPress={() => onNavigate("Stock")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>▣</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Stock</Text></Pressable>
+        <Pressable onPress={() => onNavigate("Reports")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>▤</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Ripoti</Text></Pressable>
+        <Pressable onPress={() => onNavigate("Settings")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>⚙</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Zaidi</Text></Pressable>
+      </View>
+      <Text style={[s.footerPrivacyNew,darkMode&&s.dashboardMuted]}>Your Business, Your Data, Your Privacy.</Text>
       {!!pendingSales.length && <Text style={s.notice}>{pendingSales.length} mauzo yanasubiri kusawazishwa.</Text>}
-      {!!notice && <Text style={s.notice}>{notice}</Text>}
     </View>
 
     <Modal visible={notificationsOpen} transparent animationType="fade" onRequestClose={() => setNotificationsOpen(false)}>
@@ -546,5 +517,60 @@ const s = StyleSheet.create({
   noticeRow: { backgroundColor: "#F8FAFC", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 11, padding: 12, marginTop: 10 },
   noticeHeading: { color: "#0B1F4A", fontSize: 13, fontWeight: "900" },
   noticeBody: { color: "#475569", fontSize: 12, lineHeight: 18, marginTop: 4 },
-  emptyNotice: { color: "#64748B", fontSize: 13, paddingVertical: 22, textAlign: "center" },
+  emptyNotice: { color: "#64748B", fontSize: 13, paddingVertical: 22, textAlign: "center" },,
+
+  salesHeroCard: { backgroundColor:"#FFFFFF", borderRadius:16, borderWidth:1, borderColor:"#DDE4EC", padding:17, marginBottom:13, elevation:1 },
+  salesHeroCardDark: { backgroundColor:"#122234", borderColor:"#233B54" },
+  salesHeroTop: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8 },
+  salesHeroLabel: { color:"#566679", fontSize:13, fontWeight:"700" },
+  salesHeroAmount: { color:"#0F1B2A", fontSize:30, fontWeight:"900", marginTop:9 },
+  salesHeroFoot: { color:"#566679", fontSize:12, marginTop:8 },
+  dashboardMuted: { color:"#9AABBE" },
+  deltaChip: { borderRadius:18, paddingHorizontal:9, paddingVertical:4 },
+  deltaPositive: { backgroundColor:"#DCFCE7" },
+  deltaNegative: { backgroundColor:"#FEE2E2" },
+  deltaText: { fontSize:10, fontWeight:"800" },
+  deltaPositiveText: { color:"#15803D" },
+  deltaNegativeText: { color:"#B91C1C" },
+  kpiGrid: { flexDirection:"row", gap:8, marginBottom:13 },
+  kpiCard: { flex:1, minWidth:0, backgroundColor:"#F6F8FB", borderColor:"#DDE4EC", borderWidth:1, borderRadius:12, padding:10, gap:4 },
+  kpiCardDark: { backgroundColor:"#17293E", borderColor:"#233B54" },
+  kpiIcon: { fontSize:19, fontWeight:"900" },
+  kpiLabel: { color:"#566679", fontSize:10, fontWeight:"700" },
+  kpiValue: { color:"#0F1B2A", fontSize:14, fontWeight:"900" },
+  sectionCard: { backgroundColor:"#FFFFFF", borderColor:"#DDE4EC", borderWidth:1, borderRadius:16, padding:14, marginBottom:13 },
+  sectionCardDark: { backgroundColor:"#122234", borderColor:"#233B54" },
+  sectionTitle: { color:"#0F1B2A", fontSize:15, fontWeight:"800" },
+  sectionHeadingRow: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8, marginBottom:12 },
+  actionGrid: { flexDirection:"row", justifyContent:"space-between", gap:4, marginTop:13 },
+  actionItem: { flex:1, minWidth:0, alignItems:"center", gap:6, paddingVertical:5 },
+  actionIcon: { width:43, height:43, borderRadius:12, alignItems:"center", justifyContent:"center" },
+  actionIconText: { fontSize:22, fontWeight:"900" },
+  actionLabel: { color:"#243B53", fontSize:10, fontWeight:"700", textAlign:"center" },
+  weekTotal: { color:"#15803D", fontSize:12, fontWeight:"900" },
+  weekChart: { flexDirection:"row", alignItems:"flex-end", justifyContent:"space-between", gap:5, minHeight:145, paddingTop:8 },
+  weekBarColumn: { flex:1, minWidth:0, alignItems:"center", justifyContent:"flex-end", gap:5, height:145 },
+  weekBarValue: { color:"#64748B", fontSize:8, fontWeight:"700" },
+  weekBarTrack: { height:92, width:"100%", alignItems:"center", justifyContent:"flex-end", borderBottomWidth:1, borderBottomColor:"#DDE4EC" },
+  weekBarFill: { width:"68%", minHeight:4, borderTopLeftRadius:5, borderTopRightRadius:5 },
+  weekDay: { color:"#566679", fontSize:10, fontWeight:"700" },
+  chartFoot: { color:"#64748B", fontSize:10, marginTop:10 },
+  noticeCount: { backgroundColor:"#FEF3C7", minWidth:22, height:22, borderRadius:11, alignItems:"center", justifyContent:"center", paddingHorizontal:5 },
+  noticeCountText: { color:"#92400E", fontSize:11, fontWeight:"900" },
+  noticeEmpty: { color:"#64748B", fontSize:12, paddingVertical:8 },
+  noticeRowNew: { flexDirection:"row", alignItems:"center", gap:10, paddingVertical:10, borderTopWidth:1, borderTopColor:"#EEF2F7" },
+  noticeSymbol: { width:32, height:32, borderRadius:10, backgroundColor:"#FEF3C7", color:"#92400E", textAlign:"center", textAlignVertical:"center", overflow:"hidden", fontSize:18, fontWeight:"900", paddingTop:4 },
+  noticeCopy: { flex:1, minWidth:0 },
+  noticeHeadingNew: { color:"#243B53", fontSize:12, fontWeight:"800" },
+  noticeBodyNew: { color:"#64748B", fontSize:10, marginTop:3, lineHeight:15 },
+  noticeArrow: { color:"#94A3B8", fontSize:22, fontWeight:"700" },
+  bottomNavNew: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", borderWidth:1, borderColor:"#DDE4EC", borderRadius:14, padding:5, backgroundColor:"#F8FAFC", marginTop:2 },
+  bottomNavNewItem: { flex:1, minWidth:0, minHeight:48, alignItems:"center", justifyContent:"center", gap:2, borderRadius:10 },
+  bottomNavNewActive: { backgroundColor:"#DCFCE7" },
+  bottomNavNewIcon: { color:"#15803D", fontSize:19, fontWeight:"900" },
+  bottomNavNewIconDark: { color:"#F1F5F9" },
+  bottomNavNewLabel: { color:"#15803D", fontSize:9, fontWeight:"900" },
+  bottomNavNewLabelDark: { color:"#F1F5F9" },
+  footerPrivacyNew: { color:"#64748B", fontSize:9, textAlign:"center", marginTop:10 },
+
 });
