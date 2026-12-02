@@ -425,8 +425,8 @@ BEGIN
   IF sale_profit<>33000 THEN RAISE EXCEPTION 'Multi-unit gross profit wrong: %',sale_profit; END IF;
   IF NOT EXISTS(
     SELECT 1
-    FROM public.get_shop_sales('00000000-0000-0000-0000-000000000001',sid) AS sale
-    CROSS JOIN LATERAL jsonb_array_elements(sale->'sale_items') AS item(line)
+    FROM public.get_shop_sales('00000000-0000-0000-0000-000000000001',sid) AS sales(row)
+    CROSS JOIN LATERAL jsonb_array_elements(sales.row->'sale_items') AS item(line)
     WHERE item.line->>'sale_unit_name'='crate'
       AND (item.line->>'sale_unit_quantity')::numeric=1
       AND (item.line->>'unit_conversion_factor')::numeric=24
