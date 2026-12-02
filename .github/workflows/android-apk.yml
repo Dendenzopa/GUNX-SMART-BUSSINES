@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - main
+      - build/gunx-final-android-apk-2026-12-02
       - feature/auth-splash-login-production-ui-2026-12-01
       - fix/fullscreen-splash-logo-and-ui-polish-2026-12-01
       - fix/branch-low-stock-alert-ui-and-sound-2026-12-02
