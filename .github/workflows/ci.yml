@@ -87,6 +87,15 @@ jobs:
         run: |
           createdb gunx_branch_inventory_test
           PGDATABASE=gunx_branch_inventory_test psql -v ON_ERROR_STOP=1 -f scripts/test-branch-inventory-postgres.sql
+      - name: Run branch stock audit and low-stock alert migration against disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          createdb gunx_branch_stock_controls_test
+          PGDATABASE=gunx_branch_stock_controls_test psql -v ON_ERROR_STOP=1 -f scripts/test-branch-stock-controls-postgres.sql
       - name: Run branch stock transfer migration against disposable PostgreSQL
         env:
           PGHOST: 127.0.0.1
