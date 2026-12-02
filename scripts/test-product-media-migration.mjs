@@ -52,7 +52,7 @@ assert.ok((app.match(/imageUrl:p\.image_url\?\?null/g) ?? []).length >= 3,
   "All product loading paths must retain image_url in the product model");
 assert.match(app, /p\.imageUrl\?<Image source=\{\{uri:p\.imageUrl\}\}/);
 assert.match(app, /productThumb:/);
-assert.match(app, /bottomIcon:\{fontSize:24/);
+assert.match(app, /bottomIcon:\{fontSize:27/);
 assert.match(app, /pageTitle:\{color:"#FFF",fontSize:26/);
 
 console.log("Product camera/gallery, storage access, product photo rendering and premium UI checks passed.");

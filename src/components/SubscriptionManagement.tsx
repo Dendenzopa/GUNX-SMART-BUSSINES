@@ -8,6 +8,7 @@ import LocalizedText from "./LocalizedText";
 const Text = LocalizedText;
 import { useShopContext } from "./AuthGate";
 import { supabase } from "../lib/supabase";
+import * as Clipboard from "expo-clipboard";
 
 type Subscription = {
   plan_code: "free" | "pro";
@@ -38,6 +39,18 @@ export default function SubscriptionManagement({ darkMode = true }: { darkMode?:
   const [payerPhone, setPayerPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [paymentNotice, setPaymentNotice] = useState("");
+  const [copiedProvider, setCopiedProvider] = useState<"halopesa" | "mpesa" | null>(null);
+
+  const copyPaymentNumber = async (which: "halopesa" | "mpesa") => {
+    const number = which === "halopesa" ? "0621665181" : "0797665181";
+    try {
+      await Clipboard.setStringAsync(number);
+      setCopiedProvider(which);
+      setPaymentNotice(which === "halopesa" ? "Namba ya HaloPesa imenakiliwa." : "Namba ya M-Pesa imenakiliwa.");
+    } catch {
+      setPaymentNotice("Imeshindikana kunakili namba. Tafadhali jaribu tena.");
+    }
+  };
 
   const load = useCallback(async () => {
     if (!supabase || !shopId) {
@@ -97,7 +110,8 @@ export default function SubscriptionManagement({ darkMode = true }: { darkMode?:
         <Text style={[s.item, !darkMode && { color: "#334155" }]}>• Wateja wa deni hadi 10</Text>
         <Text style={[s.item, !darkMode && { color: "#334155" }]}>• Ripoti za msingi</Text>
       </View>
-      <View style={[s.cardPro, !darkMode && { backgroundColor: "#F0FDF7", borderColor: "#159A70" }]}>
+      <View style={[s.cardPro, !darkMode && { backgroundColor: "#F0FDF7", borderColor: "#B98A36" }]}>
+        <View style={s.proBadge}><Text style={s.proBadgeText}>✦ GUNX PRO</Text></View>
         <Text style={s.eyebrow}>BIASHARA INAYOKUA</Text>
         <Text style={[s.plan, !darkMode && { color: "#142D42" }]}>GUNX PRO</Text>
         <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>TZS 5,000<Text style={[s.per, !darkMode && { color: "#526477" }]}> / mwezi</Text></Text>
@@ -110,9 +124,9 @@ export default function SubscriptionManagement({ darkMode = true }: { darkMode?:
     </>}
     <View style={[s.payment, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Jinsi ya kuomba GUNX PRO</Text>
-      <Text style={[s.item, !darkMode && { color: "#334155" }]}>HaloPesa: 0621665181</Text>
+      <View style={s.paymentNumberRow}><Text selectable style={[s.item, !darkMode && { color: "#334155" }]}>HaloPesa: 0621665181</Text><Pressable accessibilityRole="button" onPress={() => void copyPaymentNumber("halopesa")} style={s.copyButton}><Text style={s.copyButtonText}>{copiedProvider === "halopesa" ? "✓ Imenakiliwa" : "Copy"}</Text></Pressable></View>
       <Text style={[s.copy, !darkMode && { color: "#526477" }]}>REORNADA BINARY RHESPICIOUS</Text>
-      <Text style={[s.item, !darkMode && { color: "#334155" }]}>M-Pesa: 0797665181</Text>
+      <View style={s.paymentNumberRow}><Text selectable style={[s.item, !darkMode && { color: "#334155" }]}>M-Pesa: 0797665181</Text><Pressable accessibilityRole="button" onPress={() => void copyPaymentNumber("mpesa")} style={s.copyButton}><Text style={s.copyButtonText}>{copiedProvider === "mpesa" ? "✓ Imenakiliwa" : "Copy"}</Text></Pressable></View>
       <Text style={[s.copy, !darkMode && { color: "#526477" }]}>ELIAS PAUL MARWA</Text>
       <Text style={[s.warning, !darkMode && { color: "#8A6512" }]}>Hizi ni namba za malipo ya mkono tu. Mfumo bado hauthibitishi miamala ya simu moja kwa moja. Usajili wa Pro utaanzishwa na msimamizi baada ya kuthibitisha malipo; kutuma pesa hakubadilishi mpango moja kwa moja.</Text>
       <Text style={[s.formLabel, !darkMode && { color: "#334155" }]}>Mtandao uliotumia</Text>
@@ -141,11 +155,14 @@ const s = StyleSheet.create({
   plan:{color:"#FFF",fontSize:22,fontWeight:"900",marginTop:7},
   status:{color:"#75E0B8",fontSize:13,fontWeight:"800",marginTop:5},
   card:{backgroundColor:"#102438",borderColor:"#29475D",borderWidth:1,borderRadius:18,padding:17,marginTop:13},
-  cardPro:{backgroundColor:"#132F31",borderColor:"#43A987",borderWidth:1,borderRadius:18,padding:17,marginTop:13},
+  cardPro:{backgroundColor:"#132F31",borderColor:"#C9A34A",borderWidth:1.5,borderRadius:18,padding:17,marginTop:13},proBadge:{alignSelf:"flex-start",backgroundColor:"#3B321D",borderColor:"#C9A34A",borderWidth:1,borderRadius:20,paddingHorizontal:10,paddingVertical:5,marginBottom:6},proBadgeText:{color:"#F2D99F",fontSize:10,fontWeight:"900",letterSpacing:1},
   price:{color:"#F2D99F",fontSize:24,fontWeight:"900",marginVertical:7},
   per:{color:"#91A4B5",fontSize:12,fontWeight:"600"},
   item:{color:"#E6EEF4",fontSize:12,lineHeight:22,marginTop:4},
   payment:{backgroundColor:"#102438",borderColor:"#29475D",borderWidth:1,borderRadius:18,padding:17,marginTop:15},
+  paymentNumberRow:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:7},
+  copyButton:{backgroundColor:"#174A40",borderColor:"#43C99A",borderWidth:1,borderRadius:9,paddingHorizontal:12,paddingVertical:8},
+  copyButtonText:{color:"#A7F3D0",fontSize:11,fontWeight:"900"},
   heading:{color:"#FFF",fontSize:16,fontWeight:"900",marginBottom:7},
   formLabel:{color:"#D8E3EC",fontSize:11,fontWeight:"800",marginTop:12,marginBottom:6},
   providerRow:{flexDirection:"row",gap:8},
