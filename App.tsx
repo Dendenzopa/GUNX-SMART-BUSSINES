@@ -15,7 +15,7 @@ import { allocateDiscountedLineAmounts, calculateCumulativeLineRefund } from "./
 import type { Product, Sale, Expense, DebtEntry } from "./src/domain/types";
 import AuthGate, { useShopContext } from "./src/components/AuthGate";
 import { supabase, supabaseConfigured } from "./src/lib/supabase";
-import { submitCheckout, submitPharmacyCheckout } from "./src/services/checkout";
+import { submitCheckout, submitCheckoutWithPaymentSplits, submitPharmacyCheckout, type CheckoutPaymentSplit } from "./src/services/checkout";
 import { readPendingSales, writePendingSales, readCachedProducts, writeCachedProducts, readCachedBusinessSnapshot, writeCachedBusinessSnapshot, type PendingSale } from "./src/services/offlineSales";
 import { exportBusinessReportPdf, exportBusinessReportCsv } from "./src/services/reportExports";
 import StaffManagement from "./src/components/StaffManagement";
@@ -131,6 +131,7 @@ function Dashboard() {
  const [reportRange,setReportRange]=useState<"today"|"7d"|"30d"|"year"|"all">("30d");
  const [expenses,setExpenses]=useState<Expense[]>(supabaseConfigured ? [] : demoExpenses);
  const [debts,setDebts]=useState<DebtEntry[]>(supabaseConfigured ? [] : [{id:"d1",customerId:"c1",customerName:"Asha M.",saleId:"s-debt-1",originalAmount:12000,amountPaid:2000,balance:10000,createdAt:new Date().toISOString()}]);
+ const [customers,setCustomers]=useState<{id:string;name:string;phone?:string|null}[]>([]);
  const expenseSubmitLock=useRef(false);
  const [expenseName,setExpenseName]=useState("");
  const [expenseAmount,setExpenseAmount]=useState("");
@@ -188,12 +189,20 @@ function Dashboard() {
   setSales([]);
   setExpenses([]);
   setDebts([]);
+  setCustomers([]);
   setRefundTotal(0);
   setRefunds([]);
   setRefundsLoaded(false);
   setPendingOutbox([]);
   setHasShopProductCache(false);
  },[shopId,userId,isPlatformAdmin]);
+ useEffect(()=>{
+  if(isPlatformAdmin||!supabaseConfigured||!supabase||!shopId||(effectiveRole!=="owner"&&effectiveRole!=="cashier")){setCustomers([]);return;}
+  let active=true;
+  supabase.from("customers").select("id,name,phone").eq("shop_id",shopId).order("name",{ascending:true}).limit(200)
+   .then(({data,error})=>{if(!active)return;if(error){setNotice("Orodha ya wateja haijapakiwa. Unaweza kujaribu tena.");return;}setCustomers((data??[]).map((row:any)=>({id:row.id,name:row.name,phone:row.phone??null})));});
+  return()=>{active=false;};
+ },[shopId,userId,effectiveRole,isPlatformAdmin]);
  const syncingOutboxRef=useRef(false);
  const cartTotal=useMemo(()=>cart.reduce((sum,line)=>sum+(products.find(p=>p.id===line.productId)?.sellingPrice||0)*line.quantity*(line.unitMultiplier??1),0),[cart,products]);
  const lowStock=products.filter(p=>p.stockQuantity<=p.reorderLevel).length;
@@ -636,25 +645,55 @@ function Dashboard() {
   setCart([]);setPendingCheckoutKey(null);
   setNotice("Mauzo yamehifadhiwa kwenye simu bila mtandao. Yatasawazishwa mtandao utakaporudi; bado hayajathibitishwa na server.");  resetToHome();
  }
- async function checkout() {
+ async function createPosCustomer(name:string,phone:string):Promise<string|null>{
+  if(!supabase||!shopId){setNotice("Database haijaunganishwa. Mteja hakuweza kuhifadhiwa.");return null;}
+  const normalizedPhone=phone.trim();
+  if(normalizedPhone){
+   const existing=customers.find(customer=>customer.phone?.replace(/[\\s-]/g,"")===normalizedPhone.replace(/[\\s-]/g,""));
+   if(existing){setNotice("Mteja mwenye namba hii tayari yupo.");return existing.id;}
+  }
+  const {data,error}=await supabase.from("customers").insert({shop_id:shopId,name:name.trim(),phone:normalizedPhone||null}).select("id,name,phone").single();
+  if(error||!data){setNotice("Mteja hakuweza kuhifadhiwa: "+(error?.message??"jaribu tena"));return null;}
+  const customer={id:data.id,name:data.name,phone:data.phone??null};
+  setCustomers(current=>[customer,...current]);
+  setNotice("Mteja amehifadhiwa.");
+  return customer.id;
+ }
+ async function checkout(paymentInput?:{payments:CheckoutPaymentSplit[];customerId?:string}) {
 
   if(!cart.length){setNotice("Add a product before checkout.");return;}
   if (supabaseConfigured) {
-   if(isConnected===false){try{await queueOfflineCheckout(pendingCheckoutKey??makeIdempotencyKey());}catch(e){setNotice("Haikuweza kuhifadhi mauzo offline: "+(e instanceof Error?e.message:"hitilafu"));}return;}
+   if(isConnected===false){
+    const tender=paymentInput?.payments??[{method:"cash" as const,amount:cartTotal}];
+    const paid=tender.reduce((sum,item)=>sum+item.amount,0);
+    if(businessMode!=="pharmacy"&&(tender.some(item=>item.method!=="cash")||Math.abs(paid-cartTotal)>0.001)){
+     setNotice("Malipo ya mchanganyiko, simu, benki au deni yanahitaji intaneti. Hakuna malipo yaliyorekodiwa.");
+     return;
+    }
+    try{await queueOfflineCheckout(pendingCheckoutKey??makeIdempotencyKey());}catch(e){setNotice("Haikuweza kuhifadhi mauzo offline: "+(e instanceof Error?e.message:"hitilafu"));}
+    return;
+   }
    if (!shopId || !supabase) { setNotice("Akaunti haijaunganishwa na duka. Ingia tena au unda duka."); return; }
     if(!activeBranchId){setNotice("Akaunti hii haina tawi lililothibitishwa. Muombe Boss akupangie tawi.");return;}
    const key=pendingCheckoutKey ?? makeIdempotencyKey();
    if(!pendingCheckoutKey) setPendingCheckoutKey(key);
    setCloudLoading(true);setNotice("Inatuma mauzo salama kwenye database...");
    try {
-     const submit=businessMode==="pharmacy"?submitPharmacyCheckout:submitCheckout;
-     const result=await submit({shopId,branchId:activeBranchId,idempotencyKey:key,items:cart.map(x=>({product_id:x.productId,quantity:x.quantity,unit:x.unit})),paymentMethod:"cash"});
-    setCart([]);setPendingCheckoutKey(null);
-    await refreshProductsFromCloud();
-    if(businessMode==="pharmacy")await loadPharmacyData();
-    setNotice("Mauzo yamehifadhiwa: "+result.receiptNumber+" · "+formatTZS(result.total));
-    resetToHome();
-   } catch(e) { const network=await NetInfo.fetch();if(!network.isConnected){if(businessMode==="pharmacy"){setNotice("Mtandao umekatika. Pharmacy sale haijawekwa offline; tumia Retry ukiwa online kwa idempotency key ileile.");}else{try{await queueOfflineCheckout(key);}catch(queueError){setNotice("Mtandao umekatika na mauzo hayajahifadhiwa offline: "+(queueError instanceof Error?queueError.message:"hitilafu"));}}}else{setPendingCheckoutKey(null);setNotice("Mauzo hayajakamilika: "+(e instanceof Error?e.message:"Hitilafu isiyojulikana")+". Unaweza kurekebisha cart na kujaribu tena.");} }
+     const items=cart.map(x=>({product_id:x.productId,quantity:x.quantity*(x.unitMultiplier??1),unit:x.unit}));
+     const tender=paymentInput?.payments??[{method:"cash" as const,amount:cartTotal}];
+     const paid=tender.reduce((sum,item)=>sum+item.amount,0);
+     const result=businessMode==="pharmacy"
+      ?await submitPharmacyCheckout({shopId,branchId:activeBranchId,idempotencyKey:key,items:cart.map(x=>({product_id:x.productId,quantity:x.quantity,unit:x.unit})),paymentMethod:"cash"})
+      :await submitCheckoutWithPaymentSplits({shopId,branchId:activeBranchId,idempotencyKey:key,items,payments:tender,customerId:paymentInput?.customerId,expectedTotal:cartTotal});
+     const saleLines=cart.map(line=>{const product=products.find(item=>item.id===line.productId)!;const multiplier=line.unitMultiplier??1;return {productId:product.id,productName:product.name,quantity:line.quantity*multiplier,unitPrice:product.sellingPrice,unitCost:product.costPrice,lineTotal:product.sellingPrice*line.quantity*multiplier};});
+     const balance=Math.max(0,result.total-(businessMode==="pharmacy"?result.total:paid));
+     setSales(current=>[{id:result.saleId,receiptNumber:result.receiptNumber,createdAt:new Date().toISOString(),lines:saleLines,subtotal:result.total,discount:0,total:result.total,amountPaid:result.total-balance,balance,paymentMethod:businessMode==="pharmacy"?"cash":(tender[0]?.method??"credit"),status:balance>0?"partially_paid":"completed"},...current]);
+     setCart([]);setPendingCheckoutKey(null);
+     await refreshProductsFromCloud();
+     if(businessMode==="pharmacy")await loadPharmacyData();
+     setNotice("Mauzo yamehifadhiwa: "+result.receiptNumber+" · "+formatTZS(result.total)+(balance>0?" · Deni: "+formatTZS(balance):"")+(tender.some(item=>item.method!=="cash")?" · Malipo ya simu/benki bado hayajathibitishwa.":""));
+     resetToHome();
+   } catch(e) { const network=await NetInfo.fetch();if(!network.isConnected){const tender=paymentInput?.payments??[{method:"cash" as const,amount:cartTotal}];const paid=tender.reduce((sum,item)=>sum+item.amount,0);if(businessMode==="pharmacy"){setNotice("Mtandao umekatika. Pharmacy sale haijawekwa offline; tumia Retry ukiwa online kwa idempotency key ileile.");}else if(tender.some(item=>item.method!=="cash")||Math.abs(paid-cartTotal)>0.001){setNotice("Mtandao umekatika. Malipo haya hayajawekwa offline; hakuna muamala uliothibitishwa. Unganisha intaneti na ujaribu tena.");}else{try{await queueOfflineCheckout(key);}catch(queueError){setNotice("Mtandao umekatika na mauzo hayajahifadhiwa offline: "+(queueError instanceof Error?queueError.message:"hitilafu"));}}}else{setPendingCheckoutKey(null);setNotice("Mauzo hayajakamilika: "+(e instanceof Error?e.message:"Hitilafu isiyojulikana")+". Unaweza kurekebisha cart na kujaribu tena.");} }
    finally { setCloudLoading(false); }
    return;
   }
@@ -702,6 +741,7 @@ function Dashboard() {
       sales={sales}
       expenses={expenses}
       debts={debts}
+      customers={customers}
       cart={cart}
       branches={availableBranches}
       activeBranchId={activeBranchId}
@@ -719,6 +759,7 @@ function Dashboard() {
       onDecrease={decreaseCart}
       onClearCart={()=>{if(!pendingCheckoutKey)setCart([]);}}
       onCheckout={checkout}
+      onCreateCustomer={createPosCustomer}
       onNavigate={target=>navigateTo(target)}
       onSelectBranch={branch=>{setActiveBranchId(branch.id);setCart([]);setPharmacyReceiptKey(null);setPharmacyOpeningKey(null);setSelectedPharmacyBatchId(null);setPharmacyAdjustmentKey(null);setNotice("Tawi limebadilishwa: "+branch.name);}}
     />}
