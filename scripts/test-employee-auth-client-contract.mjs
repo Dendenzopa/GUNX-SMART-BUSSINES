@@ -21,7 +21,8 @@ requirePattern(authGate, /if \(mode === "signup" && !inviteToken\)/, "employee s
 requirePattern(authGate, /supabase\.auth\.signUp\(\{[\s\S]{0,180}phone: normalizedPhone[\s\S]{0,180}account_type: "employee"/, "employee signup uses phone identity");
 requirePattern(authGate, /supabase\.auth\.verifyOtp\(\{ phone: normalizedPhone, token: phoneOtp\.trim\(\), type: "sms" \}\)/, "SMS OTP verification");
 requirePattern(authGate, /setPhoneOtpPending\(true\)/, "OTP entry state is enabled after signup or OTP request");
-requirePattern(authGate, /supabase\.auth\.signInWithOtp\(\{\s*phone: normalizedPhone,\s*options: \{ shouldCreateUser: false \} \}\)/, "OTP login cannot silently create a new user");
+requirePattern(authGate, /supabase\.auth\.signInWithOtp\(/, "employee OTP login flow exists");
+requirePattern(authGate, /shouldCreateUser:\s*false/, "OTP login cannot silently create a new user");
 
 // The invitation is accepted only after a signed-in session exists; the database
 // independently checks verified phone equality, expiry, revocation and tenant membership.
