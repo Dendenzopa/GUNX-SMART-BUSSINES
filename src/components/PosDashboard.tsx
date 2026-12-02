@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Product, Sale, Expense, DebtEntry } from "../domain/types";
 import { formatTZS } from "../domain/money";
+import type { ProductUnitOption } from "../services/productUnits";
 
 type Branch = { id: string; name: string; is_primary?: boolean };
-type CartLine = { productId: string; quantity: number; unit?: string; unitMultiplier?: number };
+type CartLine = { productId: string; quantity: number; unit?: string; unitMultiplier?: number; unitOptionId?: string; unitPrice?: number };
 type PharmacyDetail = { product_id: string; base_unit?: string | null; pack_unit?: string | null; units_per_pack?: number | null };
 type CustomerOption = { id: string; name: string; phone?: string | null };
 type PaymentSplit = { method: "cash" | "mobile_money" | "bank"; amount: number; provider?: "mpesa" | "halopesa" | "mixx_by_yas" | "airtel_money" | "nmb" | "crdb" | "nbc"; reference?: string };
@@ -23,6 +24,7 @@ type Props = {
   canSwitchBranch: boolean;
   pharmacyMode: boolean;
   pharmacyProductDetails: PharmacyDetail[];
+  productUnitOptions: ProductUnitOption[];
   online: boolean | null;
   pendingSales: number;
   notice: string;
@@ -30,7 +32,7 @@ type Props = {
   showProfit: boolean;
   checkoutBusy: boolean;
   visibleScreens: string[];
-  onAdd: (product: Product, unit?: string, unitMultiplier?: number) => void;
+  onAdd: (product: Product, unit?: string, unitMultiplier?: number, unitOptionId?: string, unitPrice?: number) => void;
   onDecrease: (productId: string, unit?: string) => void;
   onSetQuantity: (productId: string, quantity: number, unit?: string) => void;
   onClearCart: () => void;
@@ -117,7 +119,7 @@ export default function PosDashboard(p: Props) {
   const cartCount = p.cart.reduce((sum, line) => sum + line.quantity, 0);
   const cartTotal = p.cart.reduce((sum, line) => {
     const product = p.products.find(item => item.id === line.productId);
-    return sum + (product?.sellingPrice ?? 0) * line.quantity * (line.unitMultiplier ?? 1);
+    return sum + (line.unitPrice ?? (product?.sellingPrice ?? 0) * (line.unitMultiplier ?? 1)) * line.quantity;
   }, 0);
   const allowed = (screen: string) => p.visibleScreens.includes(screen);
   const resolvedPaymentRows = paymentRows.map((row, index) => ({
@@ -309,9 +311,14 @@ export default function PosDashboard(p: Props) {
                 <Text numberOfLines={2} style={s.productName}>{product.name}</Text>
                 <Text style={s.price}>{formatTZS(product.sellingPrice)}</Text>
                 <Text style={s.muted}>{t("Stock", "Stock")}: {product.stockQuantity} {product.unit}</Text>
-                <Pressable style={s.addButton} onPress={() => p.onAdd(product, p.pharmacyMode ? (detail?.base_unit ?? product.unit) : undefined, 1)}>
+                <Pressable style={s.addButton} onPress={() => p.onAdd(product, p.pharmacyMode ? (detail?.base_unit ?? product.unit) : undefined, 1, undefined, p.pharmacyMode ? undefined : product.sellingPrice)}>
                   <Text style={s.addButtonText}>{p.pharmacyMode ? t("Ongeza", "Add") + " " + (detail?.base_unit ?? product.unit) : t("Ongeza", "Add")}</Text>
                 </Pressable>
+                {!p.pharmacyMode && p.productUnitOptions.filter(option => option.productId === product.id && option.active).map(option => (
+                  <Pressable key={option.id} style={s.packButton} onPress={() => p.onAdd(product, option.unitName, option.conversionFactor, option.id, option.sellingPrice)}>
+                    <Text style={s.packButtonText}>{t("Uza ", "Sell ")}{option.unitName} · {formatTZS(option.sellingPrice)} ({option.conversionFactor} {product.unit})</Text>
+                  </Pressable>
+                ))}
                 {p.pharmacyMode && detail?.pack_unit && (
                   <Pressable style={s.packButton} onPress={() => p.onAdd(product, detail.pack_unit ?? product.unit, Number(detail.units_per_pack) || 1)}>
                     <Text style={s.packButtonText}>{t("Ongeza pakiti", "Add pack")} · {detail.pack_unit}</Text>
@@ -356,12 +363,12 @@ export default function PosDashboard(p: Props) {
                     selectTextOnFocus
                     style={s.quantityValue}
                   />
-                  <Pressable accessibilityRole="button" accessibilityLabel={t("Ongeza idadi", "Increase quantity")} onPress={() => p.onAdd(product, line.unit, multiplier)} style={s.quantityButton}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("Ongeza idadi", "Increase quantity")} onPress={() => p.onAdd(product, line.unit, multiplier, line.unitOptionId, line.unitPrice)} style={s.quantityButton}>
                     <Text style={s.quantityButtonText}>＋</Text>
                   </Pressable>
                 </View>
               </View>
-              <Text style={s.amount}>{formatTZS(product.sellingPrice * line.quantity * multiplier)}</Text>
+              <Text style={s.amount}>{formatTZS((line.unitPrice ?? product.sellingPrice * multiplier) * line.quantity)}</Text>
             </View>
           );
         })}
