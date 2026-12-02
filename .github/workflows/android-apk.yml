@@ -2,6 +2,7 @@ name: GUNX Android standalone APK
 
 # Build the APK directly from the selected production-style preview branch.
 # Keep the low-stock alert branch eligible for standalone APK validation.
+# Keep release APK generation available from the latest merged main commit.
 
 on:
   push:
