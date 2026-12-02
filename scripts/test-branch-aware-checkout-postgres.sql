@@ -426,11 +426,11 @@ BEGIN
   IF NOT EXISTS(
     SELECT 1
     FROM public.get_shop_sales('00000000-0000-0000-0000-000000000001',sid) AS sale
-    CROSS JOIN LATERAL jsonb_array_elements(sale->'sale_items') AS line
-    WHERE line->>'sale_unit_name'='crate'
-      AND (line->>'sale_unit_quantity')::numeric=1
-      AND (line->>'unit_conversion_factor')::numeric=24
-      AND (line->>'sale_unit_price')::numeric=20000
+    CROSS JOIN LATERAL jsonb_array_elements(sale->'sale_items') AS item(line)
+    WHERE item.line->>'sale_unit_name'='crate'
+      AND (item.line->>'sale_unit_quantity')::numeric=1
+      AND (item.line->>'unit_conversion_factor')::numeric=24
+      AND (item.line->>'sale_unit_price')::numeric=20000
   ) THEN RAISE EXCEPTION 'Sales reader did not return the sold package snapshot'; END IF;
 
   SELECT sale_id INTO base_sale_id FROM public.checkout_sale_multi_unit_in_branch(
