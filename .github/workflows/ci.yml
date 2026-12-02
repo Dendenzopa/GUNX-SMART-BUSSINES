@@ -164,6 +164,8 @@ jobs:
         run: npm run test:employee-invitation-migration
       - name: Owner logo Storage bucket and policy contract checks
         run: npm run test:owner-branding-storage-contract
+      - name: Owner branding delete policy contract checks
+        run: npm run test:owner-branding-delete-policy
       - name: Authentication and tenant role RLS contract checks
         run: npm run test:auth-role-rls
       - name: Account recovery security checks
