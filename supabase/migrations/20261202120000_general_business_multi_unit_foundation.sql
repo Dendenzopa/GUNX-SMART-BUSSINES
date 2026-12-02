@@ -42,7 +42,7 @@ create unique index if not exists product_unit_options_casefold_unit_unique
 alter table public.sale_items drop constraint if exists sale_items_product_unit_option_fk;
 alter table public.sale_items add constraint sale_items_product_unit_option_fk
   foreign key(product_id,product_unit_option_id)
-  references public.product_unit_options(product_id,id) on delete set null;
+  references public.product_unit_options(product_id,id) on delete restrict;
 alter table public.branch_stock_receipt_items add column if not exists received_quantity numeric(14,3);
 alter table public.branch_stock_receipt_items add column if not exists received_unit_name text;
 alter table public.branch_stock_receipt_items add column if not exists conversion_factor numeric(14,3);
