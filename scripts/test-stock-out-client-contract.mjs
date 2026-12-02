@@ -9,6 +9,7 @@ assert.match(app, /label="− Stock out"/, "each General Business stock item mus
 assert.match(app, /supabase\.rpc\("adjust_branch_stock"/, "stock changes must go through the audited RPC");
 assert.match(app, /p_shop_id:shopId[\s\S]*p_branch_id:activeBranchId[\s\S]*p_product_id:product\.id/, "RPC must be scoped to the active tenant, branch and product");
 assert.match(app, /p_idempotency_key:key/, "RPC calls must retain an idempotency key");
+assert.match(app, /stockOutSubmitLock\.current/, "rapid repeat taps must not issue parallel adjustment RPCs");
 assert.match(app, /refreshProductsFromCloud\(\)[\s\S]*loadBranchStockAdjustments\(\)/, "successful adjustments must refresh catalogue and audit history");
 assert.match(app, /from\("branch_stock_adjustments"\)/, "the UI must load the branch-scoped adjustment history");
 assert.match(app, /stockOutType==="count"[\s\S]*stockOutType==="correction"/, "the UI must preview count and signed correction results");
