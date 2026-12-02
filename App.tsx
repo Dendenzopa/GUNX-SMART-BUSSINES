@@ -440,6 +440,21 @@ function Dashboard() {
   }
  function add(p:Product,unit?:string,unitMultiplier=1) { if(pendingCheckoutKey){setNotice("Malizia au thibitisha mauzo yaliyosubiri kabla ya kubadilisha cart.");return;} setCart(current=>{const existing=current.find(x=>x.productId===p.id&&(x.unit??"")===(unit??""));const q=(existing?.quantity||0)+1;const totalForProduct=current.filter(x=>x.productId===p.id).reduce((sum,x)=>sum+x.quantity*(x.unitMultiplier??1),0)+unitMultiplier;if(totalForProduct>p.stockQuantity){setNotice("Stock limit reached for "+p.name);return current;}return existing?current.map(x=>x.productId===p.id&&(x.unit??"")===(unit??"")?{...x,quantity:q,unitMultiplier}:x):[...current,{productId:p.id,quantity:1,unit,unitMultiplier}];});setNotice(p.name+" added to cart."); }
  function decreaseCart(productId:string,unit?:string) { if(pendingCheckoutKey){setNotice("Thibitisha mauzo yanayosubiri kabla ya kubadilisha kikapu.");return;} setCart(current=>current.flatMap(line=>line.productId===productId&&(line.unit??"")===(unit??"")?(line.quantity<=1?[]:[{...line,quantity:line.quantity-1}]):[line])); }
+ function setCartLineQuantity(productId:string,quantity:number,unit?:string) {
+  if(pendingCheckoutKey){setNotice("Thibitisha mauzo yanayosubiri kabla ya kubadilisha kikapu.");return;}
+  if(!Number.isInteger(quantity)||quantity<1){setNotice("Weka idadi kamili iliyo zaidi ya sifuri.");return;}
+  const product=products.find(item=>item.id===productId);
+  if(!product){setNotice("Bidhaa haipatikani kwenye orodha.");return;}
+  setCart(current=>{
+   const target=current.find(line=>line.productId===productId&&(line.unit??"")===(unit??""));
+   if(!target)return current;
+   const otherUnits=current.filter(line=>line.productId===productId&&line!==target).reduce((sum,line)=>sum+line.quantity*(line.unitMultiplier??1),0);
+   const requested=otherUnits+quantity*(target.unitMultiplier??1);
+   if(requested>product.stockQuantity){setNotice("Stock haitoshi. Kiasi cha juu kinachopatikana ni "+Math.max(0,Math.floor((product.stockQuantity-otherUnits)/(target.unitMultiplier??1)))+".");return current;}
+   setNotice("Idadi ya "+product.name+" imesasishwa.");
+   return current.map(line=>line===target?{...line,quantity}:line);
+  });
+ }
  async function loadBranchDailySummary(){
   if(!supabase||!shopId||!activeBranchId){setDailyCloseSummary(null);return;}
   const [summary,history,providerRows]=await Promise.all([
@@ -862,6 +877,7 @@ function Dashboard() {
       visibleScreens={visibleScreens}
       onAdd={add}
       onDecrease={decreaseCart}
+      onSetQuantity={setCartLineQuantity}
       onClearCart={()=>{if(!pendingCheckoutKey)setCart([]);}}
       onCheckout={checkout}
       onCreateCustomer={createPosCustomer}
