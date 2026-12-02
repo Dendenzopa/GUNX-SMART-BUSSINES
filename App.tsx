@@ -154,6 +154,7 @@ function Dashboard() {
  const [stockAdjustmentHistory,setStockAdjustmentHistory]=useState<any[]>([]);
  const [stockPanelBranchId,setStockPanelBranchId]=useState<string|null>(null);
  const [branchStockAlerts,setBranchStockAlerts]=useState<any[]>([]);
+ const [stockAlertsContextKey,setStockAlertsContextKey]=useState<string|null>(null);
  const stockPanelRequest=useRef(0);
  const stockAlertRequest=useRef(0);
  const [stockAlertSoundEnabled,setStockAlertSoundEnabled]=useState(true);
@@ -162,7 +163,7 @@ function Dashboard() {
  const stockAlertSoundStorageKey="gunx:stock-alert-sound:"+String(userId??"guest");
  useEffect(()=>{let active=true;AsyncStorage.getItem(stockAlertSoundStorageKey).then(value=>{if(active&&value!==null)setStockAlertSoundEnabled(value==="true");}).catch(()=>{});return()=>{active=false;};},[stockAlertSoundStorageKey]);
  useEffect(()=>()=>{disposeStockAlertSound();},[]);
- useEffect(()=>{if(!activeBranchId)return;const activeIds=branchStockAlerts.filter(alert=>alert.branch_id===activeBranchId&&alert.status==="active").map(alert=>String(alert.alert_id));const branchKey=String(userId??"guest")+":"+activeBranchId;if(stockAlertSoundBranchRef.current!==branchKey){stockAlertSoundBranchRef.current=branchKey;seenStockAlertIdsRef.current=new Set(activeIds);return;}const newAlert=activeIds.some(id=>!seenStockAlertIdsRef.current.has(id));activeIds.forEach(id=>seenStockAlertIdsRef.current.add(id));if(newAlert&&stockAlertSoundEnabled)void playStockAlertSound().catch(()=>{});},[branchStockAlerts,activeBranchId,stockPanelBranchId,stockAlertSoundEnabled]);
+ useEffect(()=>{if(!activeBranchId)return;const branchKey=String(userId??"guest")+":"+activeBranchId;if(stockAlertsContextKey!==branchKey)return;const activeIds=branchStockAlerts.filter(alert=>alert.branch_id===activeBranchId&&alert.status==="active").map(alert=>String(alert.alert_id));if(stockAlertSoundBranchRef.current!==branchKey){stockAlertSoundBranchRef.current=branchKey;seenStockAlertIdsRef.current=new Set(activeIds);return;}const newAlert=activeIds.some(id=>!seenStockAlertIdsRef.current.has(id));activeIds.forEach(id=>seenStockAlertIdsRef.current.add(id));if(newAlert&&stockAlertSoundEnabled)void playStockAlertSound().catch(()=>{});},[branchStockAlerts,activeBranchId,stockAlertsContextKey,userId,stockAlertSoundEnabled]);
  function toggleStockAlertSound(){const next=!stockAlertSoundEnabled;setStockAlertSoundEnabled(next);void AsyncStorage.setItem(stockAlertSoundStorageKey,String(next)).catch(()=>setNotice(language==="sw"?"Mpangilio wa sauti haukuhifadhiwa.":"Sound preference could not be saved."));}
  function previewStockAlertSound(){void playStockAlertSound().catch(()=>setNotice(language==="sw"?"Sauti haikuweza kuchezwa kwenye kifaa hiki.":"The alert sound could not be played on this device."));}
  const [pendingStockReceipts,setPendingStockReceipts]=useState<Record<string,{key:string;quantity:number;branchId:string}>>({});
@@ -408,10 +409,11 @@ function Dashboard() {
  }
   async function loadBranchStockAlerts(branchId=activeBranchId){
   const requestId=++stockAlertRequest.current;
-  if(!supabase||!shopId||!branchId){setBranchStockAlerts([]);return;}
+  if(!supabase||!shopId||!branchId){setBranchStockAlerts([]);setStockAlertsContextKey(null);return;}
   const {data,error}=await supabase.rpc("get_my_branch_stock_alerts",{p_shop_id:shopId});
   if(requestId!==stockAlertRequest.current||branchId!==activeBranchId)return;
   setBranchStockAlerts(error?[]:(data??[]).filter((alert:any)=>alert.branch_id===branchId));
+  setStockAlertsContextKey(error?null:String(userId??"guest")+":"+branchId);
  }
  async function loadBranchStockPanel(branchId=activeBranchId){
   const requestId=++stockPanelRequest.current;
