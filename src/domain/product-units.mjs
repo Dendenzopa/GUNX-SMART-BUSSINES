@@ -54,3 +54,48 @@ export function calculateUnitLineTotal(quantity, unitPrice) {
   if (!Number.isFinite(unitPrice) || unitPrice < 0) throw new RangeError("Unit price cannot be negative");
   return Number((quantity * unitPrice).toFixed(2));
 }
+
+/**
+ * Calculate one sale line in the selected selling unit while keeping stock and
+ * cost accounting in base units. The caller must pass the price configured for
+ * the selected unit (e.g. crate price, not the bottle price).
+ */
+export function calculateInventoryLine({
+  quantity,
+  multiplier = 1,
+  unitName,
+  unitPrice,
+  baseUnitCost,
+  allowFractional = false,
+}) {
+  if (typeof unitName !== "string" || !unitName.trim()) throw new TypeError("Selling unit is required");
+  if (!Number.isFinite(baseUnitCost) || baseUnitCost < 0) throw new RangeError("Base-unit cost cannot be negative");
+  const baseQuantity = toBaseQuantity(quantity, multiplier, { allowFractional });
+  const lineTotal = calculateUnitLineTotal(quantity, unitPrice);
+  const effectiveBaseUnitPrice = Number((lineTotal / baseQuantity).toFixed(6));
+  const costTotal = Number((baseQuantity * baseUnitCost).toFixed(2));
+  return {
+    soldQuantity: quantity,
+    soldUnit: unitName.trim(),
+    conversionFactor: multiplier,
+    baseQuantity,
+    selectedUnitPrice: Number(unitPrice.toFixed(2)),
+    effectiveBaseUnitPrice,
+    lineTotal,
+    costTotal,
+    grossProfit: Number((lineTotal - costTotal).toFixed(2)),
+  };
+}
+
+/** Combine stock deductions for a checkout payload while preserving each line calculation. */
+export function aggregateBaseQuantities(lines) {
+  if (!Array.isArray(lines)) throw new TypeError("Sale lines must be a list");
+  const totals = new Map();
+  for (const line of lines) {
+    if (!line?.productId || !Number.isFinite(line.baseQuantity) || line.baseQuantity <= 0) {
+      throw new RangeError("Each sale line needs a product and positive base quantity");
+    }
+    totals.set(line.productId, Number(((totals.get(line.productId) ?? 0) + line.baseQuantity).toFixed(6)));
+  }
+  return [...totals.entries()].map(([productId, quantity]) => ({ productId, quantity }));
+}
