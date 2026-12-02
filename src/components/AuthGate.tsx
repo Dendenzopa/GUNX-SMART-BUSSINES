@@ -215,7 +215,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     ]).then(async ([adminResult, membershipResult]) => {
       if (!active) return;
       if (adminResult.error || membershipResult.error) {
-        const reason = adminResult.error?.message ?? membershipResult.error?.message ?? "Taarifa za ruhusa hazijapatikana.";
+        const reason = "Imeshindikana kuthibitisha ruhusa za akaunti. Tafadhali ingia tena.";
         setMembershipCheckError("Imeshindikana kuthibitisha role na biashara ya akaunti hii: " + reason);
         setShopLoading(false);
         return;
