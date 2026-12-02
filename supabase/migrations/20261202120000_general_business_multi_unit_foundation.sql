@@ -205,17 +205,6 @@ begin
     return v_receipt_id;
   end if;
 
-  -- Lock products in a stable order before changing aggregate stock or weighted cost.
-  perform p.id
-  from public.products p
-  join (select distinct x.product_id
-        from jsonb_to_recordset(p_items)
-          x(product_id uuid,quantity numeric,unit_option_id uuid,unit_cost numeric)) q
-    on q.product_id=p.id
-  where p.shop_id=p_shop_id
-  order by p.id
-  for update of p;
-
   for v_item in
     select x.product_id,x.quantity,x.unit_option_id,x.unit_cost
     from jsonb_to_recordset(p_items)
@@ -223,8 +212,7 @@ begin
     order by x.product_id
   loop
     select * into v_product from public.products p
-    where p.shop_id=p_shop_id and p.id=v_item.product_id and p.active
-    for update;
+    where p.shop_id=p_shop_id and p.id=v_item.product_id and p.active;
     if not found then raise exception 'Product is missing, inactive, or belongs to another business'; end if;
 
     v_factor:=1;
@@ -247,6 +235,12 @@ begin
     perform 1 from public.branch_stock bs
     where bs.shop_id=p_shop_id and bs.branch_id=p_branch_id and bs.product_id=v_product.id
     for update;
+
+    -- Lock aggregate product stock after the branch row, matching the legacy receiver lock order.
+    select * into v_product from public.products p
+    where p.shop_id=p_shop_id and p.id=v_item.product_id and p.active
+    for update;
+    if not found then raise exception 'Product is missing, inactive, or belongs to another business'; end if;
 
     if v_product.stock_quantity+v_base_qty>100000000 then raise exception 'Stock quantity limit exceeded'; end if;
     if v_product.stock_quantity>0 then
