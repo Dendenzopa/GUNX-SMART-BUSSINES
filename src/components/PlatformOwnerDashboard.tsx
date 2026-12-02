@@ -90,7 +90,7 @@ function BusinessDirectory({ onBack, darkMode }: { onBack: () => void; darkMode:
     if (rpcError) {
       setRows([]);
       setTotal(0);
-      setError("Imeshindikana kupata biashara: " + rpcError.message);
+      setError("Imeshindikana kupata taarifa za biashara. Tafadhali jaribu tena.");
     } else {
       const result = (data ?? []) as BusinessRow[];
       setRows(result);
@@ -486,7 +486,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
     ]);
     if (platformResult.error) {
       setMetrics(null);
-      setNotice("Takwimu hazijapatikana: " + platformResult.error.message + ". Hakikisha akaunti imepewa Platform Admin.");
+      setNotice("Takwimu hazijapatikana. Hakikisha akaunti ina ruhusa za msimamizi wa jukwaa.");
     } else {
       setMetrics(platformResult.data as Metrics);
       setNotice("Takwimu zimechukuliwa moja kwa moja kutoka Supabase.");
@@ -527,7 +527,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
       });
       if (!result.canceled && result.assets[0]?.uri) setAvatarUri(result.assets[0].uri);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Imeshindikana kufungua Gallery.");
+      setNotice("Imeshindikana kufungua Gallery. Tafadhali jaribu tena.");
       setShowNotice(true);
     } finally { setAvatarBusy(false); }
   };
