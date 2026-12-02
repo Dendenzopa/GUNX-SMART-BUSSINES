@@ -162,6 +162,8 @@ jobs:
         run: npm run test:refund-allocation
       - name: Employee invitation migration static security checks
         run: npm run test:employee-invitation-migration
+      - name: Employee phone OTP and invitation client contract checks
+        run: npm run test:employee-auth-client-contract
       - name: Authentication and tenant role RLS contract checks
         run: npm run test:auth-role-rls
       - name: Account recovery security checks
