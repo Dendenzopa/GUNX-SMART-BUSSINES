@@ -338,6 +338,7 @@ DECLARE
   sofa_unit uuid;
   rid uuid;
   sid uuid;
+  base_sale_id uuid;
   replay uuid;
   soda_branch numeric;
   sofa_branch numeric;
@@ -422,6 +423,38 @@ BEGIN
   SELECT round(sum(line_total-quantity*unit_cost_snapshot),2) INTO sale_profit
     FROM public.sale_items WHERE sale_id=sid;
   IF sale_profit<>33000 THEN RAISE EXCEPTION 'Multi-unit gross profit wrong: %',sale_profit; END IF;
+  IF NOT EXISTS(
+    SELECT 1
+    FROM public.get_shop_sales('00000000-0000-0000-0000-000000000001',sid) AS sale
+    CROSS JOIN LATERAL jsonb_array_elements(sale->'sale_items') AS line
+    WHERE line->>'sale_unit_name'='crate'
+      AND (line->>'sale_unit_quantity')::numeric=1
+      AND (line->>'unit_conversion_factor')::numeric=24
+      AND (line->>'sale_unit_price')::numeric=20000
+  ) THEN RAISE EXCEPTION 'Sales reader did not return the sold package snapshot'; END IF;
+
+  SELECT sale_id INTO base_sale_id FROM public.checkout_sale_multi_unit_in_branch(
+    '00000000-0000-0000-0000-000000000001',b,'77777777-7777-4777-8777-777777777777',
+    jsonb_build_array(jsonb_build_object(
+      'product_id','20000000-0000-0000-0000-000000000003',
+      'quantity',1,'unit_option_id',NULL
+    )),
+    'cash',1000,NULL,1000
+  );
+  IF NOT EXISTS(
+    SELECT 1 FROM public.sale_items
+    WHERE sale_id=base_sale_id AND quantity=1 AND sale_unit_name='bottle'
+      AND sale_unit_quantity=1 AND unit_conversion_factor=1
+      AND sale_unit_price=1000 AND unit_cost_snapshot=500 AND line_total=1000
+  ) THEN RAISE EXCEPTION 'Base-unit checkout snapshot or pricing is incorrect'; END IF;
+  SELECT quantity INTO soda_branch FROM public.branch_stock
+   WHERE branch_id=b AND product_id='20000000-0000-0000-0000-000000000003';
+  SELECT stock_quantity INTO soda_aggregate FROM public.products
+   WHERE id='20000000-0000-0000-0000-000000000003';
+  IF soda_branch<>23 OR soda_aggregate<>23 THEN
+    RAISE EXCEPTION 'Base-unit checkout did not decrement one bottle: %, %',soda_branch,soda_aggregate;
+  END IF;
+
   SELECT sum(amount) INTO payment_total FROM public.payments WHERE sale_id=sid;
   IF payment_total<>85000 THEN RAISE EXCEPTION 'Split payment total mismatch: %',payment_total; END IF;
   IF (SELECT count(*) FROM public.branch_stock_movements WHERE sale_id=sid AND movement_type='sale_out')<>2 THEN
