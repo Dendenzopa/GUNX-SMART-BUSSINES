@@ -27,6 +27,7 @@ type Props = {
   checkoutBusy: boolean;
   visibleScreens: string[];
   onAdd: (product: Product, unit?: string, unitMultiplier?: number) => void;
+  onDecrease: (productId: string, unit?: string) => void;
   onClearCart: () => void;
   onCheckout: () => void;
   onNavigate: (screen: "Stock" | "Expenses" | "Reports") => void;
@@ -286,8 +287,17 @@ export default function PosDashboard(p: Props) {
           return (
             <View key={line.productId + ":" + (line.unit ?? "base") + index} style={s.recent}>
               <View style={{ flex: 1 }}>
-                <Text style={s.productName}>{product.name} × {line.quantity} {line.unit ?? product.unit}</Text>
+                <Text style={s.productName}>{product.name} · {line.unit ?? product.unit}</Text>
                 {multiplier > 1 && <Text style={s.muted}>{line.quantity * multiplier} {t("vipimo vya msingi", "base units")}</Text>}
+                <View style={s.quantityControls}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("Punguza idadi", "Decrease quantity")} onPress={() => p.onDecrease(line.productId, line.unit)} style={s.quantityButton}>
+                    <Text style={s.quantityButtonText}>−</Text>
+                  </Pressable>
+                  <Text accessibilityLabel={t("Idadi", "Quantity")} style={s.quantityValue}>{line.quantity}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("Ongeza idadi", "Increase quantity")} onPress={() => p.onAdd(product, line.unit, multiplier)} style={s.quantityButton}>
+                    <Text style={s.quantityButtonText}>＋</Text>
+                  </Pressable>
+                </View>
               </View>
               <Text style={s.amount}>{formatTZS(product.sellingPrice * line.quantity * multiplier)}</Text>
             </View>
@@ -362,6 +372,10 @@ function createStyles(darkMode: boolean) {
   progressFill: { height: 5, backgroundColor: "#1E9E6A" },
   quantity: { color: tone("#F2C879", "#14532D"), fontSize: 13, fontWeight: "900" },
   recent: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: tone("#20384D", "#E2E8F0") },
+  quantityControls: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 9 },
+  quantityButton: { width: 38, height: 38, borderRadius: 10, borderWidth: 1, borderColor: tone("#3A6475", "#CBD5E1"), backgroundColor: tone("#174A40", "#D1FAE5"), alignItems: "center", justifyContent: "center" },
+  quantityButtonText: { color: tone("#A7F3D0", "#065F46"), fontSize: 21, fontWeight: "900" },
+  quantityValue: { minWidth: 28, textAlign: "center", color: tone("#F1F5F9", "#142D42"), fontSize: 16, fontWeight: "900" },
   amount: { color: tone("#F2C879", "#14532D"), fontSize: 13, fontWeight: "900" },
   alert: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: tone("#382A1A", "#FFFBEB"), borderWidth: 1, borderColor: tone("#9A6427", "#D97706"), borderRadius: 16, padding: 15, marginBottom: 14 },
   alertTitle: { color: tone("#F8C77B", "#7C2D12"), fontSize: 13, fontWeight: "900" },
