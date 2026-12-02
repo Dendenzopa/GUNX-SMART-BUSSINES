@@ -42,6 +42,7 @@ GRANT SELECT ON public.shops,public.shop_members,public.products,auth.users TO a
 -- The controls migration is timestamped after receiving, branch checkout and Pharmacy.
 -- Model the three nullable ledger reference columns those separately-tested migrations add.
 ALTER TABLE public.branch_stock_movements
+ ALTER COLUMN transfer_id DROP NOT NULL,
  ADD COLUMN receipt_id uuid,
  ADD COLUMN sale_id uuid,
  ADD COLUMN pharmacy_receipt_id uuid;
