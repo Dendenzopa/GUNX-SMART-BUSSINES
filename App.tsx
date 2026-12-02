@@ -873,6 +873,7 @@ function Dashboard() {
       canSwitchBranch={!cart.length&&!pendingCheckoutKey&&Object.keys(pendingStockReceipts).length===0&&!pharmacyReceiptKey&&!pharmacyOpeningKey&&!pharmacyAdjustmentKey}
       pharmacyMode={businessMode==="pharmacy"}
       pharmacyProductDetails={pharmacyProductDetails}
+      productUnitOptions={productUnitOptions}
       online={isConnected}
       pendingSales={pendingOutbox.length}
       notice={notice}
