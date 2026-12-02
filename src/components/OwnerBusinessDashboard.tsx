@@ -44,34 +44,12 @@ function profileFromUser(user: any) {
 }
 
 
-function smoothLinePoints(points: Array<{ x: number; y: number }>) {
-  if (points.length < 3) return points;
-  const result = [points[0]];
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const p0 = points[Math.max(0, index - 1)];
-    const p1 = points[index];
-    const p2 = points[index + 1];
-    const p3 = points[Math.min(points.length - 1, index + 2)];
-    for (let step = 1; step <= 5; step += 1) {
-      const t = step / 5;
-      const t2 = t * t;
-      const t3 = t2 * t;
-      const interpolate = (a: number, b: number, d: number, e: number) =>
-        0.5 * ((2 * b) + (-a + d) * t + (2 * a - 5 * b + 4 * d - e) * t2 + (-a + 3 * b - 3 * d + e) * t3);
-      result.push({ x: interpolate(p0.x, p1.x, p2.x, p3.x), y: interpolate(p0.y, p1.y, p2.y, p3.y) });
-    }
-  }
-  return result;
-}
-
-export default function OwnerBusinessDashboard({ darkMode, shopId, sales, products, expenses, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
+export default function OwnerBusinessDashboard({ darkMode, shopId, sales, products, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
   const [businessName, setBusinessName] = useState("Biashara Yangu");
   const [ownerName, setOwnerName] = useState("Mmiliki wa Biashara");
   const [ownerEmail, setOwnerEmail] = useState("");
   const [googlePhoto, setGooglePhoto] = useState<string | null>(null);
   const [staffCount, setStaffCount] = useState<number | null>(null);
-  const [period, setPeriod] = useState<"Leo" | "Wiki">("Leo");
-  const [periodMenu, setPeriodMenu] = useState(false);
   const [heroMediaType, setHeroMediaType] = useState<HeroMediaType | null>(null);
   const [heroMediaUrl, setHeroMediaUrl] = useState<string | null>(null);
   const [chartLiveSales, setChartLiveSales] = useState<ChartSale[]>([]);
@@ -227,14 +205,14 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
       <View style={[s.salesHeroCard,darkMode&&s.salesHeroCardDark]}>
         <View style={s.salesHeroTop}>
           <Text style={[s.salesHeroLabel,darkMode&&s.dashboardMuted]}>Mauzo ya Leo</Text>
-          <View style={[s.deltaChip, changePct >= 0 ? s.deltaPositive : s.deltaNegative]}>
+          {refundsLoaded && <View style={[s.deltaChip, changePct >= 0 ? s.deltaPositive : s.deltaNegative]}>
             <Text style={[s.deltaText, changePct >= 0 ? s.deltaPositiveText : s.deltaNegativeText]}>{changeLabel}</Text>
-          </View>
+          </View>}
         </View>
         {refundsLoaded
           ? <Text numberOfLines={1} adjustsFontSizeToFit style={[s.salesHeroAmount,darkMode&&{color:"#F1F5F9"}]}>{formatTZS(todayTotal)}</Text>
           : <View style={s.loadingValue}><ActivityIndicator size="small" color={darkMode ? "#6EE7B7" : "#15803D"}/><Text style={[s.dashboardMuted,darkMode&&{color:"#CBD5E1"}]}>Inapakia mauzo...</Text></View>}
-        <Text style={[s.salesHeroFoot,darkMode&&s.dashboardMuted]}>{todaySales.length} miamala leo · Jana {formatTZS(yesterdayTotal)}</Text>
+        <Text style={[s.salesHeroFoot,darkMode&&s.dashboardMuted]}>{refundsLoaded ? `${todaySales.length} miamala leo · Jana ${formatTZS(yesterdayTotal)}` : "Tunasoma miamala ya leo..."}</Text>
       </View>
 
       <View style={s.kpiGrid}>
@@ -334,7 +312,6 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
         <Pressable onPress={() => onNavigate("Settings")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>⚙</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Zaidi</Text></Pressable>
       </View>
       <Text style={[s.footerPrivacyNew,darkMode&&s.dashboardMuted]}>Your Business, Your Data, Your Privacy.</Text>
-      {!!pendingSales.length && <Text style={s.notice}>{pendingSales.length} mauzo yanasubiri kusawazishwa.</Text>}
     </View>
 
     <Modal visible={notificationsOpen} transparent animationType="fade" onRequestClose={() => setNotificationsOpen(false)}>
@@ -517,7 +494,7 @@ const s = StyleSheet.create({
   noticeRow: { backgroundColor: "#F8FAFC", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 11, padding: 12, marginTop: 10 },
   noticeHeading: { color: "#0B1F4A", fontSize: 13, fontWeight: "900" },
   noticeBody: { color: "#475569", fontSize: 12, lineHeight: 18, marginTop: 4 },
-  emptyNotice: { color: "#64748B", fontSize: 13, paddingVertical: 22, textAlign: "center" },,
+  emptyNotice: { color: "#64748B", fontSize: 13, paddingVertical: 22, textAlign: "center" },
 
   salesHeroCard: { backgroundColor:"#FFFFFF", borderRadius:16, borderWidth:1, borderColor:"#DDE4EC", padding:17, marginBottom:13, elevation:1 },
   salesHeroCardDark: { backgroundColor:"#122234", borderColor:"#233B54" },
