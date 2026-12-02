@@ -61,6 +61,7 @@ GRANT SELECT ON public.sale_refunds,public.sale_refund_items TO authenticated;
 
 \ir ../supabase/migrations/20261130170000_branch_daily_closing.sql
 \ir ../supabase/migrations/20261202120000_branch_cashier_expense_void.sql
+\ir ../supabase/migrations/20261202140000_branch_split_payments.sql
 
 -- Cashiers may record and cancel only their own expense before the branch closes.
 INSERT INTO public.shop_member_branches(shop_id,branch_id,user_id)
@@ -82,6 +83,90 @@ BEGIN
   RAISE EXCEPTION 'Cashier expense cancellation audit metadata missing';
  END IF;
 END $cashier_expenses$;
+RESET ROLE;
+
+-- A sale can be paid by several tender types. Electronic entries are explicitly unverified.
+INSERT INTO public.customers(id,shop_id,name)
+VALUES('40000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','Split Tender Customer');
+
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+SET ROLE authenticated;
+DO $split_tender$
+DECLARE b1 uuid;full_sale uuid;partial_sale uuid;replay uuid;receipt text;total numeric;stock_before numeric;stock_after numeric;payment_count integer;paid numeric;
+BEGIN
+ SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
+ SELECT quantity INTO stock_before FROM public.branch_stock
+ WHERE shop_id='00000000-0000-0000-0000-000000000001' AND branch_id=b1
+ AND product_id='20000000-0000-0000-0000-000000000001';
+
+ SELECT sale_id,receipt_number,sale_total INTO full_sale,receipt,total
+ FROM public.checkout_sale_with_payment_splits(
+  '00000000-0000-0000-0000-000000000001',b1,'77777777-7777-4777-8777-777777777777',
+  '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+  '[{"method":"cash","amount":300},{"method":"mobile_money","provider":"mpesa","amount":400,"reference":"MPESA-TEST-1"},{"method":"bank","provider":"crdb","amount":300,"reference":"CRDB-TEST-1"}]'::jsonb,
+  null,1000
+ );
+ IF total<>1000 OR NOT EXISTS(SELECT 1 FROM public.sales WHERE id=full_sale AND amount_paid=1000 AND status='completed') THEN
+  RAISE EXCEPTION 'Split tender full payment sale total/status mismatch';
+ END IF;
+ SELECT count(*),coalesce(sum(amount),0) INTO payment_count,paid FROM public.payments WHERE sale_id=full_sale;
+ IF payment_count<>3 OR paid<>1000 THEN RAISE EXCEPTION 'Split tender ledger rows/sum mismatch: %, %',payment_count,paid; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.payments WHERE sale_id=full_sale AND method='mobile_money' AND payment_provider='mpesa' AND provider_reference='MPESA-TEST-1' AND verification_status='unverified')
+ OR NOT EXISTS(SELECT 1 FROM public.payments WHERE sale_id=full_sale AND method='bank' AND payment_provider='crdb' AND provider_reference='CRDB-TEST-1' AND verification_status='unverified')
+ OR NOT EXISTS(SELECT 1 FROM public.payments WHERE sale_id=full_sale AND method='cash' AND verification_status='cash_received') THEN
+  RAISE EXCEPTION 'Split tender provider metadata or verification status missing';
+ END IF;
+
+ SELECT sale_id INTO replay FROM public.checkout_sale_with_payment_splits(
+  '00000000-0000-0000-0000-000000000001',b1,'77777777-7777-4777-8777-777777777777',
+  '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+  '[{"method":"cash","amount":300},{"method":"mobile_money","provider":"mpesa","amount":400,"reference":"MPESA-TEST-1"},{"method":"bank","provider":"crdb","amount":300,"reference":"CRDB-TEST-1"}]'::jsonb,
+  null,1000
+ );
+ IF replay<>full_sale THEN RAISE EXCEPTION 'Split checkout idempotent replay changed sale'; END IF;
+ SELECT count(*) INTO payment_count FROM public.payments WHERE sale_id=full_sale;
+ IF payment_count<>3 THEN RAISE EXCEPTION 'Split checkout replay duplicated tender rows'; END IF;
+
+ SELECT sale_id INTO partial_sale FROM public.checkout_sale_with_payment_splits(
+  '00000000-0000-0000-0000-000000000001',b1,'88888888-8888-4888-8888-888888888888',
+  '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+  '[{"method":"cash","amount":250},{"method":"mobile_money","provider":"mixx_by_yas","amount":250,"reference":"MIX-TEST-1"}]'::jsonb,
+  '40000000-0000-0000-0000-000000000001',1000
+ );
+ IF NOT EXISTS(SELECT 1 FROM public.sales WHERE id=partial_sale AND amount_paid=500 AND status='partially_paid' AND customer_id='40000000-0000-0000-0000-000000000001') THEN
+  RAISE EXCEPTION 'Part-paid checkout did not retain customer and outstanding balance';
+ END IF;
+ SELECT count(*),coalesce(sum(amount),0) INTO payment_count,paid FROM public.payments WHERE sale_id=partial_sale;
+ IF payment_count<>2 OR paid<>500 THEN RAISE EXCEPTION 'Part-paid tender ledger mismatch'; END IF;
+
+ SELECT quantity INTO stock_after FROM public.branch_stock
+ WHERE shop_id='00000000-0000-0000-0000-000000000001' AND branch_id=b1
+ AND product_id='20000000-0000-0000-0000-000000000001';
+ IF stock_after<>stock_before-2 THEN RAISE EXCEPTION 'Split checkout must decrement stock exactly once per sale'; END IF;
+
+ BEGIN
+  PERFORM public.checkout_sale_with_payment_splits(
+   '00000000-0000-0000-0000-000000000001',b1,'99999999-9999-4999-8999-999999999999',
+   '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+   '[{"method":"mobile_money","provider":"unknown_wallet","amount":1000}]'::jsonb,
+   null,1000
+  );
+  RAISE EXCEPTION 'Unknown mobile provider unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Unknown mobile provider unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+ BEGIN
+  PERFORM public.checkout_sale_with_payment_splits(
+   '00000000-0000-0000-0000-000000000001',b1,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+   '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+   '[{"method":"cash","amount":500}]'::jsonb,
+   null,1000
+  );
+  RAISE EXCEPTION 'Anonymous unpaid balance unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Anonymous unpaid balance unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+END $split_tender$;
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
@@ -107,10 +192,12 @@ BEGIN
  cash:=(summary->>'cash_received')::numeric;
  expenses:=(summary->>'cash_expenses')::numeric;
  credit:=(summary->>'credit_outstanding')::numeric;
- IF gross<>3000 OR cash<>3200 OR expenses<>200 OR credit<>800 THEN
+ IF gross<>5000 OR cash<>3750 OR expenses<>200 OR credit<>1300
+  OR (summary->>'mobile_money_received')::numeric<>650
+  OR (summary->>'bank_received')::numeric<>300 THEN
   RAISE EXCEPTION 'Branch daily summary totals mismatch: gross %, cash %, expenses %, credit %',gross,cash,expenses,credit;
  END IF;
- close_id:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,3500,
+ close_id:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,4050,
   '55555555-5555-4555-8555-555555555555');
  again:=public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,500,3500,
   '55555555-5555-4555-8555-555555555555');
@@ -119,7 +206,7 @@ BEGIN
  IF summary->>'is_closed'<>'true' THEN RAISE EXCEPTION 'Daily close snapshot not visible'; END IF;
  expected:=(summary->>'expected_cash')::numeric;
  difference:=(summary->>'cash_difference')::numeric;
- IF expected<>3500 OR difference<>0 THEN RAISE EXCEPTION 'Expected cash/difference mismatch: %, %',expected,difference; END IF;
+ IF expected<>4050 OR difference<>0 THEN RAISE EXCEPTION 'Expected cash/difference mismatch: %, %',expected,difference; END IF;
  BEGIN
   PERFORM public.record_branch_debt_payment(debt_id,50,'cash','after close');
   RAISE EXCEPTION 'Debt repayment after close unexpectedly succeeded';
@@ -147,7 +234,7 @@ BEGIN
   IF SQLERRM='Checkout after daily close unexpectedly succeeded' THEN RAISE; END IF;
  END;
  BEGIN
-  PERFORM public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,501,3500,
+  PERFORM public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,501,4050,
    '55555555-5555-4555-8555-555555555555');
   RAISE EXCEPTION 'Idempotency key with changed cash unexpectedly succeeded';
  EXCEPTION WHEN OTHERS THEN
