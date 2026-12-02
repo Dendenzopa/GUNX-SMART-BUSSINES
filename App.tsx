@@ -345,6 +345,7 @@ function Dashboard() {
    if(!error&&!branchError&&data){const stockMap=new Map((branchRows??[]).map((row:any)=>[row.product_id,row]));const mapped=data.map((p:any)=>{const stock:any=stockMap.get(p.id);return {id:p.id,name:p.name,sku:p.sku??"",imageUrl:p.image_url??null,unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(stock?.quantity??0),reorderLevel:Number(stock?.reorder_level??p.reorder_level),active:p.active};});setProducts(mapped);setHasShopProductCache(true);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"",activeBranchId);}
   }
  function add(p:Product,unit?:string,unitMultiplier=1) { if(pendingCheckoutKey){setNotice("Malizia au thibitisha mauzo yaliyosubiri kabla ya kubadilisha cart.");return;} setCart(current=>{const existing=current.find(x=>x.productId===p.id&&(x.unit??"")===(unit??""));const q=(existing?.quantity||0)+1;const totalForProduct=current.filter(x=>x.productId===p.id).reduce((sum,x)=>sum+x.quantity*(x.unitMultiplier??1),0)+unitMultiplier;if(totalForProduct>p.stockQuantity){setNotice("Stock limit reached for "+p.name);return current;}return existing?current.map(x=>x.productId===p.id&&(x.unit??"")===(unit??"")?{...x,quantity:q,unitMultiplier}:x):[...current,{productId:p.id,quantity:1,unit,unitMultiplier}];});setNotice(p.name+" added to cart."); }
+ function decreaseCart(productId:string,unit?:string) { if(pendingCheckoutKey){setNotice("Thibitisha mauzo yanayosubiri kabla ya kubadilisha kikapu.");return;} setCart(current=>current.flatMap(line=>line.productId===productId&&(line.unit??"")===(unit??"")?(line.quantity<=1?[]:[{...line,quantity:line.quantity-1}]):[line])); }
  async function loadBranchDailySummary(){
   if(!supabase||!shopId||!activeBranchId){setDailyCloseSummary(null);return;}
   const [summary,history]=await Promise.all([
@@ -683,6 +684,7 @@ function Dashboard() {
       checkoutBusy={cloudLoading}
       visibleScreens={visibleScreens}
       onAdd={add}
+      onDecrease={decreaseCart}
       onClearCart={()=>{if(!pendingCheckoutKey)setCart([]);}}
       onCheckout={checkout}
       onNavigate={target=>navigateTo(target)}
