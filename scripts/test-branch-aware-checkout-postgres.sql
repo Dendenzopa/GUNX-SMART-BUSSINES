@@ -93,14 +93,24 @@ begin
  if p_customer_id is not null and not exists(select 1 from public.customers c where c.id=p_customer_id and c.shop_id=p_shop_id) then
    raise exception 'Customer does not belong to this shop';
  end if;
- for v_item in select x.product_id,x.quantity from jsonb_to_recordset(p_items) x(product_id uuid,quantity numeric) order by x.product_id loop
-   if v_item.product_id is null or v_item.quantity is null or v_item.quantity<=0 then raise exception 'Invalid product or quantity'; end if;
-   select * into v_product from public.products p where p.id=v_item.product_id and p.shop_id=p_shop_id and p.active for update;
+ for v_item in
+   select x.product_id, x.quantity
+   from jsonb_to_recordset(p_items) as x(product_id uuid, quantity numeric)
+   order by x.product_id
+ loop
+   if v_item.product_id is null or v_item.quantity is null or v_item.quantity<=0 then
+     raise exception 'Invalid product or quantity';
+   end if;
+   select * into v_product
+   from public.products p
+   where p.id = v_item.product_id and p.shop_id = p_shop_id and p.active
+   for update;
    if not found then raise exception 'Product not found or inactive'; end if;
    if v_product.stock_quantity < v_item.quantity then
      raise exception 'Insufficient stock for %',v_product.name;
    end if;
-   v_line:=round(v_product.selling_price*v_item.quantity,2); v_total:=v_total+v_line;
+   v_line := round(v_product.selling_price * v_item.quantity, 2);
+   v_total := v_total + v_line;
  end loop;
  if p_expected_total is not null and round(p_expected_total,2)<>v_total then raise exception 'PRICE_CHANGED'; end if;
  v_paid:=coalesce(p_amount_paid,case when p_payment_method='credit' then 0 else v_total end);
@@ -110,11 +120,18 @@ begin
  insert into public.sales(shop_id, receipt_number, customer_id, status, subtotal, discount, total, amount_paid, created_by)
  values(p_shop_id, v_receipt, p_customer_id, v_status, v_total, 0, v_total, v_paid, auth.uid())
  returning id into v_sale_id;
- for v_item in select x.product_id,x.quantity from jsonb_to_recordset(p_items) x(product_id uuid,quantity numeric) order by x.product_id loop
-   select * into v_product from public.products p where p.id=v_item.product_id and p.shop_id=p_shop_id for update;
-   v_line:=round(v_product.selling_price*v_item.quantity,2);
-   insert into public.sale_items(sale_id,product_id,product_name_snapshot,quantity,unit_price,unit_cost_snapshot,line_total)
-   values(v_sale_id,v_product.id,v_product.name,v_item.quantity,v_product.selling_price,v_product.cost_price,v_line);
+ for v_item in
+   select x.product_id, x.quantity
+   from jsonb_to_recordset(p_items) as x(product_id uuid, quantity numeric)
+   order by x.product_id
+ loop
+   select * into v_product
+   from public.products p
+   where p.id = v_item.product_id and p.shop_id = p_shop_id
+   for update;
+   v_line := round(v_product.selling_price * v_item.quantity, 2);
+   insert into public.sale_items(sale_id, product_id, product_name_snapshot, quantity, unit_price, unit_cost_snapshot, line_total)
+   values(v_sale_id, v_product.id, v_product.name, v_item.quantity, v_product.selling_price, v_product.cost_price, v_line);
    update public.products set stock_quantity = stock_quantity - v_item.quantity where id = v_product.id;
    insert into public.stock_movements(shop_id, product_id, movement_type, quantity_change, reference_id, created_by)
    values(p_shop_id, v_product.id, 'sale', -v_item.quantity, v_sale_id, auth.uid());
