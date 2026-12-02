@@ -50,6 +50,7 @@ CREATE TABLE public.shop_invitations (
   accepted_user_id uuid REFERENCES auth.users(id),
   CHECK (phone_e164 ~ '^\+[1-9][0-9]{7,14}$')
 );
+ALTER TABLE public.shop_invitations ENABLE ROW LEVEL SECURITY;
 CREATE UNIQUE INDEX shop_invitations_one_pending_phone
 ON public.shop_invitations(shop_id,phone_e164) WHERE accepted_at IS NULL;
 
@@ -207,6 +208,17 @@ BEGIN
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'Non-owner created an invitation'; END IF;
 
+  v_rejected:=false;
+  BEGIN
+    PERFORM public.revoke_shop_invitation(
+      '00000000-0000-0000-0000-000000000001',
+      (SELECT id FROM public.shop_invitations WHERE token=v_mismatch_token)
+    );
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Only the business owner can revoke invitations' THEN v_rejected:=true; ELSE RAISE; END IF;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Non-owner revoked an invitation'; END IF;
+
   PERFORM set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
   IF NOT public.revoke_shop_invitation(
     '00000000-0000-0000-0000-000000000001',
@@ -266,5 +278,33 @@ BEGIN
   END IF;
 END;
 $concurrent_invitation_test$;
+
+-- Confirm table access stays behind RLS and the SECURITY DEFINER RPC boundary.
+DO $invitation_acl_test$
+DECLARE v_function text;
+BEGIN
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.shop_invitations'::regclass) THEN
+    RAISE EXCEPTION 'shop_invitations RLS is not enabled';
+  END IF;
+  IF has_table_privilege('authenticated','public.shop_invitations','SELECT')
+     OR has_table_privilege('authenticated','public.shop_invitations','INSERT')
+     OR has_table_privilege('authenticated','public.shop_invitations','UPDATE')
+     OR has_table_privilege('authenticated','public.shop_invitations','DELETE') THEN
+    RAISE EXCEPTION 'authenticated unexpectedly has direct shop_invitations privileges';
+  END IF;
+  FOREACH v_function IN ARRAY ARRAY[
+    'public.create_shop_invitation(uuid,text,text)',
+    'public.accept_shop_invitation(uuid)',
+    'public.revoke_shop_invitation(uuid,uuid)'
+  ] LOOP
+    IF NOT has_function_privilege('authenticated',v_function,'EXECUTE') THEN
+      RAISE EXCEPTION 'authenticated cannot execute invitation RPC %',v_function;
+    END IF;
+    IF has_function_privilege('anon',v_function,'EXECUTE') THEN
+      RAISE EXCEPTION 'anon can execute invitation RPC %',v_function;
+    END IF;
+  END LOOP;
+END;
+$invitation_acl_test$;
 
 SELECT 'Employee invitation lifecycle integration tests passed.' AS result;
