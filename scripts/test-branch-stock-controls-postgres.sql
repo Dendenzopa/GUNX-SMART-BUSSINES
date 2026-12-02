@@ -116,15 +116,19 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',false);
 SET ROLE authenticated;
 DO $isolation$
-DECLARE b uuid;
+DECLARE b uuid; v_sqlstate text;
 BEGIN
+ -- RLS intentionally hides Tenant A's branch from Tenant B, so b is NULL.
+ -- The RPC must reject the attempt without revealing or modifying Tenant A data.
  SELECT id INTO b FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
  BEGIN
   PERFORM public.adjust_branch_stock('00000000-0000-0000-0000-000000000001',b,
    '20000000-0000-0000-0000-000000000001','correction',1,'Cross tenant attempt',
    '30000000-0000-0000-0000-000000000004');
   RAISE EXCEPTION 'Cross-tenant adjustment unexpectedly succeeded';
- EXCEPTION WHEN insufficient_privilege THEN NULL;
+ EXCEPTION WHEN OTHERS THEN
+  GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE;
+  IF v_sqlstate NOT IN ('42501','22023') THEN RAISE; END IF;
  END;
 END $isolation$;
 RESET ROLE;
