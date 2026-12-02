@@ -27,7 +27,7 @@ begin
  if p_description is null or length(trim(p_description))<2 or length(trim(p_description))>180 then raise exception 'Expense description is required'; end if;
  if p_payment_method not in ('cash','mobile_money','bank') then raise exception 'Unsupported expense payment method'; end if;
  if p_expense_date is not null and p_expense_date<>v_date then raise exception 'Only current business-day expenses can be added; historical corrections require audited support'; end if;
- if not public.has_shop_role(p_shop_id,array['owner','cashier']::text[]) then
+ if not (public.has_shop_role(p_shop_id,array['owner','cashier']::text[]) or public.has_shop_permission(p_shop_id,'expenses.manage')) then
   raise exception 'Expense permission required' using errcode='42501';
  end if;
  perform 1 from public.branches b where b.shop_id=p_shop_id and b.id=p_branch_id and b.active for update;
