@@ -50,6 +50,7 @@ CREATE TABLE public.shop_invitations (
   accepted_user_id uuid REFERENCES auth.users(id),
   CHECK (phone_e164 ~ '^\+[1-9][0-9]{7,14}$')
 );
+ALTER TABLE public.shop_invitations ENABLE ROW LEVEL SECURITY;
 CREATE UNIQUE INDEX shop_invitations_one_pending_phone
 ON public.shop_invitations(shop_id,phone_e164) WHERE accepted_at IS NULL;
 
@@ -207,6 +208,17 @@ BEGIN
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'Non-owner created an invitation'; END IF;
 
+  v_rejected:=false;
+  BEGIN
+    PERFORM public.revoke_shop_invitation(
+      '00000000-0000-0000-0000-000000000001',
+      (SELECT id FROM public.shop_invitations WHERE token=v_mismatch_token)
+    );
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='Only the business owner can revoke invitations' THEN v_rejected:=true; ELSE RAISE; END IF;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Non-owner revoked an invitation'; END IF;
+
   PERFORM set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
   IF NOT public.revoke_shop_invitation(
     '00000000-0000-0000-0000-000000000001',
@@ -214,5 +226,85 @@ BEGIN
   ) THEN RAISE EXCEPTION 'Owner could not revoke an active invitation'; END IF;
 END;
 $invitation_lifecycle_test$;
+
+-- Exercise two simultaneous invitation requests for a previously unseen phone.
+-- dblink launches both RPC calls asynchronously on independent PostgreSQL sessions.
+CREATE EXTENSION IF NOT EXISTS dblink;
+DO $concurrent_invitation_test$
+DECLARE
+  v_conn text;
+  v_query text;
+  v_token text;
+  v_active_count integer;
+BEGIN
+  v_conn := format(
+    'host=127.0.0.1 port=%s dbname=%s user=postgres password=postgres',
+    current_setting('port'), current_database()
+  );
+  PERFORM dblink_connect('invite_race_a', v_conn);
+  PERFORM dblink_connect('invite_race_b', v_conn);
+
+  v_query := format(
+    'WITH auth AS MATERIALIZED (SELECT set_config(%L,%L,false)) SELECT public.create_shop_invitation(%L::uuid,%L,%L)::text FROM auth',
+    'request.jwt.claim.sub',
+    '10000000-0000-0000-0000-000000000001',
+    '00000000-0000-0000-0000-000000000001',
+    '+255700000099',
+    'cashier'
+  );
+  IF dblink_send_query('invite_race_a', v_query) <> 1 THEN
+    RAISE EXCEPTION 'Could not start first concurrent invitation request';
+  END IF;
+  IF dblink_send_query('invite_race_b', v_query) <> 1 THEN
+    RAISE EXCEPTION 'Could not start second concurrent invitation request';
+  END IF;
+
+  SELECT token INTO v_token FROM dblink_get_result('invite_race_a') AS result(token text);
+  IF v_token IS NULL THEN RAISE EXCEPTION 'First concurrent invitation request returned no token'; END IF;
+  SELECT token INTO v_token FROM dblink_get_result('invite_race_b') AS result(token text);
+  IF v_token IS NULL THEN RAISE EXCEPTION 'Second concurrent invitation request returned no token'; END IF;
+
+  PERFORM dblink_disconnect('invite_race_a');
+  PERFORM dblink_disconnect('invite_race_b');
+
+  SELECT count(*) INTO v_active_count
+  FROM public.shop_invitations
+  WHERE shop_id='00000000-0000-0000-0000-000000000001'
+    AND phone_e164='+255700000099'
+    AND accepted_at IS NULL
+    AND revoked_at IS NULL;
+  IF v_active_count <> 1 THEN
+    RAISE EXCEPTION 'Concurrent reissue left % active invitations; expected exactly one',v_active_count;
+  END IF;
+END;
+$concurrent_invitation_test$;
+
+-- Confirm table access stays behind RLS and the SECURITY DEFINER RPC boundary.
+DO $invitation_acl_test$
+DECLARE v_function text;
+BEGIN
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.shop_invitations'::regclass) THEN
+    RAISE EXCEPTION 'shop_invitations RLS is not enabled';
+  END IF;
+  IF has_table_privilege('authenticated','public.shop_invitations','SELECT')
+     OR has_table_privilege('authenticated','public.shop_invitations','INSERT')
+     OR has_table_privilege('authenticated','public.shop_invitations','UPDATE')
+     OR has_table_privilege('authenticated','public.shop_invitations','DELETE') THEN
+    RAISE EXCEPTION 'authenticated unexpectedly has direct shop_invitations privileges';
+  END IF;
+  FOREACH v_function IN ARRAY ARRAY[
+    'public.create_shop_invitation(uuid,text,text)',
+    'public.accept_shop_invitation(uuid)',
+    'public.revoke_shop_invitation(uuid,uuid)'
+  ] LOOP
+    IF NOT has_function_privilege('authenticated',v_function,'EXECUTE') THEN
+      RAISE EXCEPTION 'authenticated cannot execute invitation RPC %',v_function;
+    END IF;
+    IF has_function_privilege('anon',v_function,'EXECUTE') THEN
+      RAISE EXCEPTION 'anon can execute invitation RPC %',v_function;
+    END IF;
+  END LOOP;
+END;
+$invitation_acl_test$;
 
 SELECT 'Employee invitation lifecycle integration tests passed.' AS result;
