@@ -75,7 +75,7 @@ assert.throws(() => calculateReceivingLine({
   quantity: 1, multiplier: 24, unitName: "crate", unitPurchasePrice: -1,
 }), RangeError);
 assert.throws(() => calculateReceivingLine({
-  quantity: 1, multiplier: 24, unitName: "crate", unitPurchasePrice: 100,
+  quantity: 1, multiplier: 24, unitPurchasePrice: 100,
 }), TypeError);
 assert.throws(() => calculateWeightedAverageBaseCost({
   currentStock: -1, currentBaseUnitCost: 10,
