@@ -38,6 +38,14 @@ GRANT SELECT ON public.shops,public.shop_members,public.products,auth.users TO a
 \ir ../supabase/migrations/20261130100000_branch_schema_foundation.sql
 \ir ../supabase/migrations/20261130120000_branch_inventory_foundation.sql
 \ir ../supabase/migrations/20261130140000_branch_stock_transfers.sql
+
+-- The controls migration is timestamped after receiving, branch checkout and Pharmacy.
+-- Model the three nullable ledger reference columns those separately-tested migrations add.
+ALTER TABLE public.branch_stock_movements
+ ADD COLUMN receipt_id uuid,
+ ADD COLUMN sale_id uuid,
+ ADD COLUMN pharmacy_receipt_id uuid;
+
 \ir ../supabase/migrations/20261202010000_branch_stock_audit_and_alerts.sql
 
 -- Owner assigns a stockkeeper to the primary branch.
