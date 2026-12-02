@@ -559,7 +559,7 @@ function Dashboard() {
   const defaultCost=product.costPrice*factor;
   const rawCost=stockInCosts[productId];
   const unitCost=rawCost?.trim()?Number(rawCost):defaultCost;
-  if(!Number.isFinite(quantity)||quantity<=0||!Number.isInteger(quantity)){setNotice("Weka idadi kamili ya vipimo vya kupokea.");return;}
+  if(!Number.isFinite(quantity)||quantity<=0||(unitOptionId&&!Number.isInteger(quantity))){setNotice(unitOptionId?"Idadi ya boksi/kreti lazima iwe namba kamili.":"Weka kiasi sahihi cha kipimo cha msingi.");return;}
   if(!Number.isFinite(unitCost)||unitCost<0){setNotice("Weka gharama sahihi ya kipimo cha kununua.");return;}
   if(supabaseConfigured&&isConnected===false){setNotice("Stock-in haiwezi kuthibitishwa bila mtandao. Hakuna mabadiliko yaliyofanywa.");return;}
   if(supabaseConfigured){
