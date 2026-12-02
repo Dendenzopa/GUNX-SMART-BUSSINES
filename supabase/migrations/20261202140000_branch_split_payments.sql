@@ -120,15 +120,19 @@ begin
     return;
   end if;
 
+  if exists (select 1 from public.checkout_requests cr where cr.shop_id=p_shop_id and cr.idempotency_key=p_idempotency_key) then
+    raise exception 'Idempotency key was already used by the legacy checkout contract';
+  end if;
+
   if exists (
     select 1 from jsonb_to_recordset(p_payments)
       as x(method text,provider text,amount numeric,reference text)
-    where x.method not in ('cash','mobile_money','bank')
+    where x.method is null or x.method not in ('cash','mobile_money','bank')
        or x.amount is null or x.amount<=0 or x.amount>1000000000
        or round(x.amount,2)<>x.amount
        or (x.method='cash' and nullif(trim(coalesce(x.provider,'')),'') is not null)
-       or (x.method='mobile_money' and coalesce(x.provider,'') not in ('mpesa','halopesa','mixx_by_yas','airtel_money'))
-       or (x.method='bank' and coalesce(x.provider,'') not in ('nmb','crdb','nbc'))
+       or (x.method='mobile_money' and (coalesce(x.provider,'') not in ('mpesa','halopesa','mixx_by_yas','airtel_money') or nullif(trim(coalesce(x.reference,'')),'') is null))
+       or (x.method='bank' and (coalesce(x.provider,'') not in ('nmb','crdb','nbc') or nullif(trim(coalesce(x.reference,'')),'') is null))
        or length(trim(coalesce(x.reference,'')))>120
   ) then
     raise exception 'Invalid payment split, provider or reference';
