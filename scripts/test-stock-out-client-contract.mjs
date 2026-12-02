@@ -16,7 +16,7 @@ assert.match(app, /p_idempotency_key:key/, "RPC calls must retain an idempotency
 assert.match(app, /stockOutSubmitLock\.current/, "rapid repeat taps must not issue parallel adjustment RPCs");
 assert.match(app, /refreshProductsFromCloud\(\)[\s\S]*loadBranchStockPanel\(activeBranchId\)/, "successful adjustments must refresh catalogue, alerts and audit history");
 assert.match(app, /from\("branch_stock_adjustments"\)/, "the UI must load the branch-scoped adjustment history");
-assert.match(app, /rpc\("get_my_branch_stock_alerts"/, "the Stock screen must load alerts for the signed-in user");
+assert.match(app, /rpc\("get_my_branch_stock_alerts",\{p_shop_id:shopId,p_branch_id:branchId\}\)/, "the Stock screen must request alerts for the selected branch");
 assert.match(app, /receive_branch_stock[\s\S]*loadBranchStockPanel\(activeBranchId\)/, "receiving stock must refresh alerts so resolved warnings disappear");
 assert.match(app, /alert\.branch_id===activeBranchId/, "low-stock alerts must be filtered to the currently selected branch");
 assert.match(app, /rpc\("mark_branch_stock_alert_read"/, "users must be able to mark their own stock alert as read");
@@ -27,6 +27,8 @@ assert.match(app, /stockPanelRequest\.current/, "out-of-order branch requests mu
 assert.match(app, /stockPanelBranchId===activeBranchId/, "history rows must never be displayed under a different selected branch");
 assert.match(app, /stockOutType==="count"[\s\S]*stockOutType==="correction"/, "the UI must preview count and signed correction results");
 assert.match(migration, /create or replace function public\.adjust_branch_stock/, "the server adjustment RPC must exist");
+assert.match(migration, /get_my_branch_stock_alerts\(p_shop_id uuid,p_branch_id uuid\)/, "alert results must be scoped to the selected branch before the server limit");
+assert.match(migration, /a\.branch_id=p_branch_id/, "branch filtering must happen in SQL before ordering and limiting");
 assert.match(migration, /public\.has_branch_access\(p_shop_id,p_branch_id\)/, "the RPC must verify branch access");
 assert.match(migration, /Stock adjustment permission required/, "the RPC must enforce stock adjustment roles/permission");
 assert.match(migration, /Adjustment would make branch stock negative/, "the RPC must reject negative branch stock");
