@@ -64,6 +64,11 @@ BEGIN
     END IF;
   END IF;
 
+  -- Serialize invitation creation for this shop/phone pair. Without this
+  -- transaction-scoped lock, two first-time concurrent requests can both see
+  -- no active row and race into the unique index.
+  PERFORM pg_advisory_xact_lock(hashtext(p_shop_id::text), hashtext(p_phone_e164));
+
   -- Supersede any previous unused invitation for this phone.
   UPDATE public.shop_invitations
   SET revoked_at = now()
