@@ -410,7 +410,7 @@ function Dashboard() {
   async function loadBranchStockAlerts(branchId=activeBranchId){
   const requestId=++stockAlertRequest.current;
   if(!supabase||!shopId||!branchId){setBranchStockAlerts([]);setStockAlertsContextKey(null);return;}
-  const {data,error}=await supabase.rpc("get_my_branch_stock_alerts",{p_shop_id:shopId});
+  const {data,error}=await supabase.rpc("get_my_branch_stock_alerts",{p_shop_id:shopId,p_branch_id:branchId});
   if(requestId!==stockAlertRequest.current||branchId!==activeBranchId)return;
   setBranchStockAlerts(error?[]:(data??[]).filter((alert:any)=>alert.branch_id===branchId));
   setStockAlertsContextKey(error?null:String(userId??"guest")+":"+branchId);
@@ -431,7 +431,7 @@ function Dashboard() {
   if(!error)setBranchStockAlerts(current=>current.map(alert=>alert.alert_id===alertId?{...alert,read_at:alert.read_at??new Date().toISOString()}:alert));
  }
  useEffect(()=>{if(screen==="Stock"&&businessMode!=="pharmacy"&&supabaseConfigured)void loadBranchStockPanel(activeBranchId);else{stockPanelRequest.current++;setStockAdjustmentHistory([]);setStockPanelBranchId(null);}},[screen,shopId,activeBranchId,businessMode]);
- useEffect(()=>{if(isPlatformAdmin||!supabaseConfigured||!activeBranchId||businessMode==="pharmacy")return;void loadBranchStockAlerts(activeBranchId);const poll=setInterval(()=>{if(AppState.currentState==="active")void loadBranchStockAlerts(activeBranchId);},45000);return()=>clearInterval(poll);},[shopId,userId,activeBranchId,businessMode,isPlatformAdmin]);
+ useEffect(()=>{if(isPlatformAdmin||!supabaseConfigured||!activeBranchId||businessMode==="pharmacy")return;void Promise.all([loadBranchStockAlerts(activeBranchId),refreshProductsFromCloud()]);const poll=setInterval(()=>{if(AppState.currentState==="active")void Promise.all([loadBranchStockAlerts(activeBranchId),refreshProductsFromCloud()]);},45000);return()=>clearInterval(poll);},[shopId,userId,activeBranchId,businessMode,isPlatformAdmin]);
  async function refreshProductsFromCloud() {
    if(!supabase||!shopId||!activeBranchId)return;
    const [{data,error},{data:branchRows,error:branchError}]=await Promise.all([supabase.rpc("get_shop_products",{p_shop_id:shopId}),supabase.rpc("get_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId})]);
