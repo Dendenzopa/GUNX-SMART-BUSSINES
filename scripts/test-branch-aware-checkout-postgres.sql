@@ -53,7 +53,9 @@ INSERT INTO public.shop_member_permissions(shop_id,user_id,permission) VALUES
  ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','sales.view');
 INSERT INTO public.products(id,shop_id,name,active,stock_quantity,reorder_level,selling_price,cost_price) VALUES
  ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','General product',true,20,2,1000,500),
- ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','Medicine',true,0,1,1500,700);
+ ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','Medicine',true,0,1,1500,700),
+ ('20000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','Soda','bottle',true,0,0,1000,500),
+ ('20000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001','PIN SOFA','piece',true,0,0,2000,1000);
 
 GRANT USAGE ON SCHEMA public,auth TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
@@ -148,6 +150,7 @@ $$;
 \ir ../supabase/migrations/20261130120000_branch_inventory_foundation.sql
 \ir ../supabase/migrations/20261130140000_branch_stock_transfers.sql
 \ir ../supabase/migrations/20261130150000_branch_stock_receiving.sql
+\ir ../supabase/migrations/20261202120000_general_business_multi_unit_foundation.sql
 
 -- Assign manager to the second branch, and seed branch stock there through the approved RPC.
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
@@ -163,6 +166,8 @@ END $setup$;
 RESET ROLE;
 
 \ir ../supabase/migrations/20261130160000_branch_aware_checkout.sql
+\ir ../supabase/migrations/20261202140000_branch_split_payments.sql
+\ir ../supabase/migrations/20261202150000_general_business_multi_unit_checkout.sql
 
 -- The cashier-scope migration adds a permission predicate after the base sale-id
 -- filter. The branch migration must still match and extend that query safely.
@@ -292,4 +297,119 @@ BEGIN
  END;
 END $pharmacy_checkout$;
 RESET ROLE;
+-- General Business package checkout: prices come from configured units; stock/cost stay in base units.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+SET ROLE authenticated;
+DO $multi_unit_checkout$
+DECLARE
+  b uuid;
+  soda_unit uuid;
+  sofa_unit uuid;
+  rid uuid;
+  sid uuid;
+  replay uuid;
+  soda_branch numeric;
+  sofa_branch numeric;
+  soda_aggregate numeric;
+  sofa_aggregate numeric;
+  soda_cost numeric;
+  sofa_cost numeric;
+  line_count integer;
+  sale_profit numeric;
+  payment_total numeric;
+BEGIN
+  SELECT id INTO b FROM public.branches
+  WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
+
+  soda_unit:=public.save_product_unit_option(
+    '00000000-0000-0000-0000-000000000001',
+    '20000000-0000-0000-0000-000000000003','crate',24,20000,NULL,true
+  );
+  sofa_unit:=public.save_product_unit_option(
+    '00000000-0000-0000-0000-000000000001',
+    '20000000-0000-0000-0000-000000000004','box',40,65000,NULL,true
+  );
+  rid:=public.receive_branch_stock_in_unit(
+    '00000000-0000-0000-0000-000000000001',b,
+    jsonb_build_array(
+      jsonb_build_object('product_id','20000000-0000-0000-0000-000000000003','unit_option_id',soda_unit,'quantity',2,'unit_cost',12000),
+      jsonb_build_object('product_id','20000000-0000-0000-0000-000000000004','unit_option_id',sofa_unit,'quantity',2,'unit_cost',40000)
+    ),
+    'checkout-unit-receive-0001','multi-unit checkout stock'
+  );
+
+  SELECT sale_id INTO sid FROM public.checkout_sale_multi_unit_with_payment_splits(
+    '00000000-0000-0000-0000-000000000001',b,'55555555-5555-4555-8555-555555555555',
+    jsonb_build_array(
+      jsonb_build_object('product_id','20000000-0000-0000-0000-000000000003','quantity',1,'unit_option_id',soda_unit),
+      jsonb_build_object('product_id','20000000-0000-0000-0000-000000000004','quantity',1,'unit_option_id',sofa_unit)
+    ),
+    '[{"method":"cash","amount":85000}]'::jsonb,NULL,85000
+  );
+  SELECT sale_id INTO replay FROM public.checkout_sale_multi_unit_with_payment_splits(
+    '00000000-0000-0000-0000-000000000001',b,'55555555-5555-4555-8555-555555555555',
+    jsonb_build_array(
+      jsonb_build_object('product_id','20000000-0000-0000-0000-000000000003','quantity',1,'unit_option_id',soda_unit),
+      jsonb_build_object('product_id','20000000-0000-0000-0000-000000000004','quantity',1,'unit_option_id',sofa_unit)
+    ),
+    '[{"method":"cash","amount":85000}]'::jsonb,NULL,85000
+  );
+  IF sid<>replay THEN RAISE EXCEPTION 'Multi-unit split checkout replay returned a different sale'; END IF;
+
+  SELECT quantity INTO soda_branch FROM public.branch_stock
+   WHERE branch_id=b AND product_id='20000000-0000-0000-0000-000000000003';
+  SELECT quantity INTO sofa_branch FROM public.branch_stock
+   WHERE branch_id=b AND product_id='20000000-0000-0000-0000-000000000004';
+  SELECT stock_quantity,cost_price INTO soda_aggregate,soda_cost FROM public.products
+   WHERE id='20000000-0000-0000-0000-000000000003';
+  SELECT stock_quantity,cost_price INTO sofa_aggregate,sofa_cost FROM public.products
+   WHERE id='20000000-0000-0000-0000-000000000004';
+  IF soda_branch<>24 OR soda_aggregate<>24 OR sofa_branch<>40 OR sofa_aggregate<>40 THEN
+    RAISE EXCEPTION 'Checkout did not deduct exact base units: soda branch/aggregate %, %; PIN SOFA %, %',
+      soda_branch,soda_aggregate,sofa_branch,sofa_aggregate;
+  END IF;
+  IF soda_cost<>500 OR sofa_cost<>1000 THEN
+    RAISE EXCEPTION 'Base unit costs changed unexpectedly after checkout';
+  END IF;
+
+  SELECT count(*) INTO line_count FROM public.sale_items WHERE sale_id=sid;
+  IF line_count<>2 THEN RAISE EXCEPTION 'Expected two sale lines'; END IF;
+  IF NOT EXISTS(
+    SELECT 1 FROM public.sale_items
+    WHERE sale_id=sid AND product_id='20000000-0000-0000-0000-000000000003'
+      AND quantity=24 AND sale_unit_name='crate' AND sale_unit_quantity=1
+      AND unit_conversion_factor=24 AND sale_unit_price=20000
+      AND unit_cost_snapshot=500 AND line_total=20000
+  ) THEN RAISE EXCEPTION 'Soda sale line snapshots or cost are incorrect'; END IF;
+  IF NOT EXISTS(
+    SELECT 1 FROM public.sale_items
+    WHERE sale_id=sid AND product_id='20000000-0000-0000-0000-000000000004'
+      AND quantity=40 AND sale_unit_name='box' AND sale_unit_quantity=1
+      AND unit_conversion_factor=40 AND sale_unit_price=65000
+      AND unit_cost_snapshot=1000 AND line_total=65000
+  ) THEN RAISE EXCEPTION 'PIN SOFA sale line snapshots or cost are incorrect'; END IF;
+  SELECT round(sum(line_total-quantity*unit_cost_snapshot),2) INTO sale_profit
+    FROM public.sale_items WHERE sale_id=sid;
+  IF sale_profit<>33000 THEN RAISE EXCEPTION 'Multi-unit gross profit wrong: %',sale_profit; END IF;
+  SELECT sum(amount) INTO payment_total FROM public.payments WHERE sale_id=sid;
+  IF payment_total<>85000 THEN RAISE EXCEPTION 'Split payment total mismatch: %',payment_total; END IF;
+  IF (SELECT count(*) FROM public.branch_stock_movements WHERE sale_id=sid AND movement_type='sale_out')<>2 THEN
+    RAISE EXCEPTION 'Expected one base-unit branch movement per sold product';
+  END IF;
+
+  -- Package quantities must be whole numbers; invalid quantities fail before any stock mutation.
+  BEGIN
+    PERFORM public.checkout_sale_multi_unit_in_branch(
+      '00000000-0000-0000-0000-000000000001',b,'66666666-6666-4666-8666-666666666666',
+      jsonb_build_array(jsonb_build_object('product_id','20000000-0000-0000-0000-000000000003','quantity',1.5,'unit_option_id',soda_unit)),
+      'cash',30000,NULL,30000
+    );
+    RAISE EXCEPTION 'Fractional package quantity unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='Fractional package quantity unexpectedly succeeded' THEN RAISE; END IF;
+  END;
+END
+$multi_unit_checkout$;
+RESET ROLE;
+
 SELECT 'Branch-aware checkout, branch stock decrement, aggregate balance, idempotency, branch RLS and Pharmacy block passed.' AS result;
