@@ -90,7 +90,7 @@ BEGIN
  PERFORM public.adjust_branch_stock('00000000-0000-0000-0000-000000000001',b,
   '20000000-0000-0000-0000-000000000001','damage',19,'Stock damaged and removed',
   '30000000-0000-0000-0000-000000000003');
- SELECT count(*) INTO alert_count FROM public.get_my_branch_stock_alerts('00000000-0000-0000-0000-000000000001');
+ SELECT count(*) INTO alert_count FROM public.get_my_branch_stock_alerts('00000000-0000-0000-0000-000000000001',b);
  IF alert_count<>1 THEN RAISE EXCEPTION 'Assigned stockkeeper should receive one low-stock alert, got %',alert_count; END IF;
 END $adjust$;
 RESET ROLE;
@@ -102,12 +102,12 @@ DO $owner$
 DECLARE b uuid; n int; resolved_count int;
 BEGIN
  SELECT id INTO b FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
- SELECT count(*) INTO n FROM public.get_my_branch_stock_alerts('00000000-0000-0000-0000-000000000001');
+ SELECT count(*) INTO n FROM public.get_my_branch_stock_alerts('00000000-0000-0000-0000-000000000001',b);
  IF n<>1 THEN RAISE EXCEPTION 'Owner should receive low-stock alert, got %',n; END IF;
- PERFORM public.mark_branch_stock_alert_read((SELECT alert_id FROM public.get_my_branch_stock_alerts('00000000-0000-0000-0000-000000000001') LIMIT 1));
+ PERFORM public.mark_branch_stock_alert_read((SELECT alert_id FROM public.get_my_branch_stock_alerts('00000000-0000-0000-0000-000000000001',b) LIMIT 1));
  PERFORM public.set_branch_stock_reorder_level('00000000-0000-0000-0000-000000000001',b,
   '20000000-0000-0000-0000-000000000001',0);
- SELECT count(*) INTO resolved_count FROM public.get_my_branch_stock_alerts('00000000-0000-0000-0000-000000000001') WHERE status='resolved';
+ SELECT count(*) INTO resolved_count FROM public.get_my_branch_stock_alerts('00000000-0000-0000-0000-000000000001',b) WHERE status='resolved';
  IF resolved_count<>1 THEN RAISE EXCEPTION 'Disabling threshold should resolve the active alert'; END IF;
 END $owner$;
 RESET ROLE;

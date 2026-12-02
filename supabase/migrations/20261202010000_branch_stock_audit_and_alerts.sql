@@ -293,7 +293,7 @@ create trigger branch_stock_low_alert_trigger
 after insert or update of quantity,reorder_level on public.branch_stock
 for each row execute function public.emit_branch_low_stock_alert();
 
-create or replace function public.get_my_branch_stock_alerts(p_shop_id uuid)
+create or replace function public.get_my_branch_stock_alerts(p_shop_id uuid,p_branch_id uuid)
 returns table(
   alert_id uuid,branch_id uuid,branch_name text,product_id uuid,product_name text,
   quantity_at_alert numeric,reorder_level numeric,status text,triggered_at timestamptz,read_at timestamptz
@@ -309,7 +309,7 @@ begin
   join public.branch_stock_alerts a on a.shop_id=r.shop_id and a.id=r.alert_id
   join public.branches b on b.shop_id=a.shop_id and b.id=a.branch_id
   join public.products p on p.shop_id=a.shop_id and p.id=a.product_id
-  where r.user_id=auth.uid() and a.shop_id=p_shop_id
+  where r.user_id=auth.uid() and a.shop_id=p_shop_id and a.branch_id=p_branch_id
   order by a.triggered_at desc limit 100;
 end;
 $get_my_stock_alerts$;
@@ -350,8 +350,8 @@ end;
 $set_branch_reorder$;
 
 revoke all on function public.emit_branch_low_stock_alert() from public,anon,authenticated;
-revoke all on function public.get_my_branch_stock_alerts(uuid) from public,anon;
-grant execute on function public.get_my_branch_stock_alerts(uuid) to authenticated;
+revoke all on function public.get_my_branch_stock_alerts(uuid,uuid) from public,anon;
+grant execute on function public.get_my_branch_stock_alerts(uuid,uuid) to authenticated;
 revoke all on function public.mark_branch_stock_alert_read(uuid) from public,anon;
 grant execute on function public.mark_branch_stock_alert_read(uuid) to authenticated;
 revoke all on function public.set_branch_stock_reorder_level(uuid,uuid,uuid,numeric) from public,anon;

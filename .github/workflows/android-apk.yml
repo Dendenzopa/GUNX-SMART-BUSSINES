@@ -1,6 +1,7 @@
 name: GUNX Android standalone APK
 
 # Build the APK directly from the selected production-style preview branch.
+# Keep the low-stock alert branch eligible for standalone APK validation.
 
 on:
   push:
@@ -8,6 +9,7 @@ on:
       - main
       - feature/auth-splash-login-production-ui-2026-12-01
       - fix/fullscreen-splash-logo-and-ui-polish-2026-12-01
+      - fix/branch-low-stock-alert-ui-and-sound-2026-12-02
     paths:
       - '.github/workflows/android-apk.yml'
       - 'App.tsx'
