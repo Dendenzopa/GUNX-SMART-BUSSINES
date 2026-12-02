@@ -157,7 +157,7 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Verify Expo audio dependency versions
-        run: npm ls expo expo-asset expo-audio --depth=0
+        run: npm ls expo expo-asset expo-audio --all
       - name: TypeScript check
         run: npm run typecheck
       - name: Refund allocation regression tests
