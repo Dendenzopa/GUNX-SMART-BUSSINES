@@ -71,7 +71,7 @@ ON CONFLICT DO NOTHING;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000004',false);
 SET ROLE authenticated;
 DO $cashier_expenses$
-DECLARE b1 uuid;expense_id uuid;summary jsonb;visible_count integer;
+DECLARE b1 uuid;expense_id uuid;visible_count integer;
 BEGIN
  SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
  expense_id:=public.create_branch_expense('00000000-0000-0000-0000-000000000001',b1,'Wrong electricity entry','Operations',350,'cash','duplicate correction',null);
@@ -80,10 +80,6 @@ BEGIN
  PERFORM public.void_branch_expense('00000000-0000-0000-0000-000000000001',expense_id,'Entered twice by mistake');
  IF NOT EXISTS(SELECT 1 FROM public.expenses WHERE id=expense_id AND voided_at IS NOT NULL AND voided_by=auth.uid() AND void_reason='Entered twice by mistake') THEN
   RAISE EXCEPTION 'Cashier expense cancellation audit metadata missing';
- END IF;
- summary:=public.get_branch_daily_summary('00000000-0000-0000-0000-000000000001',b1,null);
- IF (summary->>'cash_expenses')::numeric<>0 OR (summary->>'expense_total')::numeric<>0 THEN
-  RAISE EXCEPTION 'Cancelled expense still included in daily totals';
  END IF;
 END $cashier_expenses$;
 RESET ROLE;
@@ -100,6 +96,10 @@ BEGIN
  END IF;
  debt_balance:=public.record_branch_debt_payment(debt_id,200,'cash','partial repayment');
  IF debt_balance<>800 THEN RAISE EXCEPTION 'Branch debt repayment balance mismatch'; END IF;
+ summary:=public.get_branch_daily_summary('00000000-0000-0000-0000-000000000001',b1,null);
+ IF (summary->>'cash_expenses')::numeric<>0 OR (summary->>'expense_total')::numeric<>0 THEN
+  RAISE EXCEPTION 'Cancelled cashier expense still included in daily totals';
+ END IF;
  PERFORM public.create_branch_expense('00000000-0000-0000-0000-000000000001',b1,
   'Packaging materials','Operations',200,'cash','daily expense',null);
  summary:=public.get_branch_daily_summary('00000000-0000-0000-0000-000000000001',b1,null);
