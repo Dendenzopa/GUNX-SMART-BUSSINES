@@ -35,3 +35,22 @@ export function validateUnitDefinitions(baseUnit, definitions) {
   }
   return { valid: true, reason: null };
 }
+
+/**
+ * Show stock as whole packages plus the remaining base units.
+ * Example: 241 bottles with 24 bottles per crate => 10 crates + 1 bottle.
+ */
+export function splitBaseQuantity(baseQuantity, multiplier) {
+  if (!Number.isFinite(baseQuantity) || baseQuantity < 0) throw new RangeError("Stock cannot be negative");
+  if (!Number.isSafeInteger(multiplier) || multiplier <= 1) throw new RangeError("Package conversion must be a whole number greater than one");
+  const packageCount = Math.floor(baseQuantity / multiplier);
+  const remainder = Number((baseQuantity - packageCount * multiplier).toFixed(6));
+  return { packageCount, remainder };
+}
+
+/** Calculate a package's own selling price without deriving it from the base-unit price. */
+export function calculateUnitLineTotal(quantity, unitPrice) {
+  if (!Number.isFinite(quantity) || quantity <= 0) throw new RangeError("Quantity must be greater than zero");
+  if (!Number.isFinite(unitPrice) || unitPrice < 0) throw new RangeError("Unit price cannot be negative");
+  return Number((quantity * unitPrice).toFixed(2));
+}
