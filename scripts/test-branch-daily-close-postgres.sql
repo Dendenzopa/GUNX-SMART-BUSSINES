@@ -62,6 +62,7 @@ GRANT SELECT ON public.sale_refunds,public.sale_refund_items TO authenticated;
 \ir ../supabase/migrations/20261130170000_branch_daily_closing.sql
 \ir ../supabase/migrations/20261202120000_branch_cashier_expense_void.sql
 \ir ../supabase/migrations/20261202140000_branch_split_payments.sql
+\ir ../supabase/migrations/20261202150000_branch_payment_provider_report.sql
 
 -- Cashiers may record and cancel only their own expense before the branch closes.
 INSERT INTO public.shop_member_branches(shop_id,branch_id,user_id)
@@ -92,7 +93,7 @@ VALUES('40000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
 DO $split_tender$
-DECLARE b1 uuid;full_sale uuid;partial_sale uuid;replay uuid;receipt text;total numeric;stock_before numeric;stock_after numeric;payment_count integer;paid numeric;
+DECLARE b1 uuid;full_sale uuid;partial_sale uuid;replay uuid;receipt text;total numeric;stock_before numeric;stock_after numeric;payment_count integer;paid numeric;provider_total numeric;
 BEGIN
  SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
  SELECT quantity INTO stock_before FROM public.branch_stock
@@ -138,6 +139,22 @@ BEGIN
  END IF;
  SELECT count(*),coalesce(sum(amount),0) INTO payment_count,paid FROM public.payments WHERE sale_id=partial_sale;
  IF payment_count<>2 OR paid<>500 THEN RAISE EXCEPTION 'Part-paid tender ledger mismatch'; END IF;
+ SELECT total_amount INTO provider_total FROM public.get_branch_payment_provider_breakdown(
+  '00000000-0000-0000-0000-000000000001',b1,null)
+ WHERE method='mobile_money' AND provider='mpesa' AND verification_status='unverified';
+ IF provider_total<>400 THEN RAISE EXCEPTION 'M-Pesa provider breakdown mismatch: %',provider_total; END IF;
+ SELECT total_amount INTO provider_total FROM public.get_branch_payment_provider_breakdown(
+  '00000000-0000-0000-0000-000000000001',b1,null)
+ WHERE method='mobile_money' AND provider='mixx_by_yas' AND verification_status='unverified';
+ IF provider_total<>250 THEN RAISE EXCEPTION 'Mixx provider breakdown mismatch: %',provider_total; END IF;
+ SELECT total_amount INTO provider_total FROM public.get_branch_payment_provider_breakdown(
+  '00000000-0000-0000-0000-000000000001',b1,null)
+ WHERE method='bank' AND provider='crdb' AND verification_status='unverified';
+ IF provider_total<>300 THEN RAISE EXCEPTION 'CRDB provider breakdown mismatch: %',provider_total; END IF;
+ SELECT total_amount INTO provider_total FROM public.get_branch_payment_provider_breakdown(
+  '00000000-0000-0000-0000-000000000001',b1,null)
+ WHERE method='cash' AND provider='';
+ IF provider_total<>550 THEN RAISE EXCEPTION 'Cash tender breakdown mismatch: %',provider_total; END IF;
 
  SELECT quantity INTO stock_after FROM public.branch_stock
  WHERE shop_id='00000000-0000-0000-0000-000000000001' AND branch_id=b1
