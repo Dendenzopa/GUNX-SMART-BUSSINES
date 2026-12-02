@@ -40,7 +40,8 @@ assert.match(app, /AsyncStorage\.setItem\(stockAlertSoundStorageKey/, "the mute 
 assert.match(app, /playStockAlertSound\(\)/, "new branch low-stock alerts must play the short sound");
 assert.match(app, /seenStockAlertIdsRef/, "existing alerts and branch changes must not replay sounds");
 assert.match(app, /setInterval\(\(\)=>\{if\(AppState\.currentState==="active"\)void loadBranchStockAlerts\(activeBranchId\);\},45000\)/, "new alerts must be refreshed periodically while the app is active");
-assert.match(app, /if\(!activeBranchId\)return;const activeIds=/, "alert sound monitoring must continue outside the Stock screen");
+assert.match(app, /stockAlertsContextKey!==branchKey/, "sound monitoring must wait for the current user and branch alert query before establishing its baseline");
+assert.match(app, /stockAlertSoundBranchRef\.current!==branchKey/, "existing alerts must not beep when changing branches or accounts");
 assert.match(app, /previewStockAlertSound/, "users must be able to test the sound from Settings");
 assert.match(audio, /createAudioPlayer/, "the alert sound must use Expo Audio");
 assert.match(audio, /EncodingType\.Base64/, "the short alert tone must be created locally without network access");
