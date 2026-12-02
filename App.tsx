@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { SafeAreaView, ScrollView, StatusBar, StyleSheet, View, Pressable as NativePressable, TextInput as NativeTextInput, Image, BackHandler, Animated, Modal, KeyboardAvoidingView, Platform } from "react-native";
+import { SafeAreaView, ScrollView, StatusBar, StyleSheet, View, AppState, Pressable as NativePressable, TextInput as NativeTextInput, Image, BackHandler, Animated, Modal, KeyboardAvoidingView, Platform } from "react-native";
 import LocalizedPressable from "./src/components/LocalizedPressable";
 const Pressable = LocalizedPressable;
 import LocalizedTextInput from "./src/components/LocalizedTextInput";
@@ -155,6 +155,7 @@ function Dashboard() {
  const [stockPanelBranchId,setStockPanelBranchId]=useState<string|null>(null);
  const [branchStockAlerts,setBranchStockAlerts]=useState<any[]>([]);
  const stockPanelRequest=useRef(0);
+ const stockAlertRequest=useRef(0);
  const [stockAlertSoundEnabled,setStockAlertSoundEnabled]=useState(true);
  const stockAlertSoundBranchRef=useRef<string|null>(null);
  const seenStockAlertIdsRef=useRef<Set<string>>(new Set());
@@ -405,25 +406,30 @@ function Dashboard() {
   setExpenses(current=>current.map(item=>item.id===expenseId?{...item,voidedAt:now,voidedBy:userId,voidReason:reason}:item));
   setVoidExpenseId(null);setVoidExpenseReason("");setNotice("Gharama imeghairiwa na historia imehifadhiwa.");
  }
-  async function loadBranchStockPanel(branchId=activeBranchId){
+  async function loadBranchStockAlerts(branchId=activeBranchId){
+  const requestId=++stockAlertRequest.current;
+  if(!supabase||!shopId||!branchId){setBranchStockAlerts([]);return;}
+  const {data,error}=await supabase.rpc("get_my_branch_stock_alerts",{p_shop_id:shopId});
+  if(requestId!==stockAlertRequest.current||branchId!==activeBranchId)return;
+  setBranchStockAlerts(error?[]:(data??[]).filter((alert:any)=>alert.branch_id===branchId));
+ }
+ async function loadBranchStockPanel(branchId=activeBranchId){
   const requestId=++stockPanelRequest.current;
-  if(!supabase||!shopId||!branchId){setStockAdjustmentHistory([]);setBranchStockAlerts([]);setStockPanelBranchId(null);return;}
-  setStockAdjustmentHistory([]);setBranchStockAlerts([]);setStockPanelBranchId(null);
-  const [historyResult,alertsResult]=await Promise.all([
-   supabase.from("branch_stock_adjustments").select("id,product_id,adjustment_type,quantity_before,quantity_after,quantity_change,reason,created_at").eq("shop_id",shopId).eq("branch_id",branchId).order("created_at",{ascending:false}).limit(30),
-   supabase.rpc("get_my_branch_stock_alerts",{p_shop_id:shopId})
-  ]);
+  if(!supabase||!shopId||!branchId){setStockAdjustmentHistory([]);setStockPanelBranchId(null);void loadBranchStockAlerts(null);return;}
+  setStockAdjustmentHistory([]);setStockPanelBranchId(null);
+  const {data,error}=await supabase.from("branch_stock_adjustments").select("id,product_id,adjustment_type,quantity_before,quantity_after,quantity_change,reason,created_at").eq("shop_id",shopId).eq("branch_id",branchId).order("created_at",{ascending:false}).limit(30);
   if(requestId!==stockPanelRequest.current||branchId!==activeBranchId)return;
-  setStockAdjustmentHistory(historyResult.error?[]:(historyResult.data??[]));
+  setStockAdjustmentHistory(error?[]:(data??[]));
   setStockPanelBranchId(branchId);
-  setBranchStockAlerts(alertsResult.error?[]:(alertsResult.data??[]).filter((alert:any)=>alert.branch_id===branchId));
+  void loadBranchStockAlerts(branchId);
  }
  async function markBranchStockAlertRead(alertId:string){
   if(!supabase)return;
   const {error}=await supabase.rpc("mark_branch_stock_alert_read",{p_alert_id:alertId});
   if(!error)setBranchStockAlerts(current=>current.map(alert=>alert.alert_id===alertId?{...alert,read_at:alert.read_at??new Date().toISOString()}:alert));
  }
- useEffect(()=>{if(screen==="Stock"&&businessMode!=="pharmacy"&&supabaseConfigured)void loadBranchStockPanel(activeBranchId);else{stockPanelRequest.current++;setStockAdjustmentHistory([]);setBranchStockAlerts([]);setStockPanelBranchId(null);}},[screen,shopId,activeBranchId,businessMode]);
+ useEffect(()=>{if(screen==="Stock"&&businessMode!=="pharmacy"&&supabaseConfigured)void loadBranchStockPanel(activeBranchId);else{stockPanelRequest.current++;setStockAdjustmentHistory([]);setStockPanelBranchId(null);}},[screen,shopId,activeBranchId,businessMode]);
+ useEffect(()=>{if(isPlatformAdmin||!supabaseConfigured||!activeBranchId||businessMode==="pharmacy")return;void loadBranchStockAlerts(activeBranchId);const poll=setInterval(()=>{if(AppState.currentState==="active")void loadBranchStockAlerts(activeBranchId);},45000);return()=>clearInterval(poll);},[shopId,userId,activeBranchId,businessMode,isPlatformAdmin]);
  async function refreshProductsFromCloud() {
    if(!supabase||!shopId||!activeBranchId)return;
    const [{data,error},{data:branchRows,error:branchError}]=await Promise.all([supabase.rpc("get_shop_products",{p_shop_id:shopId}),supabase.rpc("get_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId})]);
