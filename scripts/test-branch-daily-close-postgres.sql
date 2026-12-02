@@ -87,7 +87,7 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
 DO $daily_close$
-DECLARE b1 uuid;close_id uuid;again uuid;summary jsonb;gross numeric;cash numeric;expenses numeric;expected numeric;difference numeric;debt_id uuid;debt_balance numeric;credit numeric;
+DECLARE b1 uuid;close_id uuid;again uuid;summary jsonb;gross numeric;cash numeric;expenses numeric;expected numeric;difference numeric;debt_id uuid;debt_balance numeric;credit numeric;expense_id uuid;
 BEGIN
  SELECT id INTO b1 FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
  debt_id:=public.create_branch_manual_debt('00000000-0000-0000-0000-000000000001',b1,'Branch Customer',1000,'Manual credit');
@@ -100,7 +100,7 @@ BEGIN
  IF (summary->>'cash_expenses')::numeric<>0 OR (summary->>'expense_total')::numeric<>0 THEN
   RAISE EXCEPTION 'Cancelled cashier expense still included in daily totals';
  END IF;
- PERFORM public.create_branch_expense('00000000-0000-0000-0000-000000000001',b1,
+ expense_id:=public.create_branch_expense('00000000-0000-0000-0000-000000000001',b1,
   'Packaging materials','Operations',200,'cash','daily expense',null);
  summary:=public.get_branch_daily_summary('00000000-0000-0000-0000-000000000001',b1,null);
  gross:=(summary->>'gross_sales')::numeric;
@@ -132,6 +132,12 @@ BEGIN
   RAISE EXCEPTION 'Expense after daily close unexpectedly succeeded';
  EXCEPTION WHEN raise_exception THEN
   IF SQLERRM='Expense after daily close unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+ BEGIN
+  PERFORM public.void_branch_expense('00000000-0000-0000-0000-000000000001',expense_id,'late correction');
+  RAISE EXCEPTION 'Expense cancellation after close unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Expense cancellation after close unexpectedly succeeded' THEN RAISE; END IF;
  END;
  BEGIN
   PERFORM public.checkout_sale_in_branch('00000000-0000-0000-0000-000000000001',b1,
