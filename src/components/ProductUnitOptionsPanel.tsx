@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable as NativePressable, StyleSheet, Text as NativeText, TextInput as NativeTextInput, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import LocalizedPressable from "./LocalizedPressable";
 import LocalizedTextInput from "./LocalizedTextInput";
 import LocalizedText from "./LocalizedText";
