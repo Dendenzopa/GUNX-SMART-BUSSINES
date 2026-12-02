@@ -68,7 +68,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     const { data: auth } = await supabase.auth.getUser();
     const currentId = auth.user?.id;
     const { data, error } = await supabase.from("shop_members").select("user_id,role").eq("shop_id", shopId).order("role");
-    if (error) { setNotice("Imeshindikana kupakia wafanyakazi: " + error.message); setLoading(false); return; }
+    if (error) { setNotice("Imeshindikana kupakia wafanyakazi. Tafadhali jaribu tena."); setLoading(false); return; }
     const rows = (data ?? []) as Member[];
     setMembers(rows);
     const isOwner = Boolean(rows.find(row => row.user_id === currentId && row.role === "owner"));
@@ -121,7 +121,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     setBusy(true);
     const { error } = await supabase.rpc("update_shop_member_role", { p_shop_id: shopId, p_user_id: member.user_id, p_role: nextRole });
     setBusy(false);
-    setNotice(error ? "Jukumu halijabadilishwa: " + error.message : "Jukumu limebadilishwa.");
+    setNotice(error ? "Jukumu halijabadilishwa. Tafadhali jaribu tena." : "Jukumu limebadilishwa.");
     await load();
   }
 
@@ -130,7 +130,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     setBusy(true);
     const { data, error } = await supabase.rpc("get_shop_member_permissions", { p_shop_id: shopId, p_user_id: member.user_id });
     setBusy(false);
-    if (error) { setNotice("Ruhusa hazijapakiwa: " + error.message); return; }
+    if (error) { setNotice("Ruhusa hazijapakiwa. Tafadhali jaribu tena."); return; }
     setPermissionTarget(member);
     setPermissions(Array.isArray(data) ? data : []);
     setNotice("Badilisha ruhusa za meneja kisha uhifadhi. Ruhusa ambazo hazijachaguliwa zitafungwa.");
@@ -141,7 +141,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     setBusy(true);
     const { data, error } = await supabase.rpc("get_member_branch_assignments", { p_shop_id: shopId, p_user_id: member.user_id });
     setBusy(false);
-    if (error) { setNotice("Matawi ya mfanyakazi hayajapakiwa: " + error.message); return; }
+    if (error) { setNotice("Matawi ya mfanyakazi hayajapakiwa. Tafadhali jaribu tena."); return; }
     setBranchTarget(member);
     setSelectedBranchIds(Array.isArray(data) ? data : []);
     setNotice("Chagua matawi ambayo mfanyakazi huyu anaruhusiwa kuyatumia.");
@@ -160,7 +160,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
       p_shop_id: shopId, p_user_id: branchTarget.user_id, p_branch_ids: selectedBranchIds
     });
     setBusy(false);
-    if (error) { setNotice("Matawi hayajahifadhiwa: " + error.message); return; }
+    if (error) { setNotice("Matawi hayajahifadhiwa. Tafadhali jaribu tena."); return; }
     setNotice("Matawi ya mfanyakazi yamehifadhiwa.");
     setBranchTarget(null);
     await load();
@@ -171,7 +171,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     setBusy(true);
     const { data, error } = await supabase.rpc("get_pharmacy_member_permissions", { p_shop_id: shopId, p_user_id: member.user_id });
     setBusy(false);
-    if (error) { setNotice("Pharmacy permissions hazijapakiwa: " + error.message); return; }
+    if (error) { setNotice("Ruhusa za Pharmacy hazijapakiwa. Tafadhali jaribu tena."); return; }
     setPharmacyPermissionTarget(member);
     setPharmacyPermissions(Array.isArray(data) ? data : []);
     setNotice("Chagua ruhusa za Pharmacy kwa mfanyakazi huyu.");
@@ -190,7 +190,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
       p_shop_id: shopId, p_user_id: pharmacyPermissionTarget.user_id, p_permissions: pharmacyPermissions
     });
     setBusy(false);
-    if (error) { setNotice("Pharmacy permissions hazijahifadhiwa: " + error.message); return; }
+    if (error) { setNotice("Ruhusa za Pharmacy hazijahifadhiwa. Tafadhali jaribu tena."); return; }
     setNotice("Pharmacy permissions zimehifadhiwa.");
     setPharmacyPermissionTarget(null);
     await load();
@@ -211,7 +211,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
       p_shop_id: shopId, p_user_id: permissionTarget.user_id, p_permissions: [...next]
     });
     setBusy(false);
-    if (error) { setNotice("Ruhusa hazijahifadhiwa: " + error.message); return; }
+    if (error) { setNotice("Ruhusa hazijahifadhiwa. Tafadhali jaribu tena."); return; }
     setPermissions([...next]);
     setNotice("Ruhusa za meneja zimehifadhiwa na kuanza kutumika.");
     setPermissionTarget(null);
@@ -223,7 +223,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     setBusy(true);
     const { error } = await supabase.rpc("remove_shop_member", { p_shop_id: shopId, p_user_id: member.user_id });
     setBusy(false);
-    setNotice(error ? "Mfanyakazi hajaondolewa: " + error.message : "Mfanyakazi ameondolewa kwenye duka.");
+    setNotice(error ? "Mfanyakazi hajaondolewa. Tafadhali jaribu tena." : "Mfanyakazi ameondolewa kwenye duka.");
     await load();
   }
 
