@@ -155,7 +155,7 @@ declare
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
   if p_shop_id is null or p_branch_id is null then raise exception 'Business and branch are required'; end if;
-  if p_idempotency_key is null or length(trim(p_idempotency_key))<8 or length(p_idempotency_key)>128 then
+  if p_idempotency_key is null or length(trim(p_idempotency_key))<8 or length(p_idempotency_key)>120 then
     raise exception 'A valid idempotency key is required';
   end if;
   if p_items is null or jsonb_typeof(p_items)<>'array'
@@ -212,7 +212,8 @@ begin
     order by x.product_id
   loop
     select * into v_product from public.products p
-    where p.shop_id=p_shop_id and p.id=v_item.product_id and p.active;
+    where p.shop_id=p_shop_id and p.id=v_item.product_id and p.active
+    for update;
     if not found then raise exception 'Product is missing, inactive, or belongs to another business'; end if;
 
     v_factor:=1;
@@ -236,12 +237,7 @@ begin
     where bs.shop_id=p_shop_id and bs.branch_id=p_branch_id and bs.product_id=v_product.id
     for update;
 
-    -- Lock aggregate product stock after the branch row, matching the legacy receiver lock order.
-    select * into v_product from public.products p
-    where p.shop_id=p_shop_id and p.id=v_item.product_id and p.active
-    for update;
-    if not found then raise exception 'Product is missing, inactive, or belongs to another business'; end if;
-
+    -- Product and unit-option locks are acquired before branch stock, matching checkout.
     if v_product.stock_quantity+v_base_qty>100000000 then raise exception 'Stock quantity limit exceeded'; end if;
     if v_product.stock_quantity>0 then
       v_new_cost:=round(((v_product.stock_quantity*v_product.cost_price)+(v_base_qty*v_base_cost))
