@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261128143000_product_images_and_storage_access.sql", import.meta.url), "utf8");
+const productionImageFix = readFileSync(new URL("../supabase/migrations/20261202103000_product_image_storage_upsert.sql", import.meta.url), "utf8");
 const products = readFileSync(new URL("../src/components/ProductManagement.tsx", import.meta.url), "utf8");
 const ownerDashboard = readFileSync(new URL("../src/components/OwnerBusinessDashboard.tsx", import.meta.url), "utf8");
 const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
@@ -33,6 +34,32 @@ assert.match(products, /launchCameraAsync/);
 assert.match(products, /requestMediaLibraryPermissionsAsync/);
 assert.match(products, /launchImageLibraryAsync/);
 assert.match(products, /from\("business-assets"\)/);
+assert.match(products, /import \{ File \} from "expo-file-system"/,
+  "Native image uploads must use Expo File rather than fetch(uri).blob()");
+assert.match(products, /new File\(selectedImage\.uri\)/);
+assert.match(products, /localFile\.bytes\(\)/);
+assert.doesNotMatch(products, /fetch\(selectedImage\.uri\)[\s\S]{0,180}\.blob\(\)/,
+  "React Native image upload must not use Blob from fetch(file URI)");
+assert.match(products, /reason\.slice\(0, 180\)/,
+  "Upload failures must expose a useful bounded diagnostic instead of a generic message");
+
+assert.match(productionImageFix, /ADD COLUMN IF NOT EXISTS image_url text/i);
+assert.match(productionImageFix, /CREATE FUNCTION public\.get_shop_products\(p_shop_id uuid\)/);
+assert.match(productionImageFix, /p\.image_url/);
+for (const policy of [
+  "business_assets_product_images_select",
+  "business_assets_product_images_insert",
+  "business_assets_product_images_update",
+]) {
+  assert.ok(productionImageFix.includes(policy), `Production image migration is missing ${policy}`);
+}
+assert.equal((productionImageFix.match(/bucket_id = 'business-assets'/g) ?? []).length, 4,
+  "Product image Storage policies must be scoped to business-assets");
+assert.match(productionImageFix, /\(storage\.foldername\(name\)\)\[2\] = \(SELECT auth\.uid\(\)\)::text/);
+assert.match(productionImageFix, /\(storage\.foldername\(name\)\)\[3\] = 'products'/);
+assert.match(productionImageFix, /public\.has_shop_permission\([\s\S]*?'products\.manage'/);
+assert.match(productionImageFix, /REVOKE ALL ON FUNCTION public\.get_shop_products\(uuid\) FROM PUBLIC, anon/);
+
 assert.match(products, /upsert: true/);
 assert.match(products, /5 \* 1024 \* 1024/);
 assert.match(products, /image_url: publicUrl/);
