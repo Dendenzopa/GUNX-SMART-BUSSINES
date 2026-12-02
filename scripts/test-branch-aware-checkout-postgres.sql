@@ -157,7 +157,15 @@ BEGIN
  ) THEN
    RAISE EXCEPTION 'Not authorized for this business';
  END IF;
- RETURN QUERY SELECT jsonb_build_object('id',s.id,'receipt_number',s.receipt_number)
+ RETURN QUERY SELECT jsonb_build_object(
+  'id',s.id,'receipt_number',s.receipt_number,
+  'sale_items',COALESCE((SELECT jsonb_agg(jsonb_build_object(
+    'id',si.id,'sale_id',si.sale_id,'product_id',si.product_id,
+    'product_name_snapshot',si.product_name_snapshot,
+    'quantity',si.quantity,'unit_price',si.unit_price,
+    'unit_cost_snapshot',si.unit_cost_snapshot,'line_total',si.line_total
+  ) ORDER BY si.id) FROM public.sale_items si WHERE si.sale_id=s.id),'[]'::jsonb)
+ )
  FROM public.sales s WHERE s.shop_id=p_shop_id AND (p_sale_id IS NULL OR s.id=p_sale_id)
  AND (
    public.has_shop_role(p_shop_id,ARRAY['owner']::text[])
