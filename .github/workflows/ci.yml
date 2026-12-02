@@ -176,6 +176,8 @@ jobs:
         run: npm run test:platform-privacy-migration
       - name: Product photo and premium UI security checks
         run: npm run test:product-media-migration
+      - name: Branch stock-out client contract checks
+        run: npm run test:stock-out-client-contract
       - name: Business mode onboarding and migration security checks
         run: npm run test:business-mode-migration
       - name: Prepare splash logo as PNG
