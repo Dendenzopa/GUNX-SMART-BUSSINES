@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, AppState, Linking, Platform, SafeAreaView, ScrollView, StyleSheet, TextInput as NativeTextInput, View, Image } from "react-native";
+import { ActivityIndicator, AppState, Linking, Platform, SafeAreaView, ScrollView, StyleSheet, TextInput as NativeTextInput, View, Image, useColorScheme } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import LocalizedPressable from "./LocalizedPressable";
 const Pressable = LocalizedPressable;
@@ -20,7 +20,7 @@ SplashScreen.setOptions({ duration: 480, fade: true });
 
 type ShopRole = "owner" | "manager" | "cashier" | "stockkeeper";
 type BusinessMode = "general_business" | "pharmacy";
-const ShopContext = createContext<{ shopId: string | null; isPlatformAdmin: boolean; userId: string | null; shopRole: ShopRole | null; businessMode: BusinessMode; darkMode: boolean; toggleTheme: () => void; signOut: () => Promise<void> }>({ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode: true, toggleTheme: () => {}, signOut: async () => {} });
+const ShopContext = createContext<{ shopId: string | null; isPlatformAdmin: boolean; userId: string | null; shopRole: ShopRole | null; businessMode: BusinessMode; darkMode: boolean; themeMode: "dark" | "light" | "system"; setThemeMode: (mode: "dark" | "light" | "system") => void; toggleTheme: () => void; signOut: () => Promise<void> }>({ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode: true, themeMode: "dark", setThemeMode: () => {}, toggleTheme: () => {}, signOut: async () => {} });
 export function useShopContext() { return useContext(ShopContext); }
 
 const AUTH_REDIRECT_URL = "gunxsmartbusiness://auth/callback";
@@ -52,7 +52,9 @@ function normalizeEmployeePhone(value: string) {
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [darkMode, setDarkMode] = useState(true);
+  const systemColorScheme = useColorScheme();
+  const [themeMode, setThemeModeState] = useState<"dark" | "light" | "system">("dark");
+  const darkMode = themeMode === "system" ? systemColorScheme !== "light" : themeMode === "dark";
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -92,24 +94,20 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     ]).then(([saved, fallback]) => {
       if (!active) return;
       const preference = saved ?? fallback;
-      setDarkMode(preference !== "light");
+      const normalized = preference === "light" || preference === "system" ? preference : "dark";
+      setThemeModeState(normalized);
     }).catch(() => {
-      if (active) setDarkMode(true);
+      if (active) setThemeModeState("dark");
     });
     return () => { active = false; };
   }, [session?.user.id]);
 
-  const toggleTheme = () => {
-    setDarkMode(current => {
-      const next = !current;
-      const value = next ? "dark" : "light";
-      void AsyncStorage.setItem("@gunx-auth-theme-mode", value).catch(() => {});
-      if (session?.user.id) {
-        void AsyncStorage.setItem("@gunx-theme-mode:" + session.user.id, value).catch(() => {});
-      }
-      return next;
-    });
+  const applyThemeMode = (mode: "dark" | "light" | "system") => {
+    setThemeModeState(mode);
+    void AsyncStorage.setItem("@gunx-auth-theme-mode", mode).catch(() => {});
+    if (session?.user.id) void AsyncStorage.setItem("@gunx-theme-mode:" + session.user.id, mode).catch(() => {});
   };
+  const toggleTheme = () => applyThemeMode(darkMode ? "light" : "dark");
 
   useEffect(() => {
     if (!supabaseConfigured || !supabase) { setLoading(false); return; }
@@ -501,7 +499,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void SplashScreen.hideAsync().catch(() => {});
   }, []);
-  if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
+  if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode, themeMode, setThemeMode: applyThemeMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
   if (loading) return <SafeAreaView style={a.splashScreen}><View style={a.splashBrandStage}><Image accessibilityLabel="GUNX SMART BUSINESS" source={GUNX_OFFICIAL_LOGO} style={{ width: "100%", height: "82%", alignSelf: "center" }} resizeMode="contain"/><ActivityIndicator color="#43C99A" size="small" style={a.splashIndicator}/></View></SafeAreaView>;
   if (!session || mode === "reset") return <SafeAreaView style={[a.safe, darkMode ? a.safeDark : a.safeLight]}>
     <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
@@ -584,7 +582,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       </View>
     </ScrollView>
   </SafeAreaView>;
-  return <ShopContext.Provider value={{ shopId, isPlatformAdmin, userId: session.user.id, shopRole, businessMode, darkMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
+  return <ShopContext.Provider value={{ shopId, isPlatformAdmin, userId: session.user.id, shopRole, businessMode, darkMode, themeMode, setThemeMode: applyThemeMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
 }
 
 const a = StyleSheet.create({
