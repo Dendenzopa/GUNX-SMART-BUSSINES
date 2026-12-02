@@ -35,9 +35,14 @@ alter table public.sale_items add column if not exists sale_unit_quantity numeri
 alter table public.sale_items add column if not exists unit_conversion_factor numeric(14,3);
 alter table public.sale_items add column if not exists sale_unit_price numeric(14,2);
 alter table public.sale_items add column if not exists product_unit_option_id uuid;
+create unique index if not exists product_unit_options_product_id_id_unique
+  on public.product_unit_options(product_id,id);
+create unique index if not exists product_unit_options_casefold_unit_unique
+  on public.product_unit_options(shop_id,product_id,lower(unit_name));
 alter table public.sale_items drop constraint if exists sale_items_product_unit_option_fk;
 alter table public.sale_items add constraint sale_items_product_unit_option_fk
-  foreign key(product_unit_option_id) references public.product_unit_options(id) on delete set null;
+  foreign key(product_id,product_unit_option_id)
+  references public.product_unit_options(product_id,id) on delete set null;
 alter table public.branch_stock_receipt_items add column if not exists received_quantity numeric(14,3);
 alter table public.branch_stock_receipt_items add column if not exists received_unit_name text;
 alter table public.branch_stock_receipt_items add column if not exists conversion_factor numeric(14,3);
@@ -84,6 +89,19 @@ begin
   end if;
   if lower(trim(p_unit_name))=lower(trim(v_base_unit)) then
     raise exception 'The base unit already exists; edit the base product price instead';
+  end if;
+  if p_unit_option_id is null then
+    select id into p_unit_option_id
+    from public.product_unit_options
+    where shop_id=p_shop_id and product_id=p_product_id
+      and lower(unit_name)=lower(trim(p_unit_name))
+    limit 1;
+  else
+    if exists(
+      select 1 from public.product_unit_options
+      where shop_id=p_shop_id and product_id=p_product_id
+        and lower(unit_name)=lower(trim(p_unit_name)) and id<>p_unit_option_id
+    ) then raise exception 'A unit with this name already exists for the product'; end if;
   end if;
 
   if p_unit_option_id is null then
