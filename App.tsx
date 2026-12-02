@@ -131,6 +131,7 @@ function Dashboard() {
  const [reportRange,setReportRange]=useState<"today"|"7d"|"30d"|"year"|"all">("30d");
  const [expenses,setExpenses]=useState<Expense[]>(supabaseConfigured ? [] : demoExpenses);
  const [debts,setDebts]=useState<DebtEntry[]>(supabaseConfigured ? [] : [{id:"d1",customerId:"c1",customerName:"Asha M.",saleId:"s-debt-1",originalAmount:12000,amountPaid:2000,balance:10000,createdAt:new Date().toISOString()}]);
+ const expenseSubmitLock=useRef(false);
  const [expenseName,setExpenseName]=useState("");
  const [expenseAmount,setExpenseAmount]=useState("");
  const [expensePaymentMethod,setExpensePaymentMethod]=useState<"cash"|"mobile_money"|"bank">("cash");
@@ -457,23 +458,27 @@ function Dashboard() {
   setNotice("Stock imeongezwa kwenye demo.");
  }
  async function addExpense() {
+  if(expenseSubmitLock.current)return;
   const amount=Number(expenseAmount);
   if(!expenseName.trim()||!Number.isFinite(amount)||amount<=0){setNotice("Weka jina la gharama na kiasi sahihi.");return;}
   if(supabaseConfigured&&isConnected===false){setNotice("Gharama haijahifadhiwa. Unganisha mtandao ili iandikwe kwenye database.");return;}
-  if(supabaseConfigured){
-   if(!supabase||!shopId){setNotice("Hakuna duka lililounganishwa.");return;}
-   setCloudLoading(true);
-   if(!activeBranchId){setNotice("Chagua tawi kabla ya kurekodi gharama.");setCloudLoading(false);return;}
-   const {data,error}=await supabase.rpc("create_branch_expense",{p_shop_id:shopId,p_branch_id:activeBranchId,p_description:expenseName.trim(),p_category:"General",p_amount:amount,p_payment_method:expensePaymentMethod,p_note:null,p_expense_date:null});
-   setCloudLoading(false);
-   if(error){setNotice("Gharama haijahifadhiwa. Tafadhali jaribu tena.");return;}
-   const {data:row,error:loadError}=await supabase.from("expenses").select("id,description,category,amount,expense_date,created_at").eq("id",data).maybeSingle();
-   if(loadError||!row){setNotice("Gharama imehifadhiwa lakini haikuweza kupakiwa kwenye orodha.");return;}
-   setExpenses(v=>[{id:row.id,description:row.description,category:row.category,amount:Number(row.amount),expenseDate:row.expense_date,createdAt:row.created_at},...v]);
-   setExpenseName("");setExpenseAmount("");setNotice("Gharama imehifadhiwa.");return;
-  }
-  const createdAt=new Date().toISOString();setExpenses(v=>[{id:"local-exp-"+Date.now(),description:expenseName.trim(),category:"General",amount,expenseDate:localDateKey(new Date()),createdAt},...v]);
-  setExpenseName("");setExpenseAmount("");setNotice("Gharama imeongezwa kwenye demo.");
+  if(supabaseConfigured&&(!supabase||!shopId)){setNotice("Hakuna duka lililounganishwa.");return;}
+  if(supabaseConfigured&&!activeBranchId){setNotice("Chagua tawi kabla ya kurekodi gharama.");return;}
+  expenseSubmitLock.current=true;
+  setCloudLoading(true);
+  try{
+   if(supabaseConfigured){
+    const {data,error}=await supabase!.rpc("create_branch_expense",{p_shop_id:shopId,p_branch_id:activeBranchId,p_description:expenseName.trim(),p_category:"General",p_amount:amount,p_payment_method:expensePaymentMethod,p_note:null,p_expense_date:null});
+    if(error){setNotice("Gharama haijahifadhiwa. Tafadhali jaribu tena.");return;}
+    const {data:row,error:loadError}=await supabase!.from("expenses").select("id,description,category,amount,expense_date,created_at").eq("id",data).maybeSingle();
+    if(loadError||!row){setNotice("Gharama imehifadhiwa lakini haikuweza kupakiwa kwenye orodha.");return;}
+    setExpenses(v=>[{id:row.id,description:row.description,category:row.category,amount:Number(row.amount),expenseDate:row.expense_date,createdAt:row.created_at},...v]);
+    setExpenseName("");setExpenseAmount("");setNotice("Gharama imehifadhiwa.");return;
+   }
+   const createdAt=new Date().toISOString();setExpenses(v=>[{id:"local-exp-"+Date.now(),description:expenseName.trim(),category:"General",amount,expenseDate:localDateKey(new Date()),createdAt},...v]);
+   setExpenseName("");setExpenseAmount("");setNotice("Gharama imeongezwa kwenye demo.");
+  }catch(error){setNotice("Gharama haijahifadhiwa. Tafadhali kagua mtandao na ujaribu tena.");}
+  finally{expenseSubmitLock.current=false;setCloudLoading(false);}
  }
  async function addDebt() {
   const amount=Number(debtAmount);
