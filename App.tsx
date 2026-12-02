@@ -148,6 +148,7 @@ function Dashboard() {
  const [stockOutReason,setStockOutReason]=useState("");
  const [stockOutKey,setStockOutKey]=useState<string|null>(null);
  const [stockOutBusy,setStockOutBusy]=useState(false);
+ const stockOutSubmitLock=useRef(false);
  const [stockAdjustmentHistory,setStockAdjustmentHistory]=useState<any[]>([]);
  const [pendingStockReceipts,setPendingStockReceipts]=useState<Record<string,{key:string;quantity:number;branchId:string}>>({});
  const [openingCash,setOpeningCash]=useState("0");
@@ -525,6 +526,8 @@ function Dashboard() {
   if(supabaseConfigured&&isConnected!==true){setNotice("Stock haijabadilishwa. Unganisha intaneti kwanza ili historia ihifadhiwe salama.");return;}
   if(supabaseConfigured){
    if(!supabase){setNotice("Database haijaunganishwa.");return;}
+   if(stockOutSubmitLock.current)return;
+   stockOutSubmitLock.current=true;
    const key=stockOutKey??makeIdempotencyKey();if(!stockOutKey)setStockOutKey(key);
    setStockOutBusy(true);setCloudLoading(true);
    try{
@@ -534,7 +537,7 @@ function Dashboard() {
     await Promise.all([refreshProductsFromCloud(),loadBranchStockAdjustments()]);
     setNotice("Stock imebadilishwa na historia imehifadhiwa. Rejea: "+String(data?.[0]?.adjustment_id??data).slice(0,8));
    }catch(error){setNotice("Majibu ya Stock Out hayajathibitishwa. Rudia kwa taarifa zilezile ili kuzuia kurekodi mara mbili.");}
-   finally{setStockOutBusy(false);setCloudLoading(false);}
+   finally{stockOutSubmitLock.current=false;setStockOutBusy(false);setCloudLoading(false);}
    return;
   }
   const next=stockOutType==="count"?quantity:stockOutType==="correction"?product.stockQuantity+quantity:product.stockQuantity-quantity;
