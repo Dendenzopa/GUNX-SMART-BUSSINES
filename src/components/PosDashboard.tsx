@@ -32,6 +32,7 @@ type Props = {
   visibleScreens: string[];
   onAdd: (product: Product, unit?: string, unitMultiplier?: number) => void;
   onDecrease: (productId: string, unit?: string) => void;
+  onSetQuantity: (productId: string, quantity: number, unit?: string) => void;
   onClearCart: () => void;
   onCheckout: (input: { payments: PaymentSplit[]; customerId?: string }) => void;
   onCreateCustomer: (name: string, phone: string) => Promise<string | null>;
@@ -48,6 +49,7 @@ export default function PosDashboard(p: Props) {
   const [search, setSearch] = useState("");
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([{ id: "payment-1", method: "cash", provider: "", amount: "", reference: "" }]);
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
+  const [quantityDrafts, setQuantityDrafts] = useState<Record<string, string>>({});
   const [customerSearch, setCustomerSearch] = useState("");
   const [newCustomerName, setNewCustomerName] = useState("");
   const [newCustomerPhone, setNewCustomerPhone] = useState("");
@@ -61,6 +63,9 @@ export default function PosDashboard(p: Props) {
       setNewCustomerPhone("");
     }
   }, [p.cart.length]);
+  useEffect(() => {
+    setQuantityDrafts(Object.fromEntries(p.cart.map((line, index) => [line.productId + ":" + (line.unit ?? "base") + index, String(line.quantity)])));
+  }, [p.cart]);
   const sw = p.language === "sw";
   const s = createStyles(p.darkMode);
   const t = (a: string, b: string) => sw ? a : b;
@@ -337,7 +342,20 @@ export default function PosDashboard(p: Props) {
                   <Pressable accessibilityRole="button" accessibilityLabel={t("Punguza idadi", "Decrease quantity")} onPress={() => p.onDecrease(line.productId, line.unit)} style={s.quantityButton}>
                     <Text style={s.quantityButtonText}>−</Text>
                   </Pressable>
-                  <Text accessibilityLabel={t("Idadi", "Quantity")} style={s.quantityValue}>{line.quantity}</Text>
+                  <TextInput
+                    accessibilityLabel={t("Idadi", "Quantity")}
+                    value={quantityDrafts[line.productId + ":" + (line.unit ?? "base") + index] ?? String(line.quantity)}
+                    onChangeText={value => setQuantityDrafts(current => ({ ...current, [line.productId + ":" + (line.unit ?? "base") + index]: value.replace(/[^0-9]/g, "") }))}
+                    onBlur={() => {
+                      const key = line.productId + ":" + (line.unit ?? "base") + index;
+                      const parsed = Number(quantityDrafts[key]);
+                      if (Number.isInteger(parsed) && parsed > 0) p.onSetQuantity(line.productId, parsed, line.unit);
+                      else setQuantityDrafts(current => ({ ...current, [key]: String(line.quantity) }));
+                    }}
+                    keyboardType="number-pad"
+                    selectTextOnFocus
+                    style={s.quantityValue}
+                  />
                   <Pressable accessibilityRole="button" accessibilityLabel={t("Ongeza idadi", "Increase quantity")} onPress={() => p.onAdd(product, line.unit, multiplier)} style={s.quantityButton}>
                     <Text style={s.quantityButtonText}>＋</Text>
                   </Pressable>
