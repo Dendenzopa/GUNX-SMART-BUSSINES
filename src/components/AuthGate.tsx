@@ -176,15 +176,19 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       void handleAuthUrl(window.location.href);
     }
 
+    let authStateRevision = 0;
     void supabase.auth.getSession().then(({ data, error }) => {
       if (error) setMessage("Imeshindikana kufungua akaunti. Tafadhali ingia tena.");
-      setSession(data.session);
+      // An auth event (OAuth callback, OTP verification, sign-out) may arrive
+      // while getSession is pending. Never overwrite that newer session snapshot.
+      if (authStateRevision === 0) setSession(data.session);
       setLoading(false);
     });
 
     if (Platform.OS !== "web") void Linking.getInitialURL().then(handleAuthUrl);
     const urlSubscription = Linking.addEventListener("url", event => { void handleAuthUrl(event.url); });
     const { data: listener } = supabase.auth.onAuthStateChange((event, next) => {
+      authStateRevision += 1;
       setSession(next);
       if (event === "PASSWORD_RECOVERY") {
         setMode("reset");
@@ -225,8 +229,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     setMembershipCheckError(null);
     void (async () => {
       const validRoles: ShopRole[] = ["owner", "manager", "cashier", "stockkeeper"];
-      let adminResult: Awaited<ReturnType<typeof supabase.rpc<"is_platform_admin">>> | null = null;
-      let membershipResult: Awaited<ReturnType<typeof supabase.from<"shop_members">>> | null = null;
+      let adminResult: any = null;
+      let membershipResult: any = null;
       let lastError: { message?: string; status?: number; code?: string } | null = null;
 
       // Wait for the Supabase client to expose the same authenticated user before
