@@ -16,6 +16,7 @@ assert.match(app, /rpc\("get_my_branch_stock_alerts"/, "the Stock screen must lo
 assert.match(app, /alert\.branch_id===activeBranchId/, "low-stock alerts must be filtered to the currently selected branch");
 assert.match(app, /rpc\("mark_branch_stock_alert_read"/, "users must be able to mark their own stock alert as read");
 assert.match(app, /stockPanelRequest\.current/, "out-of-order branch requests must not restore stale stock history or alerts");
+assert.match(app, /stockPanelBranchId===activeBranchId/, "history rows must never be displayed under a different selected branch");
 assert.match(app, /stockOutType==="count"[\s\S]*stockOutType==="correction"/, "the UI must preview count and signed correction results");
 assert.match(migration, /create or replace function public\.adjust_branch_stock/, "the server adjustment RPC must exist");
 assert.match(migration, /public\.has_branch_access\(p_shop_id,p_branch_id\)/, "the RPC must verify branch access");
