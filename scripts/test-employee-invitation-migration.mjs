@@ -23,6 +23,7 @@ requirePattern(/v_inv\.expires_at <= now\(\)/i, "expired token rejection");
 requirePattern(/v_inv\.phone_e164 <> v_phone/i, "invited phone identity binding");
 requirePattern(/ON CONFLICT\(shop_id, user_id\) DO NOTHING/i, "duplicate membership protection");
 requirePattern(/SET revoked_at = now\(\)/i, "reissue supersedes prior invitation");
+requirePattern(/pg_advisory_xact_lock\(hashtext\(p_shop_id::text\), hashtext\(p_phone_e164\)\)/i, "serialize concurrent invitations for the same shop and phone");
 requirePattern(/REVOKE ALL ON FUNCTION public\.create_shop_invitation\(uuid, text, text\) FROM PUBLIC, anon/i, "no public/anonymous create execution");
 requirePattern(/GRANT EXECUTE ON FUNCTION public\.create_shop_invitation\(uuid, text, text\) TO authenticated/i, "authenticated create execution");
 requirePattern(/REVOKE ALL ON FUNCTION public\.accept_shop_invitation\(uuid\) FROM PUBLIC, anon/i, "no public/anonymous accept execution");
