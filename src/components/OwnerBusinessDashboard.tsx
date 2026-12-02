@@ -49,7 +49,6 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   const [ownerName, setOwnerName] = useState("Mmiliki wa Biashara");
   const [ownerEmail, setOwnerEmail] = useState("");
   const [googlePhoto, setGooglePhoto] = useState<string | null>(null);
-  const [staffCount, setStaffCount] = useState<number | null>(null);
   const [heroMediaType, setHeroMediaType] = useState<HeroMediaType | null>(null);
   const [heroMediaUrl, setHeroMediaUrl] = useState<string | null>(null);
   const [chartLiveSales, setChartLiveSales] = useState<ChartSale[]>([]);
@@ -76,9 +75,6 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           if (data.name) setBusinessName(data.name);
           if (data.hero_media_type === "owner_photo" || data.hero_media_type === "business_logo") setHeroMediaType(data.hero_media_type);
           if (typeof data.hero_media_url === "string" && data.hero_media_url) setHeroMediaUrl(data.hero_media_url);
-        });
-        supabase.from("shop_members").select("user_id,role").eq("shop_id", shopId).neq("role", "owner").then(({ data, error }) => {
-          if (active && !error) setStaffCount((data ?? []).length);
         });
       }
       return () => { active = false; authListener.subscription.unsubscribe(); };
