@@ -161,6 +161,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   }), [chartSales, todayKey, refunds, refundsLoaded]);
   const chartMax = Math.max(1, ...chartPoints.map(point => point.amount));
   const weekTotal = chartPoints.reduce((sum, point) => sum + point.amount, 0);
+  const compactMoney = (amount: number) => amount >= 1000000 ? (amount / 1000000).toFixed(1) + "M" : amount >= 1000 ? Math.round(amount / 1000) + "k" : String(Math.round(amount));
   const hasNotices = lowStock.length > 0 || pendingSales.length > 0 || online === false || Boolean(notice);
 
   return <View style={[s.container,darkMode&&{backgroundColor:"#081522"}]}>
@@ -264,7 +265,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           <View style={s.weekChart}>
             {chartPoints.map((point,index) => (
               <View key={point.key} style={s.weekBarColumn}>
-                <Text numberOfLines={1} style={[s.weekBarValue,darkMode&&s.dashboardMuted]}>{point.amount > 0 ? formatTZS(point.amount) : "—"}</Text>
+                <Text numberOfLines={1} style={[s.weekBarValue,darkMode&&s.dashboardMuted]}>{point.amount > 0 ? compactMoney(point.amount) : "—"}</Text>
                 <View style={s.weekBarTrack}>
                   <View style={[s.weekBarFill,{height:Math.max(4,(point.amount/chartMax)*86),backgroundColor:index===6?"#159A70":"#93C5B4"}]}/>
                 </View>
