@@ -32,7 +32,7 @@ requireText(auth, "waitForVerificationRetry", "bounded retry is available for tr
 requireText(auth, "authStateRevision === 0", "initial getSession cannot overwrite a newer auth callback session");
 requireText(auth, "authData.session.user.id !== session.user.id", "membership verification uses the active authenticated user");
 requireText(auth, "inviteMembershipPending", "accepted invite must become a visible membership before dashboard/onboarding");
-requireText(auth, "memberships haijaweza kuthibitishwa", "invite membership propagation failure remains fail-closed");
+requireText(auth, "membership haijaweza kuthibitishwa", "invite membership propagation failure remains fail-closed");
 
 
 // Employee onboarding is invite-bound and uses verified phone identity, not owner email credentials.
