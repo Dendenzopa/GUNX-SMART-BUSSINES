@@ -649,7 +649,7 @@ function Dashboard() {
   if(!supabase||!shopId){setNotice("Database haijaunganishwa. Mteja hakuweza kuhifadhiwa.");return null;}
   const normalizedPhone=phone.trim();
   if(normalizedPhone){
-   const existing=customers.find(customer=>customer.phone?.replace(/[\\s-]/g,"")===normalizedPhone.replace(/[\\s-]/g,""));
+   const existing=customers.find(customer=>customer.phone?.replace(/[\s-]/g,"")===normalizedPhone.replace(/[\s-]/g,""));
    if(existing){setNotice("Mteja mwenye namba hii tayari yupo.");return existing.id;}
   }
   const {data,error}=await supabase.from("customers").insert({shop_id:shopId,name:name.trim(),phone:normalizedPhone||null}).select("id,name,phone").single();
