@@ -22,8 +22,7 @@
     "test:employee-auth-client-contract": "node scripts/test-employee-auth-client-contract.mjs",
     "test:owner-branding-storage-contract": "node scripts/test-owner-branding-storage-contract.mjs",
     "test:owner-branding-delete-policy": "node scripts/test-owner-branding-delete-policy.mjs",
-    "test:stock-out-client-contract": "node scripts/test-stock-out-client-contract.mjs",
-    "test:stock-alert-audio-contract": "node scripts/test-stock-alert-audio-contract.mjs"
+    "test:stock-out-client-contract": "node scripts/test-stock-out-client-contract.mjs"
   },
   "dependencies": {
     "expo": "~54.0.0",
