@@ -22,6 +22,7 @@ DECLARE
   v_total numeric;
   v_item record;
   v_movements integer;
+  v_count integer;
   v_sale_item uuid;
   v_refund numeric;
   v_refund_total numeric;
@@ -47,12 +48,12 @@ BEGIN
       WHERE shop_id='00000000-0000-0000-0000-000000000001')<>0 THEN
     RAISE EXCEPTION 'Cashier direct table read exposed product unit purchase prices';
   END IF;
-  IF EXISTS(
-    SELECT 1 FROM public.get_shop_product_units('00000000-0000-0000-0000-000000000001')
-    WHERE product_id='20000000-0000-0000-0000-000000000001'
-      AND (purchase_price IS NOT NULL OR selling_price IS NULL)
-  ) THEN
-    RAISE EXCEPTION 'Permission-aware product-unit RPC exposed purchase cost or hid selling price';
+  SELECT count(*) INTO v_count
+  FROM public.get_shop_product_units('00000000-0000-0000-0000-000000000001')
+  WHERE product_id='20000000-0000-0000-0000-000000000001'
+    AND purchase_price IS NULL AND selling_price IS NOT NULL;
+  IF v_count<>2 THEN
+    RAISE EXCEPTION 'Cashier should see both sell units and prices, but no purchase costs; visible rows %',v_count;
   END IF;
   PERFORM set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 
