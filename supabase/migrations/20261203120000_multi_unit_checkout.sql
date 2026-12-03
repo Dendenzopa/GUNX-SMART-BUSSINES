@@ -212,14 +212,17 @@ declare
 begin
   v_def := pg_get_functiondef('public.get_branch_sales(uuid,uuid,uuid)'::regprocedure);
   v_old := '''unit_cost_snapshot'',CASE WHEN v_can_view_cost THEN si.unit_cost_snapshot ELSE NULL END,';
-  if position(v_old in v_def)=0 then raise exception 'Branch sales reader cost snapshot anchor missing'; end if;
-  v_new := v_old ||
-    '''sold_quantity_snapshot'',si.sold_quantity_snapshot,' ||
-    '''sold_unit_label'',si.sold_unit_label,' ||
-    '''unit_conversion_factor_snapshot'',si.unit_conversion_factor_snapshot,' ||
-    '''sell_unit_price_snapshot'',si.sell_unit_price_snapshot,' ||
-    '''purchase_unit_price_snapshot'',CASE WHEN v_can_view_cost THEN si.purchase_unit_price_snapshot ELSE NULL END,';
-  v_def := replace(v_def,v_old,v_new);
+  if position(v_old in v_def)>0 then
+    v_new := v_old ||
+      '''sold_quantity_snapshot'',si.sold_quantity_snapshot,' ||
+      '''sold_unit_label'',si.sold_unit_label,' ||
+      '''unit_conversion_factor_snapshot'',si.unit_conversion_factor_snapshot,' ||
+      '''sell_unit_price_snapshot'',si.sell_unit_price_snapshot,' ||
+      '''purchase_unit_price_snapshot'',CASE WHEN v_can_view_cost THEN si.purchase_unit_price_snapshot ELSE NULL END,';
+    v_def := replace(v_def,v_old,v_new);
+  elsif position('sale_items' in v_def)>0 then
+    raise exception 'Branch sales reader has sale item output but its cost snapshot contract changed';
+  end if;
   execute v_def;
 end;
 $multi_unit_sales_reader$;
