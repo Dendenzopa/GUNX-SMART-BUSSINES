@@ -30,8 +30,6 @@ GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.has_shop_role(uuid,text[]) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.has_shop_permission(uuid,text) TO authenticated;
 GRANT SELECT ON public.products TO authenticated;
-GRANT SELECT,INSERT,UPDATE,DELETE ON public.product_units TO authenticated;
-
 INSERT INTO public.shops(id) VALUES
  ('00000000-0000-0000-0000-000000000001'),
  ('00000000-0000-0000-0000-000000000002');
