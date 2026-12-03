@@ -31,7 +31,8 @@ import GunxAIChat from "./src/components/GunxAIChat";
 import { useInterfaceLanguage } from "./src/services/interfaceLanguage";
 import { playStockAlertSound, disposeStockAlertSound } from "./src/services/stockAlertSound";
 type Screen = "Home" | "POS" | "Stock" | "Debts" | "Expenses" | "Returns" | "Sync" | "Payments" | "Reports" | "Staff" | "Subscription" | "Settings" | "Owner";
-type CartLine = { productId: string; quantity: number; unit?: string; unitMultiplier?: number };
+type CartLine = { productId: string; quantity: number; unit?: string; unitMultiplier?: number; unitId?: string; unitPrice?: number; unitCost?: number };
+type ProductSellUnit = { id: string; product_id: string; unit_name: string; conversion_factor: number; purchase_price: number | null; selling_price: number; is_base: boolean; active: boolean };
 function Button({label,onPress,quiet=false,large=false,disabled=false}:{label:string;onPress:()=>void;quiet?:boolean;large?:boolean;disabled?:boolean}) { return <Pressable onPress={onPress} disabled={disabled} style={[s.button,quiet&&s.quiet,disabled&&{opacity:0.5}]}><Text style={[s.buttonText,large&&{fontSize:14}]}>{label}</Text></Pressable>; }
 function Metric({label,value,darkMode=true}:{label:string;value:string;darkMode?:boolean}) { return <View style={[s.metric,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.label,!darkMode&&{color:"#334155"}]}>{label}</Text><Text style={[s.value,!darkMode&&{color:"#142D42"}]}>{value}</Text></View>; }
 function ReportKpi({label,value,darkMode}:{label:string;value:string;darkMode:boolean}) { const unavailable=value==="Haijapatikana"; return <View style={{width:"48%",minWidth:145,flexGrow:1,minHeight:112,padding:15,marginBottom:2,borderRadius:15,borderWidth:1,borderColor:unavailable?(darkMode?"#80612B":"#F0D59A"):(darkMode?"#29475D":"#D8E2EA"),backgroundColor:unavailable?(darkMode?"#332A1B":"#FFFBEB"):(darkMode?"#102438":"#FFFFFF"),justifyContent:"space-between"}}><Text style={{color:darkMode?"#C5D2DE":"#526477",fontSize:10,fontWeight:"900",letterSpacing:0.65,lineHeight:15}}>{label}</Text>{unavailable?<View style={{alignSelf:"flex-start",marginTop:12,paddingHorizontal:10,paddingVertical:6,borderRadius:8,backgroundColor:darkMode?"#57421F":"#FEF3C7"}}><Text style={{color:darkMode?"#FDE68A":"#92400E",fontSize:12,fontWeight:"900"}}>Haijapatikana</Text></View>:<Text style={{color:darkMode?"#F4F7FA":"#142D42",fontSize:18,fontWeight:"900",marginTop:13}} numberOfLines={2}>{value}</Text>}</View>; }
@@ -127,6 +128,7 @@ function Dashboard() {
 
 
  const [products,setProducts]=useState<Product[]>(supabaseConfigured ? [] : demoProducts);
+ const [productUnits,setProductUnits]=useState<ProductSellUnit[]>([]);
  const [sales,setSales]=useState<Sale[]>(supabaseConfigured ? [] : demoSales);
  const [refundTotal,setRefundTotal]=useState(0);
  const [refunds,setRefunds]=useState<RefundRecord[]>([]);
@@ -232,7 +234,7 @@ function Dashboard() {
   return()=>{active=false;};
  },[shopId,userId,effectiveRole,isPlatformAdmin]);
  const syncingOutboxRef=useRef(false);
- const cartTotal=useMemo(()=>cart.reduce((sum,line)=>sum+(products.find(p=>p.id===line.productId)?.sellingPrice||0)*line.quantity*(line.unitMultiplier??1),0),[cart,products]);
+ const cartTotal=useMemo(()=>cart.reduce((sum,line)=>sum+(line.unitPrice??products.find(p=>p.id===line.productId)?.sellingPrice??0)*line.quantity,0),[cart,products]);
  const lowStock=products.filter(p=>p.stockQuantity<=p.reorderLevel).length;
  const saleDebtEntries:DebtEntry[]=sales.filter(sale=>sale.status==="partially_paid"&&sale.balance>0&&Boolean(sale.customerId)).map(sale=>({
   id:"sale:"+sale.id,customerId:sale.customerId!,customerName:sale.customerName??customers.find(customer=>customer.id===sale.customerId)?.name??"Mteja",
@@ -434,12 +436,29 @@ function Dashboard() {
  }
  useEffect(()=>{if(screen==="Stock"&&businessMode!=="pharmacy"&&supabaseConfigured)void loadBranchStockPanel(activeBranchId);else{stockPanelRequest.current++;setStockAdjustmentHistory([]);setStockPanelBranchId(null);}},[screen,shopId,activeBranchId,businessMode]);
  useEffect(()=>{if(isPlatformAdmin||!supabaseConfigured||!activeBranchId||businessMode==="pharmacy")return;void Promise.all([loadBranchStockAlerts(activeBranchId),refreshProductsFromCloud()]);const poll=setInterval(()=>{if(AppState.currentState==="active")void Promise.all([loadBranchStockAlerts(activeBranchId),refreshProductsFromCloud()]);},45000);return()=>clearInterval(poll);},[shopId,userId,activeBranchId,businessMode,isPlatformAdmin]);
+ async function refreshProductUnitsFromCloud() {
+   if(!supabase||!shopId){setProductUnits([]);return;}
+   const {data,error}=await supabase.rpc("get_shop_product_units",{p_shop_id:shopId});
+   if(!error)setProductUnits((data??[]).map((row:any)=>({...row,conversion_factor:Number(row.conversion_factor),selling_price:Number(row.selling_price),purchase_price:row.purchase_price==null?null:Number(row.purchase_price)})));
+  }
+ useEffect(()=>{void refreshProductUnitsFromCloud();},[shopId,userId]);
  async function refreshProductsFromCloud() {
    if(!supabase||!shopId||!activeBranchId)return;
    const [{data,error},{data:branchRows,error:branchError}]=await Promise.all([supabase.rpc("get_shop_products",{p_shop_id:shopId}),supabase.rpc("get_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId})]);
    if(!error&&!branchError&&data){const stockMap=new Map((branchRows??[]).map((row:any)=>[row.product_id,row]));const mapped=data.map((p:any)=>{const stock:any=stockMap.get(p.id);return {id:p.id,name:p.name,sku:p.sku??"",imageUrl:p.image_url??null,unit:p.unit,costPrice:Number(p.cost_price),sellingPrice:Number(p.selling_price),stockQuantity:Number(stock?.quantity??0),reorderLevel:Number(stock?.reorder_level??p.reorder_level),active:p.active};});setProducts(mapped);setHasShopProductCache(true);void writeCachedProducts(shopId,userId,effectiveRole,mapped,effectiveRole==="manager"?managerPermissions.slice().sort().join(","):"",activeBranchId);}
+   await refreshProductUnitsFromCloud();
   }
- function add(p:Product,unit?:string,unitMultiplier=1) { if(pendingCheckoutKey){setNotice("Malizia au thibitisha mauzo yaliyosubiri kabla ya kubadilisha cart.");return;} setCart(current=>{const existing=current.find(x=>x.productId===p.id&&(x.unit??"")===(unit??""));const q=(existing?.quantity||0)+1;const totalForProduct=current.filter(x=>x.productId===p.id).reduce((sum,x)=>sum+x.quantity*(x.unitMultiplier??1),0)+unitMultiplier;if(totalForProduct>p.stockQuantity){setNotice("Stock limit reached for "+p.name);return current;}return existing?current.map(x=>x.productId===p.id&&(x.unit??"")===(unit??"")?{...x,quantity:q,unitMultiplier}:x):[...current,{productId:p.id,quantity:1,unit,unitMultiplier}];});setNotice(p.name+" added to cart."); }
+ function add(p:Product,unit?:string,unitMultiplier=1,unitId?:string,unitPrice?:number,unitCost?:number) {
+  if(pendingCheckoutKey){setNotice("Malizia au thibitisha mauzo yaliyosubiri kabla ya kubadilisha cart.");return;}
+  setCart(current=>{
+   const existing=current.find(x=>x.productId===p.id&&((x.unitId??x.unit??"")===(unitId??unit??"")));
+   const q=(existing?.quantity||0)+1;
+   const totalForProduct=current.filter(x=>x.productId===p.id).reduce((sum,x)=>sum+x.quantity*(x.unitMultiplier??1),0)+unitMultiplier;
+   if(totalForProduct>p.stockQuantity){setNotice("Stock limit reached for "+p.name);return current;}
+   return existing?current.map(x=>x.productId===p.id&&((x.unitId??x.unit??"")===(unitId??unit??""))?{...x,quantity:q,unit,unitMultiplier,unitId,unitPrice,unitCost}:x):[...current,{productId:p.id,quantity:1,unit,unitMultiplier,unitId,unitPrice,unitCost}];
+  });
+  setNotice(p.name+" added to cart.");
+ }
  function decreaseCart(productId:string,unit?:string) { if(pendingCheckoutKey){setNotice("Thibitisha mauzo yanayosubiri kabla ya kubadilisha kikapu.");return;} setCart(current=>current.flatMap(line=>line.productId===productId&&(line.unit??"")===(unit??"")?(line.quantity<=1?[]:[{...line,quantity:line.quantity-1}]):[line])); }
  function setCartLineQuantity(productId:string,quantity:number,unit?:string) {
   if(pendingCheckoutKey){setNotice("Thibitisha mauzo yanayosubiri kabla ya kubadilisha kikapu.");return;}
@@ -756,14 +775,14 @@ function Dashboard() {
    if(businessMode==="pharmacy"){setNotice("Pharmacy dispensing haiwezi kufanyika offline. Unganisha mtandao ili FEFO ihakikiwe server.");return;}
   if(!shopId||!activeBranchId){setNotice("Chagua tawi lililoruhusiwa kabla ya kuweka mauzo offline.");return;}
   if(!hasShopProductCache){setNotice("Hatujahifadhi orodha ya bidhaa ya duka hili kwenye simu. Unganisha intaneti kwanza ili kupakua bidhaa kabla ya kutumia POS offline.");return;}
-  const lines=cart.map(line=>{const p=products.find(item=>item.id===line.productId);if(!p)throw new Error("Bidhaa haipo kwenye orodha ya ndani.");if(line.quantity*(line.unitMultiplier??1)>p.stockQuantity)throw new Error("Stock ya "+p.name+" haitoshi kulingana na cache ya mwisho.");return {productId:p.id,productName:p.name,quantity:line.quantity*(line.unitMultiplier??1),unitPrice:p.sellingPrice,unitCost:p.costPrice,lineTotal:p.sellingPrice*line.quantity*(line.unitMultiplier??1)};});
+  const lines=cart.map(line=>{const p=products.find(item=>item.id===line.productId);if(!p)throw new Error("Bidhaa haipo kwenye orodha ya ndani.");const factor=line.unitMultiplier??1;if(line.quantity*factor>p.stockQuantity)throw new Error("Stock ya "+p.name+" haitoshi kulingana na cache ya mwisho.");const sellPrice=line.unitPrice??p.sellingPrice;const costPrice=line.unitCost??p.costPrice;return {productId:p.id,productName:p.name,quantity:line.quantity*factor,unitPrice:sellPrice/factor,unitCost:costPrice/factor,lineTotal:sellPrice*line.quantity,soldQuantity:line.quantity,soldUnit:line.unit??p.unit,unitConversionFactor:factor,sellUnitPrice:sellPrice,purchaseUnitPrice:costPrice};});
   const total=lines.reduce((sum,line)=>sum+line.lineTotal,0);
   const sale:Sale={id:"pending-"+key,receiptNumber:"PENDING-"+key.slice(0,8).toUpperCase(),createdAt:new Date().toISOString(),lines,subtotal:total,discount:0,total,amountPaid:total,balance:0,paymentMethod:"cash",status:"pending_sync"};
-  const item:PendingSale={shopId,branchId:activeBranchId,idempotencyKey:key,items:cart.map(line=>({product_id:line.productId,quantity:line.quantity,unit:line.unit})),sale,queuedAt:new Date().toISOString()};
+  const item:PendingSale={shopId,branchId:activeBranchId,idempotencyKey:key,items:cart.map(line=>({product_id:line.productId,quantity:line.quantity,unit:line.unit,unit_id:line.unitId})),sale,queuedAt:new Date().toISOString()};
   const next=[...pendingOutbox.filter(entry=>entry.idempotencyKey!==key),item];
   await writePendingSales(shopId,userId,effectiveRole,next);
   setPendingOutbox(next);setSales(current=>[sale,...current]);
-  setProducts(current=>current.map(p=>{const line=cart.find(x=>x.productId===p.id);return line?{...p,stockQuantity:Math.max(0,p.stockQuantity-line.quantity)}:p;}));
+  setProducts(current=>current.map(p=>{const quantity=cart.filter(x=>x.productId===p.id).reduce((sum,line)=>sum+line.quantity*(line.unitMultiplier??1),0);return quantity?{...p,stockQuantity:Math.max(0,p.stockQuantity-quantity)}:p;}));
   setCart([]);setPendingCheckoutKey(null);
   setNotice("Mauzo yamehifadhiwa kwenye simu bila mtandao. Yatasawazishwa mtandao utakaporudi; bado hayajathibitishwa na server.");  resetToHome();
  }
@@ -801,13 +820,13 @@ function Dashboard() {
    if(!pendingCheckoutKey) setPendingCheckoutKey(key);
    setCloudLoading(true);setNotice("Inatuma mauzo salama kwenye database...");
    try {
-     const items=cart.map(x=>({product_id:x.productId,quantity:x.quantity*(x.unitMultiplier??1),unit:x.unit}));
+     const items=cart.map(x=>({product_id:x.productId,unit_id:x.unitId??null,quantity:x.quantity,unit:x.unit}));
      const tender=paymentInput?.payments??[{method:"cash" as const,amount:cartTotal}];
      const paid=tender.reduce((sum,item)=>sum+item.amount,0);
      const result=businessMode==="pharmacy"
       ?await submitPharmacyCheckout({shopId,branchId:activeBranchId,idempotencyKey:key,items:cart.map(x=>({product_id:x.productId,quantity:x.quantity,unit:x.unit})),paymentMethod:"cash"})
       :await submitCheckoutWithPaymentSplits({shopId,branchId:activeBranchId,idempotencyKey:key,items,payments:tender,customerId:paymentInput?.customerId,expectedTotal:cartTotal});
-     const saleLines=cart.map(line=>{const product=products.find(item=>item.id===line.productId)!;const multiplier=line.unitMultiplier??1;return {productId:product.id,productName:product.name,quantity:line.quantity*multiplier,unitPrice:product.sellingPrice,unitCost:product.costPrice,lineTotal:product.sellingPrice*line.quantity*multiplier};});
+     const saleLines=cart.map(line=>{const product=products.find(item=>item.id===line.productId)!;const multiplier=line.unitMultiplier??1;const sellPrice=line.unitPrice??product.sellingPrice;const purchasePrice=line.unitCost??product.costPrice;return {productId:product.id,productName:product.name,quantity:line.quantity*multiplier,unitPrice:sellPrice/multiplier,unitCost:purchasePrice/multiplier,lineTotal:sellPrice*line.quantity,soldQuantity:line.quantity,soldUnit:line.unit??product.unit,unitConversionFactor:multiplier,sellUnitPrice:sellPrice,purchaseUnitPrice:purchasePrice};});
      const balance=Math.max(0,result.total-(businessMode==="pharmacy"?result.total:paid));
      setSales(current=>[{id:result.saleId,receiptNumber:result.receiptNumber,createdAt:new Date().toISOString(),lines:saleLines,subtotal:result.total,discount:0,total:result.total,amountPaid:result.total-balance,balance,paymentMethod:businessMode==="pharmacy"?"cash":(tender[0]?.method??"credit"),status:balance>0?"partially_paid":"completed",customerId:paymentInput?.customerId,customerName:customers.find(customer=>customer.id===paymentInput?.customerId)?.name},...current]);
      setCart([]);setPendingCheckoutKey(null);
@@ -820,7 +839,7 @@ function Dashboard() {
    return;
   }
   if(!cart.length){setNotice("Add a product before checkout.");return;}
-  const lines=cart.map(x=>{const p=products.find(y=>y.id===x.productId)!;const multiplier=x.unitMultiplier??1;return {productId:p.id,productName:p.name,quantity:x.quantity*multiplier,unitPrice:p.sellingPrice,unitCost:p.costPrice,lineTotal:p.sellingPrice*x.quantity*multiplier};});
+  const lines=cart.map(x=>{const p=products.find(y=>y.id===x.productId)!;const multiplier=x.unitMultiplier??1;const sellPrice=x.unitPrice??p.sellingPrice;const purchasePrice=x.unitCost??p.costPrice;return {productId:p.id,productName:p.name,quantity:x.quantity*multiplier,unitPrice:sellPrice/multiplier,unitCost:purchasePrice/multiplier,lineTotal:sellPrice*x.quantity,soldQuantity:x.quantity,soldUnit:x.unit??p.unit,unitConversionFactor:multiplier,sellUnitPrice:sellPrice,purchaseUnitPrice:purchasePrice};});
   const total=lines.reduce((a,x)=>a+x.lineTotal,0);
   const sale:Sale={id:"local-"+Date.now(),receiptNumber:"DEMO-"+String(sales.length+1).padStart(4,"0"),createdAt:new Date().toISOString(),lines,subtotal:total,discount:0,total,amountPaid:total,balance:0,paymentMethod:"cash",status:"completed"};
   setSales(v=>[sale,...v]);setProducts(v=>v.map(p=>{const line=cart.find(x=>x.productId===p.id);return line?{...p,stockQuantity:p.stockQuantity-line.quantity}:p;}));setCart([]);setNotice("Demo checkout completed: "+sale.receiptNumber);resetToHome();
@@ -860,6 +879,7 @@ function Dashboard() {
       language={language}
       darkMode={darkMode}
       products={products}
+      productUnits={productUnits}
       sales={sales}
       expenses={expenses}
       debts={visibleDebts}
