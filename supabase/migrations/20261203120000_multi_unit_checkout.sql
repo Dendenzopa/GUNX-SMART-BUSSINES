@@ -20,9 +20,8 @@ set sold_quantity_snapshot = si.quantity,
     unit_conversion_factor_snapshot = 1,
     sell_unit_price_snapshot = si.unit_price,
     purchase_unit_price_snapshot = si.unit_cost_snapshot
-from public.sales s
-left join public.products p on p.id = si.product_id
-where s.id = si.sale_id;
+from public.products p
+where p.id = si.product_id;
 
 do $multi_unit_checkout$
 declare
@@ -38,7 +37,7 @@ begin
 
   v_def := regexp_replace(
     v_def,
-    'select x\\.product_id,\\s*x\\.quantity\\s+from jsonb_to_recordset\\(p_items\\) as x\\(product_id uuid, quantity numeric\\)',
+    $pattern$select x\.product_id,\s*x\.quantity\s+from jsonb_to_recordset\(p_items\) as x\(product_id uuid, quantity numeric\)$pattern$,
     'select x.product_id, x.quantity, x.unit_id from jsonb_to_recordset(p_items) as x(product_id uuid, quantity numeric, unit_id uuid)',
     'g'
   );
