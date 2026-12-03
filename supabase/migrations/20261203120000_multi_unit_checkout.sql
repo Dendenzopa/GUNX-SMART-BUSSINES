@@ -50,7 +50,7 @@ begin
   v_def := regexp_replace(
     v_def,
     $pattern$group by x\.product_id[[:space:]]+having[[:space:]]+count\(\*\)[[:space:]]*>[[:space:]]*1$pattern$,
-    'group by x.product_id, x.unit_id having count(*) > 1',
+    'group by x.product_id having count(*) > 1',
     'gi'
   );
   if position('x.unit_id' in v_def)=0 then raise exception 'Multi-unit checkout could not read selected unit IDs'; end if;
