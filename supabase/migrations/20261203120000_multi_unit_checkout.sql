@@ -103,8 +103,6 @@ $unit_guard$;
     raise exception 'Multi-unit checkout could not adapt sale-item unit lookup';
   end if;
 
-  v_def := replace(v_def,v_old,v_new);
-
   v_def := regexp_replace(
     v_def,
     $pattern$v_line[[:space:]]*:=?[[:space:]]*round\(v_product\.selling_price[[:space:]]*\*[[:space:]]*v_item\.quantity,[[:space:]]*2\);$pattern$,
