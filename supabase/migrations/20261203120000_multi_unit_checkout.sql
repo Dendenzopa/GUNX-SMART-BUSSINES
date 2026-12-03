@@ -37,16 +37,23 @@ begin
 
   v_def := regexp_replace(
     v_def,
-    $pattern$select[[:space:]]+x\.product_id,[[:space:]]*x\.quantity[[:space:]]+from[[:space:]]+jsonb_to_recordset\(p_items\)[[:space:]]+as[[:space:]]+x\(product_id uuid,[[:space:]]*quantity numeric\)$pattern$,
-    'select x.product_id, x.quantity, x.unit_id from jsonb_to_recordset(p_items) as x(product_id uuid, quantity numeric, unit_id uuid)',
+    $pattern$jsonb_to_recordset\(p_items\)[[:space:]]+(as[[:space:]]+)?x\(product_id uuid,[[:space:]]*quantity numeric\)$pattern$,
+    'jsonb_to_recordset(p_items) as x(product_id uuid, quantity numeric, unit_id uuid)',
+    'gi'
+  );
+  v_def := regexp_replace(
+    v_def,
+    $pattern$select[[:space:]]+x\.product_id,[[:space:]]*x\.quantity$pattern$,
+    'select x.product_id, x.quantity, x.unit_id',
+    'gi'
+  );
+  v_def := regexp_replace(
+    v_def,
+    $pattern$group by x\.product_id[[:space:]]+having[[:space:]]+count\(\*\)[[:space:]]*>[[:space:]]*1$pattern$,
+    'group by x.product_id, x.unit_id having count(*) > 1',
     'gi'
   );
   if position('x.unit_id' in v_def)=0 then raise exception 'Multi-unit checkout could not read selected unit IDs'; end if;
-
-  v_def := replace(v_def,
-    'group by x.product_id having count(*) > 1',
-    'group by x.product_id, x.unit_id having count(*) > 1'
-  );
 
   v_old := 'if not found then raise exception ''Product not found or inactive''; end if;';
   if position(v_old in v_def)=0 then raise exception 'Multi-unit checkout product guard anchor missing'; end if;
