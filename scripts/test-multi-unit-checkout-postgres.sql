@@ -1,0 +1,113 @@
+\set ON_ERROR_STOP on
+-- Reuse the disposable branch fixture, including owner/manager/cashier RLS,
+-- branch inventory, idempotency, and the existing general-business checkout.
+\ir ../scripts/test-branch-aware-checkout-postgres.sql
+\ir ../supabase/migrations/20261203093000_general_product_units.sql
+\ir ../supabase/migrations/20261203120000_multi_unit_checkout.sql
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.product_units TO authenticated;
+
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+SET ROLE authenticated;
+DO $multi_unit_sale$
+DECLARE
+  v_branch uuid;
+  v_unit uuid;
+  v_sale uuid;
+  v_replay uuid;
+  v_qty numeric;
+  v_total numeric;
+  v_item record;
+  v_movements integer;
+BEGIN
+  SELECT id INTO v_branch FROM public.branches
+  WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
+
+  SELECT id INTO v_unit FROM public.product_units
+  WHERE shop_id='00000000-0000-0000-0000-000000000001'
+    AND product_id='20000000-0000-0000-0000-000000000001' AND is_base;
+
+  INSERT INTO public.product_units(
+    shop_id,product_id,unit_name,conversion_factor,purchase_price,selling_price,is_base,active
+  ) VALUES (
+    '00000000-0000-0000-0000-000000000001',
+    '20000000-0000-0000-0000-000000000001',
+    'crate',24,14000,16000,false,true
+  ) RETURNING id INTO v_unit;
+
+  PERFORM public.receive_branch_stock(
+    '00000000-0000-0000-0000-000000000001',v_branch,
+    '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":24}]'::jsonb,
+    'recv-multi-crate-01','Multi-unit checkout test stock'
+  );
+
+  SELECT sale_id INTO v_sale
+  FROM public.checkout_sale_in_branch(
+    '00000000-0000-0000-0000-000000000001',v_branch,
+    '55555555-5555-4555-8555-555555555555',
+    jsonb_build_array(jsonb_build_object(
+      'product_id','20000000-0000-0000-0000-000000000001',
+      'unit_id',v_unit,'quantity',1
+    )),
+    'cash',16000,NULL,16000
+  );
+
+  SELECT sale_id INTO v_replay
+  FROM public.checkout_sale_in_branch(
+    '00000000-0000-0000-0000-000000000001',v_branch,
+    '55555555-5555-4555-8555-555555555555',
+    jsonb_build_array(jsonb_build_object(
+      'product_id','20000000-0000-0000-0000-000000000001',
+      'unit_id',v_unit,'quantity',1
+    )),
+    'cash',16000,NULL,16000
+  );
+  IF v_sale IS DISTINCT FROM v_replay THEN
+    RAISE EXCEPTION 'Multi-unit checkout idempotent retry created a second sale';
+  END IF;
+
+  SELECT si.quantity,si.unit_price,si.unit_cost_snapshot,si.line_total,
+         si.sold_quantity_snapshot,si.sold_unit_label,
+         si.unit_conversion_factor_snapshot,si.sell_unit_price_snapshot,
+         si.purchase_unit_price_snapshot
+  INTO v_item
+  FROM public.sale_items si WHERE si.sale_id=v_sale;
+
+  IF v_item.quantity<>24 OR v_item.sold_quantity_snapshot<>1
+     OR v_item.sold_unit_label<>'crate' OR v_item.unit_conversion_factor_snapshot<>24
+     OR v_item.sell_unit_price_snapshot<>16000 OR v_item.purchase_unit_price_snapshot<>14000
+     OR round(v_item.unit_price*24,2)<>16000 OR round(v_item.unit_cost_snapshot*24,2)<>14000
+     OR v_item.line_total<>16000 THEN
+    RAISE EXCEPTION 'Crate sale price/cost/quantity snapshots are incorrect';
+  END IF;
+
+  SELECT quantity INTO v_qty FROM public.branch_stock
+  WHERE branch_id=v_branch AND product_id='20000000-0000-0000-0000-000000000001';
+  SELECT count(*) INTO v_movements FROM public.branch_stock_movements
+  WHERE sale_id=v_sale AND movement_type='sale_out' AND quantity_change=-24;
+  SELECT total INTO v_total FROM public.sales WHERE id=v_sale;
+
+  IF v_qty<>22 OR v_movements<>1 OR v_total<>16000 THEN
+    RAISE EXCEPTION 'One crate must deduct 24 base units once; branch stock %, movements %, total %',
+      v_qty,v_movements,v_total;
+  END IF;
+
+  BEGIN
+    PERFORM public.checkout_sale_in_branch(
+      '00000000-0000-0000-0000-000000000001',v_branch,
+      '66666666-6666-4666-8666-666666666666',
+      jsonb_build_array(jsonb_build_object(
+        'product_id','20000000-0000-0000-0000-000000000001',
+        'unit_id',v_unit,'quantity',1
+      )),
+      'cash',16000,NULL,14000
+    );
+    RAISE EXCEPTION 'Tampered client expected total unexpectedly passed';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='Tampered client expected total unexpectedly passed' THEN RAISE; END IF;
+  END;
+END;
+$multi_unit_sale$;
+RESET ROLE;
+
+SELECT 'Multi-unit crate checkout: server price, 24-unit stock decrement, exact purchase-cost snapshot and idempotency passed.' AS result;
