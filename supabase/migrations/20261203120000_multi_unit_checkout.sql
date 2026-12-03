@@ -181,7 +181,7 @@ set search_path=public,pg_temp
 as $get_product_units$
 begin
   if auth.uid() is null or not (
-    public.has_shop_role(p_shop_id, array['owner','manager','cashier','stockkeeper']::text[])
+    public.has_shop_role(p_shop_id, array['owner','manager','accountant','cashier','stockkeeper']::text[])
     or public.has_shop_permission(p_shop_id,'products.read')
   ) then
     raise exception 'Product catalogue access required' using errcode='42501';
