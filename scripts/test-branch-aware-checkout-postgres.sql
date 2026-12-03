@@ -29,7 +29,7 @@ CREATE TABLE public.sale_items(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),sal
 CREATE TABLE public.payments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),shop_id uuid NOT NULL,sale_id uuid,customer_id uuid,
  method text NOT NULL,amount numeric(14,2) NOT NULL,received_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.stock_movements(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),shop_id uuid NOT NULL,product_id uuid NOT NULL,
- movement_type text NOT NULL,quantity_change numeric(14,3) NOT NULL,reference_id uuid,created_by uuid,created_at timestamptz DEFAULT now());
+ movement_type text NOT NULL,quantity_change numeric(14,3) NOT NULL,reference_id uuid,note text,created_by uuid,created_at timestamptz DEFAULT now());
 CREATE TABLE public.checkout_requests(shop_id uuid NOT NULL,idempotency_key uuid NOT NULL,sale_id uuid,created_at timestamptz DEFAULT now(),
  PRIMARY KEY(shop_id,idempotency_key));
 CREATE TABLE public.shop_subscriptions(shop_id uuid,plan_code text,status text,expires_at timestamptz);
