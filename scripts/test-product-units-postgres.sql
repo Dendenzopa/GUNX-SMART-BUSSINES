@@ -46,6 +46,7 @@ INSERT INTO public.products(id,shop_id,name,unit,cost_price,selling_price) VALUE
  ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','Maji','piece',300,500);
 
 \ir ../supabase/migrations/20261203093000_general_product_units.sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.product_units TO authenticated;
 
 DO $assert$
 DECLARE n integer;
