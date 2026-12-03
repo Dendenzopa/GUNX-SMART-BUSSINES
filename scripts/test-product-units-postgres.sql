@@ -17,6 +17,9 @@ CREATE TABLE public.products(
   active boolean NOT NULL DEFAULT true
 );
 CREATE TABLE public.shop_members(shop_id uuid NOT NULL, user_id uuid NOT NULL, role text NOT NULL, PRIMARY KEY(shop_id,user_id));
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+CREATE POLICY products_test_tenant_select ON public.products FOR SELECT TO authenticated
+USING (public.has_shop_role(shop_id, ARRAY['owner','manager','cashier']::text[]));
 CREATE OR REPLACE FUNCTION public.has_shop_role(p_shop_id uuid,p_roles text[])
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$
   SELECT EXISTS(SELECT 1 FROM public.shop_members sm WHERE sm.shop_id=p_shop_id AND sm.user_id=auth.uid() AND sm.role=ANY(p_roles));
