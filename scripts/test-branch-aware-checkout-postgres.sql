@@ -198,6 +198,7 @@ RESET ROLE;
 \ir ../supabase/migrations/20261130160000_branch_aware_checkout.sql
 \ir ../supabase/migrations/20261202140000_branch_split_payments.sql
 \ir ../supabase/migrations/20261202150000_general_business_multi_unit_checkout.sql
+\ir ../supabase/migrations/20261203100000_multi_unit_review_fixes.sql
 
 -- The cashier-scope migration adds a permission predicate after the base sale-id
 -- filter. The branch migration must still match and extend that query safely.
@@ -212,6 +213,37 @@ BEGIN
  END IF;
 END;
 $sales_reader_migration$;
+
+-- Review-fix contract: both sales readers return unit snapshots and receipt costs
+-- are not directly readable by ordinary branch members.
+DO $multi_unit_review_contract$
+BEGIN
+ IF position('sale_unit_name' in pg_get_functiondef('public.get_shop_sales(uuid,uuid)'::regprocedure))=0 THEN
+   RAISE EXCEPTION 'Shop sales reader is missing package snapshots';
+ END IF;
+ IF position('sale_unit_name' in pg_get_functiondef('public.get_branch_sales(uuid,uuid,uuid)'::regprocedure))=0 THEN
+   RAISE EXCEPTION 'Branch sales reader is missing package snapshots';
+ END IF;
+ IF has_column_privilege('authenticated','public.branch_stock_receipt_items','purchase_unit_cost','SELECT')
+    OR has_column_privilege('authenticated','public.branch_stock_receipt_items','base_unit_cost_snapshot','SELECT') THEN
+   RAISE EXCEPTION 'Receipt costs are directly exposed to authenticated branch members';
+ END IF;
+ IF NOT has_column_privilege('authenticated','public.branch_stock_receipt_items','received_quantity','SELECT') THEN
+   RAISE EXCEPTION 'Safe receipt quantity snapshots are not readable';
+ END IF;
+ IF NOT has_function_privilege('authenticated',
+   'public.get_branch_stock_receipt_costs(uuid,uuid,uuid)','EXECUTE') THEN
+   RAISE EXCEPTION 'Role-gated receipt cost reader is not executable';
+ END IF;
+ IF (SELECT numeric_precision FROM information_schema.columns
+     WHERE table_schema='public' AND table_name='sale_items' AND column_name='unit_price') < 20
+    OR (SELECT numeric_scale FROM information_schema.columns
+     WHERE table_schema='public' AND table_name='sale_items' AND column_name='unit_price') < 6 THEN
+   RAISE EXCEPTION 'Sale unit price precision was narrowed';
+ END IF;
+END;
+$multi_unit_review_contract$;
+
 -- The migration defaults legacy employees to primary branch; remove that assignment
 -- so the negative test proves an employee assigned only to BR2 cannot use MAIN.
 DELETE FROM public.shop_member_branches
