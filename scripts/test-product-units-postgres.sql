@@ -22,7 +22,7 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_t
   SELECT EXISTS(SELECT 1 FROM public.shop_members sm WHERE sm.shop_id=p_shop_id AND sm.user_id=auth.uid() AND sm.role=ANY(p_roles));
 $$;
 CREATE OR REPLACE FUNCTION public.has_shop_permission(p_shop_id uuid,p_permission text)
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$
   SELECT p_permission='products.manage' AND EXISTS(SELECT 1 FROM public.shop_members sm WHERE sm.shop_id=p_shop_id AND sm.user_id=auth.uid() AND sm.role='manager');
 $$;
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
