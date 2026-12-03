@@ -171,7 +171,7 @@ BEGIN
     'cash',700,NULL,700
   );
   SELECT si.quantity,si.unit_price,si.unit_cost_snapshot,si.line_total,
-         si.sold_quantity_snapshot,si.sold_unit_label
+         si.sold_quantity_snapshot,si.sold_unit_label,si.purchase_unit_price_snapshot
   INTO v_item
   FROM public.sale_items si WHERE si.sale_id=v_bottle_sale;
   SELECT quantity INTO v_qty FROM public.branch_stock
@@ -180,7 +180,7 @@ BEGIN
   WHERE id='20000000-0000-0000-0000-000000000001';
   IF v_item.quantity<>1 OR v_item.unit_price<>700 OR v_item.unit_cost_snapshot<>583.333333
      OR v_item.line_total<>700 OR v_item.sold_quantity_snapshot<>1
-     OR v_item.sold_unit_label<>'piece' OR v_qty<>45 OR v_total<>49 THEN
+     OR v_item.sold_unit_label<>'piece' OR v_item.purchase_unit_price_snapshot<>583.333333 OR v_qty<>45 OR v_total<>49 THEN
     RAISE EXCEPTION 'One bottle sale must use its own price/cost and deduct exactly one base unit; line %, branch %, aggregate %',
       row_to_json(v_item),v_qty,v_total;
   END IF;
