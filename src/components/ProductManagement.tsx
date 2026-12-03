@@ -166,17 +166,25 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     if (!productId) {
       setBusy(false); setMessage("Bidhaa imehifadhiwa lakini kitambulisho chake hakikupatikana. Refresh kisha ujaribu tena."); return;
     }
-    const { error: baseUnitError } = await supabase.from("product_units").upsert({
-      shop_id: shopId, product_id: productId, unit_name: unit.trim(), conversion_factor: 1,
-      purchase_price: canViewCost ? baseCostValue : 0, selling_price: priceValue, is_base: true, active: true,
-    }, { onConflict: "shop_id,product_id,unit_name" });
-    if (baseUnitError) { setBusy(false); setMessage("Bidhaa imehifadhiwa lakini kipimo cha msingi hakijahifadhiwa. Hakikisha migration ya vipimo imepitishwa."); return; }
+    const existingUnits = unitRows[productId] ?? [];
+    const baseRow = existingUnits.find((row: any) => row.is_base);
+    const basePayload: Record<string, unknown> = { unit_name: unit.trim(), conversion_factor: 1, selling_price: priceValue, is_base: true, active: true };
+    if (canViewCost) basePayload.purchase_price = baseCostValue;
+    const baseWrite = baseRow
+      ? await supabase.from("product_units").update(basePayload).eq("id", baseRow.id).eq("shop_id", shopId)
+      : await supabase.from("product_units").insert({ ...basePayload, shop_id: shopId, product_id: productId });
+    if (baseWrite.error) { setBusy(false); setMessage("Bidhaa imehifadhiwa lakini kipimo cha msingi hakijahifadhiwa. Hakikisha migration ya vipimo imepitishwa."); return; }
+    const extraRow = existingUnits.find((row: any) => !row.is_base);
     if (hasBulk) {
-      const { error: bulkUnitError } = await supabase.from("product_units").upsert({
-        shop_id: shopId, product_id: productId, unit_name: bulkUnit.trim(), conversion_factor: factorValue,
-        purchase_price: canViewCost ? bulkCostValue : 0, selling_price: bulkPriceValue, is_base: false, active: true,
-      }, { onConflict: "shop_id,product_id,unit_name" });
-      if (bulkUnitError) { setBusy(false); setMessage("Bidhaa imehifadhiwa lakini bei ya kreti/boksi haijahifadhiwa. Hakiki kipimo kisha jaribu tena."); return; }
+      const bulkPayload: Record<string, unknown> = { unit_name: bulkUnit.trim(), conversion_factor: factorValue, selling_price: bulkPriceValue, is_base: false, active: true };
+      if (canViewCost) bulkPayload.purchase_price = bulkCostValue;
+      const bulkWrite = extraRow
+        ? await supabase.from("product_units").update(bulkPayload).eq("id", extraRow.id).eq("shop_id", shopId)
+        : await supabase.from("product_units").insert({ ...bulkPayload, shop_id: shopId, product_id: productId });
+      if (bulkWrite.error) { setBusy(false); setMessage("Bidhaa imehifadhiwa lakini bei ya kreti/boksi haijahifadhiwa. Hakiki kipimo kisha jaribu tena."); return; }
+    } else if (extraRow) {
+      const { error: deactivateError } = await supabase.from("product_units").update({ active: false }).eq("id", extraRow.id).eq("shop_id", shopId);
+      if (deactivateError) { setBusy(false); setMessage("Kipimo cha zamani hakikuweza kuzimwa. Hakiki bidhaa kisha jaribu tena."); return; }
     }
     if (selectedImage) {
       try {
