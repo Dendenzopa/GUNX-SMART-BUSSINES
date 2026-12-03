@@ -153,6 +153,15 @@ jobs:
         run: |
           createdb gunx_product_units_test
           PGDATABASE=gunx_product_units_test psql -v ON_ERROR_STOP=1 -f scripts/test-product-units-postgres.sql
+      - name: Run multi-unit checkout, pricing and stock integration against disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          createdb gunx_multi_unit_checkout_test
+          PGDATABASE=gunx_multi_unit_checkout_test psql -v ON_ERROR_STOP=1 -f scripts/test-multi-unit-checkout-postgres.sql
       - name: Run Pharmacy batch and FEFO migrations against disposable PostgreSQL
         env:
           PGHOST: 127.0.0.1
