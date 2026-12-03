@@ -45,7 +45,7 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "products.manage" }),
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "costs.view" }),
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "reports.profit" }),
-      supabase.from("product_units").select("id,product_id,unit_name,conversion_factor,purchase_price,selling_price,is_base,active").eq("shop_id", shopId).eq("active", true),
+      supabase.rpc("get_shop_product_units", { p_shop_id: shopId }),
     ]);
     const isOwner = !ownerResult.error && ownerResult.data === true;
     setCanManage(isOwner || (!permissionResult.error && permissionResult.data === true));
