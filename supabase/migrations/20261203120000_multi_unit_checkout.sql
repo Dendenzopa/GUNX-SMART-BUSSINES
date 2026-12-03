@@ -145,6 +145,51 @@ $sale_item$;
 end;
 $multi_unit_checkout$;
 
+-- Product-unit reads are served through a permission-aware RPC so staff who
+-- can sell products do not gain access to purchase costs.
+drop policy if exists product_units_member_select on public.product_units;
+drop policy if exists product_units_cost_select on public.product_units;
+create policy product_units_cost_select
+  on public.product_units for select to authenticated
+  using (
+    public.has_shop_role(shop_id, array['owner']::text[])
+    or public.has_shop_permission(shop_id, 'costs.view')
+    or public.has_shop_permission(shop_id, 'reports.profit')
+  );
+
+create or replace function public.get_shop_product_units(p_shop_id uuid)
+returns table(
+  id uuid, product_id uuid, unit_name text, conversion_factor numeric,
+  purchase_price numeric, selling_price numeric, is_base boolean, active boolean
+)
+language plpgsql
+stable
+security definer
+set search_path=public,pg_temp
+as $get_product_units$
+begin
+  if auth.uid() is null or not (
+    public.has_shop_role(p_shop_id, array['owner','manager','cashier','stockkeeper']::text[])
+    or public.has_shop_permission(p_shop_id,'products.read')
+  ) then
+    raise exception 'Product catalogue access required' using errcode='42501';
+  end if;
+  return query
+  select pu.id,pu.product_id,pu.unit_name,pu.conversion_factor,
+    case when public.has_shop_role(p_shop_id,array['owner']::text[])
+      or public.has_shop_permission(p_shop_id,'costs.view')
+      or public.has_shop_permission(p_shop_id,'reports.profit')
+      then pu.purchase_price else null::numeric end,
+    pu.selling_price,pu.is_base,pu.active
+  from public.product_units pu
+  join public.products p on p.id=pu.product_id and p.shop_id=pu.shop_id
+  where pu.shop_id=p_shop_id and pu.active and p.active
+  order by pu.product_id,pu.is_base desc,pu.unit_name;
+end;
+$get_product_units$;
+revoke all on function public.get_shop_product_units(uuid) from public,anon;
+grant execute on function public.get_shop_product_units(uuid) to authenticated;
+
 -- Expose the immutable unit and price snapshots through the existing branch
 -- sales reader. Cost fields remain hidden unless the reader already has cost access.
 do $multi_unit_sales_reader$
