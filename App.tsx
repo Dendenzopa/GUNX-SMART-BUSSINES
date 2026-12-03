@@ -129,6 +129,7 @@ function Dashboard() {
 
  const [products,setProducts]=useState<Product[]>(supabaseConfigured ? [] : demoProducts);
  const [productUnits,setProductUnits]=useState<ProductSellUnit[]>([]);
+ const productUnitRequest=useRef(0);
  const [sales,setSales]=useState<Sale[]>(supabaseConfigured ? [] : demoSales);
  const [refundTotal,setRefundTotal]=useState(0);
  const [refunds,setRefunds]=useState<RefundRecord[]>([]);
@@ -269,7 +270,7 @@ function Dashboard() {
    setPendingOutbox(items);
    if(cached.length){
     const reserved=new Map<string,number>();
-    items.forEach(item=>item.items.forEach(line=>reserved.set(line.product_id,(reserved.get(line.product_id)??0)+line.quantity)));
+    items.forEach(item=>item.items.forEach(line=>reserved.set(line.product_id,(reserved.get(line.product_id)??0)+line.quantity*(line.unit_multiplier??1))));
     setProducts(cached.map(product=>({...product,stockQuantity:Math.max(0,product.stockQuantity-(reserved.get(product.id)??0))})));
     setHasShopProductCache(true);
    }
@@ -437,11 +438,15 @@ function Dashboard() {
  useEffect(()=>{if(screen==="Stock"&&businessMode!=="pharmacy"&&supabaseConfigured)void loadBranchStockPanel(activeBranchId);else{stockPanelRequest.current++;setStockAdjustmentHistory([]);setStockPanelBranchId(null);}},[screen,shopId,activeBranchId,businessMode]);
  useEffect(()=>{if(isPlatformAdmin||!supabaseConfigured||!activeBranchId||businessMode==="pharmacy")return;void Promise.all([loadBranchStockAlerts(activeBranchId),refreshProductsFromCloud()]);const poll=setInterval(()=>{if(AppState.currentState==="active")void Promise.all([loadBranchStockAlerts(activeBranchId),refreshProductsFromCloud()]);},45000);return()=>clearInterval(poll);},[shopId,userId,activeBranchId,businessMode,isPlatformAdmin]);
  async function refreshProductUnitsFromCloud() {
-   if(!supabase||!shopId){setProductUnits([]);return;}
-   const {data,error}=await supabase.rpc("get_shop_product_units",{p_shop_id:shopId});
-   if(!error)setProductUnits((data??[]).map((row:any)=>({...row,conversion_factor:Number(row.conversion_factor),selling_price:Number(row.selling_price),purchase_price:row.purchase_price==null?null:Number(row.purchase_price)})));
+   const requestId=++productUnitRequest.current;
+   const targetShopId=shopId;
+   if(!supabase||!targetShopId){setProductUnits([]);return;}
+   const {data,error}=await supabase.rpc("get_shop_product_units",{p_shop_id:targetShopId});
+   if(requestId!==productUnitRequest.current||targetShopId!==shopId)return;
+   if(error){setProductUnits([]);return;}
+   setProductUnits((data??[]).map((row:any)=>({...row,conversion_factor:Number(row.conversion_factor),selling_price:Number(row.selling_price),purchase_price:row.purchase_price==null?null:Number(row.purchase_price)})));
   }
- useEffect(()=>{void refreshProductUnitsFromCloud();},[shopId,userId]);
+ useEffect(()=>{productUnitRequest.current++;setProductUnits([]);void refreshProductUnitsFromCloud();},[shopId,userId]);
  async function refreshProductsFromCloud() {
    if(!supabase||!shopId||!activeBranchId)return;
    const [{data,error},{data:branchRows,error:branchError}]=await Promise.all([supabase.rpc("get_shop_products",{p_shop_id:shopId}),supabase.rpc("get_branch_stock",{p_shop_id:shopId,p_branch_id:activeBranchId})]);
@@ -778,7 +783,7 @@ function Dashboard() {
   const lines=cart.map(line=>{const p=products.find(item=>item.id===line.productId);if(!p)throw new Error("Bidhaa haipo kwenye orodha ya ndani.");const factor=line.unitMultiplier??1;if(line.quantity*factor>p.stockQuantity)throw new Error("Stock ya "+p.name+" haitoshi kulingana na cache ya mwisho.");const sellPrice=line.unitPrice??p.sellingPrice;const costPrice=line.unitCost??p.costPrice;return {productId:p.id,productName:p.name,quantity:line.quantity*factor,unitPrice:sellPrice/factor,unitCost:costPrice/factor,lineTotal:sellPrice*line.quantity,soldQuantity:line.quantity,soldUnit:line.unit??p.unit,unitConversionFactor:factor,sellUnitPrice:sellPrice,purchaseUnitPrice:costPrice};});
   const total=lines.reduce((sum,line)=>sum+line.lineTotal,0);
   const sale:Sale={id:"pending-"+key,receiptNumber:"PENDING-"+key.slice(0,8).toUpperCase(),createdAt:new Date().toISOString(),lines,subtotal:total,discount:0,total,amountPaid:total,balance:0,paymentMethod:"cash",status:"pending_sync"};
-  const item:PendingSale={shopId,branchId:activeBranchId,idempotencyKey:key,items:cart.map(line=>({product_id:line.productId,quantity:line.quantity,unit:line.unit,unit_id:line.unitId})),sale,queuedAt:new Date().toISOString()};
+  const item:PendingSale={shopId,branchId:activeBranchId,idempotencyKey:key,items:cart.map(line=>({product_id:line.productId,quantity:line.quantity,unit:line.unit,unit_id:line.unitId,unit_multiplier:line.unitMultiplier??1})),sale,queuedAt:new Date().toISOString()};
   const next=[...pendingOutbox.filter(entry=>entry.idempotencyKey!==key),item];
   await writePendingSales(shopId,userId,effectiveRole,next);
   setPendingOutbox(next);setSales(current=>[sale,...current]);
