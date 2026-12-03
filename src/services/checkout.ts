@@ -5,6 +5,7 @@ export interface CheckoutLineInput {
   product_id: string;
   quantity: number;
   unit?: string;
+  unit_id?: string | null;
 }
 
 export interface CheckoutInput {
