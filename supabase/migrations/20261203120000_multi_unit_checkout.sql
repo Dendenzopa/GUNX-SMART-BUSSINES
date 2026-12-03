@@ -81,10 +81,11 @@ $unit_guard$;
     raise exception 'Multi-unit checkout could not convert branch stock validation';
   end if;
 
-  v_old := 'select * into v_product from public.products p
-    where p.id = v_item.product_id and p.shop_id = p_shop_id for update;';
-  if position(v_old in v_def)=0 then raise exception 'Multi-unit checkout sale-item product lookup anchor missing'; end if;
-  v_new := v_old || $second_unit$
+  v_def := regexp_replace(
+    v_def,
+    $pattern$select[[:space:]]+\*[[:space:]]+into[[:space:]]+v_product[[:space:]]+from[[:space:]]+public\.products[[:space:]]+p[[:space:]]+where[[:space:]]+p\.id[[:space:]]*=[[:space:]]*v_item\.product_id[[:space:]]+and[[:space:]]+p\.shop_id[[:space:]]*=[[:space:]]*p_shop_id[[:space:]]+for update;$pattern$,
+    $replacement$select * into v_product from public.products p
+    where p.id=v_item.product_id and p.shop_id=p_shop_id for update;
     if v_item.unit_id is null then
       select * into v_unit from public.product_units pu
       where pu.shop_id=p_shop_id and pu.product_id=v_product.id and pu.is_base and pu.active
@@ -95,36 +96,42 @@ $unit_guard$;
       for share;
     end if;
     if not found then raise exception 'Selected product unit is invalid or inactive'; end if;
-    v_stock_quantity := round(v_item.quantity * v_unit.conversion_factor, 3);
-$second_unit$;
+    v_stock_quantity := round(v_item.quantity * v_unit.conversion_factor, 3);$replacement$,
+    'gi'
+  );
+  if position('v_stock_quantity := round(v_item.quantity * v_unit.conversion_factor, 3);' in v_def)=0 then
+    raise exception 'Multi-unit checkout could not adapt sale-item unit lookup';
+  end if;
+
   v_def := replace(v_def,v_old,v_new);
 
-  v_def := replace(v_def,
-    'v_line := round(v_product.selling_price * v_item.quantity, 2);',
-    'v_line := round(v_unit.selling_price * v_item.quantity, 2);'
+  v_def := regexp_replace(
+    v_def,
+    $pattern$v_line[[:space:]]*:=?[[:space:]]*round\(v_product\.selling_price[[:space:]]*\*[[:space:]]*v_item\.quantity,[[:space:]]*2\);$pattern$,
+    'v_line := round(v_unit.selling_price * v_item.quantity, 2);',
+    'gi'
   );
   if position('v_line := round(v_unit.selling_price * v_item.quantity, 2);' in v_def)=0 then
     raise exception 'Multi-unit checkout could not replace unit selling price';
   end if;
 
-  v_old := 'insert into public.sale_items(sale_id, product_id, product_name_snapshot, quantity, unit_price, unit_cost_snapshot, line_total)
-    values(v_sale_id, v_product.id, v_product.name, v_item.quantity, v_product.selling_price, v_product.cost_price, v_line);';
-  if position(v_old in v_def)=0 then raise exception 'Multi-unit checkout sale item insert anchor missing'; end if;
-  v_new := $sale_item$
-insert into public.sale_items(
-      sale_id, product_id, product_name_snapshot, quantity, unit_price,
-      unit_cost_snapshot, line_total, sold_quantity_snapshot, sold_unit_label,
-      unit_conversion_factor_snapshot, sell_unit_price_snapshot, purchase_unit_price_snapshot
+  v_def := regexp_replace(
+    v_def,
+    $pattern$insert into public\.sale_items\(sale_id,[[:space:]]*product_id,[[:space:]]*product_name_snapshot,[[:space:]]*quantity,[[:space:]]*unit_price,[[:space:]]*unit_cost_snapshot,[[:space:]]*line_total\)[[:space:]]+values\(v_sale_id,[[:space:]]*v_product\.id,[[:space:]]*v_product\.name,[[:space:]]*v_item\.quantity,[[:space:]]*v_product\.selling_price,[[:space:]]*v_product\.cost_price,[[:space:]]*v_line\);$pattern$,
+    $replacement$insert into public.sale_items(
+      sale_id,product_id,product_name_snapshot,quantity,unit_price,unit_cost_snapshot,line_total,
+      sold_quantity_snapshot,sold_unit_label,unit_conversion_factor_snapshot,sell_unit_price_snapshot,purchase_unit_price_snapshot
     )
     values(
-      v_sale_id, v_product.id, v_product.name, v_stock_quantity,
-      round(v_unit.selling_price / v_unit.conversion_factor, 6),
-      round(v_unit.purchase_price / v_unit.conversion_factor, 6),
-      v_line, v_item.quantity, v_unit.unit_name, v_unit.conversion_factor,
-      v_unit.selling_price, v_unit.purchase_price
-    );
-$sale_item$;
-  v_def := replace(v_def,v_old,v_new);
+      v_sale_id,v_product.id,v_product.name,v_stock_quantity,
+      round(v_unit.selling_price/v_unit.conversion_factor,6),
+      round(v_unit.purchase_price/v_unit.conversion_factor,6),
+      v_line,v_item.quantity,v_unit.unit_name,v_unit.conversion_factor,
+      v_unit.selling_price,v_unit.purchase_price
+    );$replacement$,
+    'gi'
+  );
+  if position('sold_quantity_snapshot' in v_def)=0 then raise exception 'Multi-unit checkout could not add sale unit snapshots'; end if;
 
   v_def := replace(v_def,
     'update public.branch_stock set quantity=quantity-v_item.quantity,updated_at=now()',
