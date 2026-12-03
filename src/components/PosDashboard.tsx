@@ -384,7 +384,7 @@ export default function PosDashboard(p: Props) {
                     selectTextOnFocus
                     style={s.quantityValue}
                   />
-                  <Pressable accessibilityRole="button" accessibilityLabel={t("Ongeza idadi", "Increase quantity")} onPress={() => p.onAdd(product, line.unit, multiplier)} style={s.quantityButton}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("Ongeza idadi", "Increase quantity")} onPress={() => p.onAdd(product, line.unit, multiplier, line.unitId, line.unitPrice, line.unitCost)} style={s.quantityButton}>
                     <Text style={s.quantityButtonText}>＋</Text>
                   </Pressable>
                 </View>
