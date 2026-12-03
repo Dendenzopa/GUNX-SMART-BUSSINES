@@ -4,6 +4,8 @@
 \ir ../scripts/test-branch-aware-checkout-postgres.sql
 \ir ../supabase/migrations/20261203093000_general_product_units.sql
 \ir ../supabase/migrations/20261203120000_multi_unit_checkout.sql
+\ir ../supabase/migrations/0008_sale_returns_refunds.sql
+\ir ../supabase/migrations/20261203130000_branch_refund_stock.sql
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.product_units TO authenticated;
 
@@ -19,6 +21,9 @@ DECLARE
   v_total numeric;
   v_item record;
   v_movements integer;
+  v_sale_item uuid;
+  v_refund numeric;
+  v_refund_total numeric;
 BEGIN
   SELECT id INTO v_branch FROM public.branches
   WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
@@ -92,6 +97,46 @@ BEGIN
       v_qty,v_movements,v_total;
   END IF;
 
+  SELECT id INTO v_sale_item FROM public.sale_items WHERE sale_id=v_sale;
+  SELECT refund_total INTO v_refund FROM public.refund_sale(
+    '00000000-0000-0000-0000-000000000001',v_sale,
+    '77777777-7777-4777-8777-777777777771',
+    jsonb_build_array(jsonb_build_object('sale_item_id',v_sale_item,'quantity',1)),
+    'Return one bottle from a crate','cash'
+  );
+  IF v_refund<>666.67 THEN
+    RAISE EXCEPTION 'First partial return should refund 666.67 TZS, got %',v_refund;
+  END IF;
+  SELECT quantity INTO v_qty FROM public.branch_stock
+  WHERE branch_id=v_branch AND product_id='20000000-0000-0000-0000-000000000001';
+  IF v_qty<>23 THEN RAISE EXCEPTION 'One returned bottle should restore one base unit, got %',v_qty; END IF;
+
+  SELECT refund_total INTO v_refund FROM public.refund_sale(
+    '00000000-0000-0000-0000-000000000001',v_sale,
+    '77777777-7777-4777-8777-777777777772',
+    jsonb_build_array(jsonb_build_object('sale_item_id',v_sale_item,'quantity',23)),
+    'Return remaining bottles from the crate','cash'
+  );
+  IF v_refund<>15333.33 THEN
+    RAISE EXCEPTION 'Remaining crate return should refund 15333.33 TZS, got %',v_refund;
+  END IF;
+  SELECT coalesce(sum(refund_total),0) INTO v_refund_total
+  FROM public.sale_refunds WHERE sale_id=v_sale;
+  SELECT quantity INTO v_qty FROM public.branch_stock
+  WHERE branch_id=v_branch AND product_id='20000000-0000-0000-0000-000000000001';
+  SELECT stock_quantity INTO v_total FROM public.products
+  WHERE id='20000000-0000-0000-0000-000000000001';
+  SELECT count(*) INTO v_movements FROM public.branch_stock_movements
+  WHERE refund_id IN (SELECT id FROM public.sale_refunds WHERE sale_id=v_sale)
+    AND movement_type='sale_return_in' AND quantity_change>0;
+  IF v_refund_total<>16000 OR v_qty<>46 OR v_total<>50 OR v_movements<>2 THEN
+    RAISE EXCEPTION 'Full crate return must restore 24 branch/aggregate units and refund exactly 16000; got refund %, branch %, aggregate %, ledger rows %',
+      v_refund_total,v_qty,v_total,v_movements;
+  END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.sales WHERE id=v_sale AND status='refunded') THEN
+    RAISE EXCEPTION 'Sale status did not change to refunded after full base-unit return';
+  END IF;
+
   BEGIN
     PERFORM public.checkout_sale_in_branch(
       '00000000-0000-0000-0000-000000000001',v_branch,
@@ -103,11 +148,11 @@ BEGIN
       'cash',16000,NULL,14000
     );
     RAISE EXCEPTION 'Tampered client expected total unexpectedly passed';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM='Tampered client expected total unexpectedly passed' THEN RAISE; END IF;
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    NULL;
   END;
 END;
 $multi_unit_sale$;
 RESET ROLE;
 
-SELECT 'Multi-unit crate checkout: server price, 24-unit stock decrement, exact purchase-cost snapshot and idempotency passed.' AS result;
+SELECT 'Multi-unit checkout and partial/full refunds: server price, exact snapshots, 24-unit stock decrement/restore, branch ledger and idempotency passed.' AS result;
