@@ -149,7 +149,7 @@ export default function PosDashboard(p: Props) {
     <View style={s.content}>
       <View style={s.titleRow}>
         <View style={{ flex: 1 }}>
-          <Text style={s.title}>{t("Muhtasari wa POS", "POS Overview")}</Text>
+          <Text style={s.eyebrow}>GUNX SMART BUSINESS</Text><Text style={s.title}>{t("Muhtasari wa POS", "POS Overview")}</Text>
           <Text style={s.muted}>{t("Mauzo na shughuli za biashara yako", "Your business sales and activity")}</Text>
         </View>
         <View style={s.status}>
