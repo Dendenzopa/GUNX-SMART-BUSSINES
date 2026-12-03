@@ -8,6 +8,7 @@
 \ir ../supabase/migrations/20261203130000_branch_refund_stock.sql
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.product_units TO authenticated;
+GRANT SELECT ON public.sale_refunds, public.sale_refund_items TO authenticated;
 
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
