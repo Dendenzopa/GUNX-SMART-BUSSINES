@@ -164,8 +164,8 @@ BEGIN
       'cash',16000,NULL,14000
     );
     RAISE EXCEPTION 'Tampered client expected total unexpectedly passed';
-  EXCEPTION WHEN SQLSTATE '22023' THEN
-    NULL;
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'PRICE_CHANGED' AND SQLERRM NOT LIKE 'PRICE_CHANGED:%' THEN RAISE; END IF;
   END;
 END;
 $multi_unit_sale$;
