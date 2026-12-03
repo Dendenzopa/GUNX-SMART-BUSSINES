@@ -17,7 +17,8 @@ alter table public.sale_items
 -- into 24 bottles still totals exactly 14,000 TZS when profit is calculated.
 alter table public.sale_items
   alter column unit_price type numeric(14,6) using unit_price::numeric(14,6),
-  alter column unit_cost_snapshot type numeric(14,6) using unit_cost_snapshot::numeric(14,6);
+  alter column unit_cost_snapshot type numeric(14,6) using unit_cost_snapshot::numeric(14,6),
+  alter column purchase_unit_price_snapshot type numeric(14,6) using purchase_unit_price_snapshot::numeric(14,6);
 
 update public.sale_items si
 set sold_quantity_snapshot = si.quantity,
