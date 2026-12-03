@@ -3,8 +3,8 @@
 -- refunds, cost snapshots and existing profit calculations remain consistent.
 
 alter table public.sale_items
-  alter column unit_price type numeric(14,6)
-  using unit_price::numeric(14,6);
+  alter column unit_price type numeric(20,6)
+  using unit_price::numeric(20,6);
 
 do $multi_unit_checkout$
 declare

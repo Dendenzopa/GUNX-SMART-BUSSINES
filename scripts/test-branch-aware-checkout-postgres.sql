@@ -197,6 +197,25 @@ RESET ROLE;
 
 \ir ../supabase/migrations/20261130160000_branch_aware_checkout.sql
 \ir ../supabase/migrations/20261202140000_branch_split_payments.sql
+
+-- Preserve a legacy high-price sale row across the first Multi-Unit precision migration.
+-- This value is valid in the pre-existing numeric(14,2) column and must not overflow.
+INSERT INTO public.sales(
+ id,shop_id,receipt_number,status,subtotal,discount,total,amount_paid
+) VALUES (
+ '30000000-0000-0000-0000-000000000099',
+ '00000000-0000-0000-0000-000000000001',
+ 'LEGACY-HIGH-PRICE','completed',999999999999.99,0,999999999999.99,999999999999.99
+);
+INSERT INTO public.sale_items(
+ id,sale_id,product_id,product_name_snapshot,quantity,unit_price,unit_cost_snapshot,line_total
+) VALUES (
+ '40000000-0000-0000-0000-000000000099',
+ '30000000-0000-0000-0000-000000000099',
+ '20000000-0000-0000-0000-000000000001','Legacy high-price item',
+ 1,999999999999.99,0,999999999999.99
+);
+
 \ir ../supabase/migrations/20261202150000_general_business_multi_unit_checkout.sql
 \ir ../supabase/migrations/20261203100000_multi_unit_review_fixes.sql
 
@@ -234,6 +253,13 @@ BEGIN
  IF NOT has_function_privilege('authenticated',
    'public.get_branch_stock_receipt_costs(uuid,uuid,uuid)','EXECUTE') THEN
    RAISE EXCEPTION 'Role-gated receipt cost reader is not executable';
+ END IF;
+ IF NOT EXISTS(
+   SELECT 1 FROM public.sale_items
+   WHERE id='40000000-0000-0000-0000-000000000099'
+     AND unit_price=999999999999.99
+ ) THEN
+   RAISE EXCEPTION 'Legacy high-price sale item was not preserved by the precision migration';
  END IF;
  IF (SELECT numeric_precision FROM information_schema.columns
      WHERE table_schema='public' AND table_name='sale_items' AND column_name='unit_price') < 20
