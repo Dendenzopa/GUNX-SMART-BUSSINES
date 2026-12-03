@@ -36,7 +36,7 @@ BEGIN
   WHERE shop_id='00000000-0000-0000-0000-000000000001'
     AND product_id='20000000-0000-0000-0000-000000000001' AND is_base;
   UPDATE public.product_units
-  SET purchase_price=583.33,selling_price=700
+  SET purchase_price=583.333333,selling_price=700
   WHERE id=v_base_unit;
 
   INSERT INTO public.product_units(
@@ -178,7 +178,7 @@ BEGIN
   WHERE branch_id=v_branch AND product_id='20000000-0000-0000-0000-000000000001';
   SELECT stock_quantity INTO v_total FROM public.products
   WHERE id='20000000-0000-0000-0000-000000000001';
-  IF v_item.quantity<>1 OR v_item.unit_price<>700 OR v_item.unit_cost_snapshot<>583.33
+  IF v_item.quantity<>1 OR v_item.unit_price<>700 OR v_item.unit_cost_snapshot<>583.333333
      OR v_item.line_total<>700 OR v_item.sold_quantity_snapshot<>1
      OR v_item.sold_unit_label<>'piece' OR v_qty<>45 OR v_total<>49 THEN
     RAISE EXCEPTION 'One bottle sale must use its own price/cost and deduct exactly one base unit; line %, branch %, aggregate %',
