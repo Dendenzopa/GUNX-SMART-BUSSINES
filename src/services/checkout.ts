@@ -5,6 +5,7 @@ export interface CheckoutLineInput {
   product_id: string;
   quantity: number;
   unit?: string;
+  unit_option_id?: string | null;
 }
 
 export interface CheckoutInput {
@@ -67,7 +68,7 @@ function parseCheckoutResult(data: any): CheckoutResult {
  * The server recalculates prices, locks branch stock, applies tenant/role checks,
  * and keeps the same idempotency key safe for retries.
  */
-async function submitWithRpc(input: CheckoutInput, rpcName: "checkout_sale_in_branch" | "checkout_pharmacy_sale_in_branch"): Promise<CheckoutResult> {
+async function submitWithRpc(input: CheckoutInput, rpcName: "checkout_sale_multi_unit_in_branch" | "checkout_pharmacy_sale_in_branch"): Promise<CheckoutResult> {
   validateCheckoutBase(input);
   const { data, error } = await supabase!.rpc(rpcName, {
     p_shop_id: input.shopId,
@@ -108,7 +109,7 @@ export async function submitCheckoutWithPaymentSplits(input: SplitCheckoutInput)
   }
   if (paid - input.expectedTotal > 0.001) throw new Error("Jumla ya malipo imezidi jumla ya mauzo.");
   if (paid < input.expectedTotal && !input.customerId) throw new Error("Chagua mteja kabla ya kuweka salio kama deni.");
-  const { data, error } = await supabase!.rpc("checkout_sale_with_payment_splits", {
+  const { data, error } = await supabase!.rpc("checkout_sale_multi_unit_with_payment_splits", {
     p_shop_id: input.shopId,
     p_branch_id: input.branchId,
     p_idempotency_key: input.idempotencyKey,
@@ -122,7 +123,7 @@ export async function submitCheckoutWithPaymentSplits(input: SplitCheckoutInput)
 }
 
 export function submitCheckout(input: CheckoutInput): Promise<CheckoutResult> {
-  return submitWithRpc(input, "checkout_sale_in_branch");
+  return submitWithRpc(input, "checkout_sale_multi_unit_in_branch");
 }
 
 export function submitPharmacyCheckout(input: CheckoutInput): Promise<CheckoutResult> {

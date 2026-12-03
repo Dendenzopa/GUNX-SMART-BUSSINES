@@ -1,4 +1,5 @@
 \set ON_ERROR_STOP on
+\set SKIP_MULTI_UNIT_CHECKOUT true
 \ir test-branch-aware-checkout-postgres.sql
 
 ALTER TABLE public.debts ADD COLUMN id uuid NOT NULL DEFAULT gen_random_uuid();

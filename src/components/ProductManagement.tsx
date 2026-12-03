@@ -11,11 +11,12 @@ import { File } from "expo-file-system";
 import { supabase } from "../lib/supabase";
 import { formatTZS } from "../domain/money";
 import type { Product } from "../domain/types";
+import ProductUnitOptionsPanel from "./ProductUnitOptionsPanel";
 
-type Props = { shopId: string | null; onProductsChanged: () => void; darkMode?: boolean };
+type Props = { shopId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en" };
 type SelectedImage = { uri: string; mimeType?: string | null };
 
-export default function ProductManagement({ shopId, onProductsChanged, darkMode = true }: Props) {
+export default function ProductManagement({ shopId, onProductsChanged, darkMode = true, language = "sw" }: Props) {
   const [items, setItems] = useState<Product[]>([]);
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
@@ -230,21 +231,31 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     {!!message && !canManage && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
     <View style={s.row}><Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Katalogi ya bidhaa ({items.filter(p => p.active).length})</Text><Pressable onPress={load}><Text style={[s.refresh, !darkMode && { color: "#087A5A" }]}>Refresh</Text></Pressable></View>
     {busy && <ActivityIndicator color="#43C99A"/>}
-    {items.map(p => <View key={p.id} style={[s.item, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
-      <View style={s.itemPhoto}>
-        {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={s.itemPhotoImage} resizeMode="cover"/> : <Text style={s.itemPhotoPlaceholder}>▣</Text>}
+    {items.map(p => <View key={p.id} style={{ marginTop: 9 }}>
+      <View style={[s.item, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC", marginTop: 0 }]}>
+        <View style={s.itemPhoto}>
+          {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={s.itemPhotoImage} resizeMode="cover"/> : <Text style={s.itemPhotoPlaceholder}>▣</Text>}
+        </View>
+        <View style={s.itemDetails}>
+          <Text style={[s.name, !darkMode && { color: "#142D42" }]}>{p.name} {!p.active ? "(Imefichwa)" : ""}</Text>
+          <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{p.sku || "Hakuna SKU"} · {p.unit} · Stock {p.stockQuantity}</Text>
+          <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>{canViewCost ? `Gharama ${formatTZS(p.costPrice)} · ` : ""}Bei {formatTZS(p.sellingPrice)}</Text>
+        </View>
+        {canManage && <View style={s.actions}>
+          {p.active ? <>
+            <Pressable onPress={() => startEdit(p)} style={s.small}><Text style={s.buttonText}>Hariri</Text></Pressable>
+            <Pressable onPress={() => archive(p)} style={s.small}><Text style={s.buttonText}>Ficha</Text></Pressable>
+          </> : <Pressable onPress={() => restore(p)} style={s.small}><Text style={s.buttonText}>Rejesha</Text></Pressable>}
+        </View>}
       </View>
-      <View style={s.itemDetails}>
-        <Text style={[s.name, !darkMode && { color: "#142D42" }]}>{p.name} {!p.active ? "(Imefichwa)" : ""}</Text>
-        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{p.sku || "Hakuna SKU"} · {p.unit} · Stock {p.stockQuantity}</Text>
-        <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>{canViewCost ? `Gharama ${formatTZS(p.costPrice)} · ` : ""}Bei {formatTZS(p.sellingPrice)}</Text>
-      </View>
-      {canManage && <View style={s.actions}>
-        {p.active ? <>
-          <Pressable onPress={() => startEdit(p)} style={s.small}><Text style={s.buttonText}>Hariri</Text></Pressable>
-          <Pressable onPress={() => archive(p)} style={s.small}><Text style={s.buttonText}>Ficha</Text></Pressable>
-        </> : <Pressable onPress={() => restore(p)} style={s.small}><Text style={s.buttonText}>Rejesha</Text></Pressable>}
-      </View>}
+      <ProductUnitOptionsPanel
+        shopId={shopId}
+        product={{ id: p.id, name: p.name, unit: p.unit }}
+        canManage={canManage && p.active}
+        darkMode={darkMode}
+        language={language}
+        onChanged={onProductsChanged}
+      />
     </View>)}
     {!busy && items.length === 0 && <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Bado hakuna bidhaa. Ongeza bidhaa ya kwanza hapo juu.</Text>}
   </ScrollView>;
