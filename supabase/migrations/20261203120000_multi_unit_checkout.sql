@@ -195,7 +195,7 @@ begin
     pu.selling_price,pu.is_base,pu.active
   from public.product_units pu
   join public.products p on p.id=pu.product_id and p.shop_id=pu.shop_id
-  where pu.shop_id=p_shop_id and pu.active and p.active
+  where pu.shop_id=p_shop_id and p.active
   order by pu.product_id,pu.is_base desc,pu.unit_name;
 end;
 $get_product_units$;
