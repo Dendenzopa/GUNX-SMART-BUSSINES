@@ -1,6 +1,11 @@
 -- GUNX SMART BUSINESS: authoritative multi-unit General Business checkout.
 -- POS sends product_id + selected unit_id + sold quantity. The server loads the
 -- unit conversion and prices from product_units; stock remains in base units.
+-- A base unit's purchase cost can be a repeating decimal (14,000 / 24).
+-- Preserve six decimal places so individual-unit profit does not lose cents.
+alter table public.product_units
+  alter column purchase_price type numeric(14,6) using purchase_price::numeric(14,6);
+
 alter table public.sale_items
   add column if not exists sold_quantity_snapshot numeric(14,3) not null default 1,
   add column if not exists sold_unit_label text not null default 'piece',
