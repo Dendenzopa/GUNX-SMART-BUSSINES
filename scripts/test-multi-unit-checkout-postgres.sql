@@ -40,6 +40,21 @@ BEGIN
     'crate',24,14000,16000,false,true
   ) RETURNING id INTO v_unit;
 
+  -- Cashier can select a sell unit and its retail price, but cannot read costs.
+  PERFORM set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000004',false);
+  IF (SELECT count(*) FROM public.product_units
+      WHERE shop_id='00000000-0000-0000-0000-000000000001')<>0 THEN
+    RAISE EXCEPTION 'Cashier direct table read exposed product unit purchase prices';
+  END IF;
+  IF EXISTS(
+    SELECT 1 FROM public.get_shop_product_units('00000000-0000-0000-0000-000000000001')
+    WHERE product_id='20000000-0000-0000-0000-000000000001'
+      AND (purchase_price IS NOT NULL OR selling_price IS NULL)
+  ) THEN
+    RAISE EXCEPTION 'Permission-aware product-unit RPC exposed purchase cost or hid selling price';
+  END IF;
+  PERFORM set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+
   PERFORM public.receive_branch_stock(
     '00000000-0000-0000-0000-000000000001',v_branch,
     '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":24}]'::jsonb,
