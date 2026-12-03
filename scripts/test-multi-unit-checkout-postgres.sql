@@ -16,6 +16,8 @@ DO $multi_unit_sale$
 DECLARE
   v_branch uuid;
   v_unit uuid;
+  v_base_unit uuid;
+  v_bottle_sale uuid;
   v_sale uuid;
   v_replay uuid;
   v_qty numeric;
@@ -30,9 +32,12 @@ BEGIN
   SELECT id INTO v_branch FROM public.branches
   WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
 
-  SELECT id INTO v_unit FROM public.product_units
+  SELECT id INTO v_base_unit FROM public.product_units
   WHERE shop_id='00000000-0000-0000-0000-000000000001'
     AND product_id='20000000-0000-0000-0000-000000000001' AND is_base;
+  UPDATE public.product_units
+  SET purchase_price=583.33,selling_price=700
+  WHERE id=v_base_unit;
 
   INSERT INTO public.product_units(
     shop_id,product_id,unit_name,conversion_factor,purchase_price,selling_price,is_base,active
@@ -154,6 +159,32 @@ BEGIN
     RAISE EXCEPTION 'Sale status did not change to refunded after full base-unit return';
   END IF;
 
+  -- Sell one bottle/base unit at its own retail price and purchase cost.
+  SELECT sale_id INTO v_bottle_sale
+  FROM public.checkout_sale_in_branch(
+    '00000000-0000-0000-0000-000000000001',v_branch,
+    '88888888-8888-4888-8888-888888888881',
+    jsonb_build_array(jsonb_build_object(
+      'product_id','20000000-0000-0000-0000-000000000001',
+      'unit_id',v_base_unit,'quantity',1
+    )),
+    'cash',700,NULL,700
+  );
+  SELECT si.quantity,si.unit_price,si.unit_cost_snapshot,si.line_total,
+         si.sold_quantity_snapshot,si.sold_unit_label
+  INTO v_item
+  FROM public.sale_items si WHERE si.sale_id=v_bottle_sale;
+  SELECT quantity INTO v_qty FROM public.branch_stock
+  WHERE branch_id=v_branch AND product_id='20000000-0000-0000-0000-000000000001';
+  SELECT stock_quantity INTO v_total FROM public.products
+  WHERE id='20000000-0000-0000-0000-000000000001';
+  IF v_item.quantity<>1 OR v_item.unit_price<>700 OR v_item.unit_cost_snapshot<>583.33
+     OR v_item.line_total<>700 OR v_item.sold_quantity_snapshot<>1
+     OR v_item.sold_unit_label<>'piece' OR v_qty<>45 OR v_total<>49 THEN
+    RAISE EXCEPTION 'One bottle sale must use its own price/cost and deduct exactly one base unit; line %, branch %, aggregate %',
+      row_to_json(v_item),v_qty,v_total;
+  END IF;
+
   BEGIN
     PERFORM public.checkout_sale_in_branch(
       '00000000-0000-0000-0000-000000000001',v_branch,
@@ -172,4 +203,4 @@ END;
 $multi_unit_sale$;
 RESET ROLE;
 
-SELECT 'Multi-unit checkout and partial/full refunds: server price, exact snapshots, 24-unit stock decrement/restore, branch ledger and idempotency passed.' AS result;
+SELECT 'Multi-unit checkout and returns: crate at 16,000 TZS, bottle at 700 TZS, 24-unit stock decrement/restore, purchase-cost snapshots, branch ledger and idempotency passed.' AS result;
