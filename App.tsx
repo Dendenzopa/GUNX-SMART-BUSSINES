@@ -456,7 +456,10 @@ function Dashboard() {
  function add(p:Product,unit?:string,unitMultiplier=1,unitId?:string,unitPrice?:number,unitCost?:number) {
   if(pendingCheckoutKey){setNotice("Malizia au thibitisha mauzo yaliyosubiri kabla ya kubadilisha cart.");return;}
   setCart(current=>{
-   const existing=current.find(x=>x.productId===p.id&&((x.unitId??x.unit??"")===(unitId??unit??"")));
+   const selectedUnitKey=unitId??unit??"";
+   const existing=current.find(x=>x.productId===p.id&&((x.unitId??x.unit??"")===selectedUnitKey));
+   const otherUnit=current.find(x=>x.productId===p.id&&((x.unitId??x.unit??"")!==selectedUnitKey));
+   if(otherUnit){setNotice("Bidhaa hii tayari iko kwenye kikapu kwa kipimo kingine. Ondoa mstari wake kwanza.");return current;}
    const q=(existing?.quantity||0)+1;
    const totalForProduct=current.filter(x=>x.productId===p.id).reduce((sum,x)=>sum+x.quantity*(x.unitMultiplier??1),0)+unitMultiplier;
    if(totalForProduct>p.stockQuantity){setNotice("Stock limit reached for "+p.name);return current;}
