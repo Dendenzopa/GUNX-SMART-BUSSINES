@@ -11,6 +11,7 @@ on:
       - feature/auth-splash-login-production-ui-2026-12-01
       - fix/fullscreen-splash-logo-and-ui-polish-2026-12-01
       - fix/branch-low-stock-alert-ui-and-sound-2026-12-02
+      - feature/general-multi-unit-pricing
     paths:
       - '.github/workflows/android-apk.yml'
       - 'App.tsx'
@@ -44,6 +45,10 @@ jobs:
           java-version: '17'
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Validate Supabase public client configuration
+        run: |
+          test -n "$EXPO_PUBLIC_SUPABASE_URL" || (echo "Missing EXPO_PUBLIC_SUPABASE_URL GitHub secret" && exit 1)
+          test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" || (echo "Missing EXPO_PUBLIC_SUPABASE_ANON_KEY GitHub secret" && exit 1)
       - name: Prepare splash logo as PNG
         run: |
           sudo apt-get update
