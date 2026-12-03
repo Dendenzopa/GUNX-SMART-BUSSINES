@@ -30,22 +30,33 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
   const [message, setMessage] = useState("");
   const [canManage, setCanManage] = useState(false);
   const [canViewCost, setCanViewCost] = useState(false);
+  const [bulkUnit, setBulkUnit] = useState("");
+  const [bulkFactor, setBulkFactor] = useState("");
+  const [bulkCost, setBulkCost] = useState("");
+  const [bulkPrice, setBulkPrice] = useState("");
+  const [unitRows, setUnitRows] = useState<Record<string, any[]>>({});
 
   async function load() {
     if (!supabase || !shopId) return;
     setBusy(true);
-    const [{ data, error }, ownerResult, permissionResult, costPermissionResult, profitPermissionResult] = await Promise.all([
+    const [{ data, error }, ownerResult, permissionResult, costPermissionResult, profitPermissionResult, unitsResult] = await Promise.all([
       supabase.rpc("get_shop_products", { p_shop_id: shopId }),
       supabase.rpc("has_shop_role", { p_shop_id: shopId, p_roles: ["owner"] }),
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "products.manage" }),
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "costs.view" }),
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "reports.profit" }),
+      supabase.from("product_units").select("id,product_id,unit_name,conversion_factor,purchase_price,selling_price,is_base,active").eq("shop_id", shopId).eq("active", true),
     ]);
     const isOwner = !ownerResult.error && ownerResult.data === true;
     setCanManage(isOwner || (!permissionResult.error && permissionResult.data === true));
     setCanViewCost(isOwner || (!costPermissionResult.error && costPermissionResult.data === true) || (!profitPermissionResult.error && profitPermissionResult.data === true));
     setBusy(false);
     if (error) { setMessage("Bidhaa hazijapakiwa. Tafadhali jaribu tena."); return; }
+    if (!unitsResult.error) {
+      const grouped: Record<string, any[]> = {};
+      for (const row of unitsResult.data ?? []) (grouped[row.product_id] ??= []).push(row);
+      setUnitRows(grouped);
+    }
     setItems((data ?? []).map((p: any) => ({
       id: p.id, name: p.name, sku: p.sku ?? "", unit: p.unit,
       imageUrl: p.image_url ?? null,
@@ -58,12 +69,16 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
 
   function reset() {
     setName(""); setSku(""); setUnit("piece"); setCost(""); setPrice(""); setReorder("0");
+    setBulkUnit(""); setBulkFactor(""); setBulkCost(""); setBulkPrice("");
     setEditing(null); setImageUrl(null); setSelectedImage(null);
   }
 
   function startEdit(p: Product) {
     setEditing(p.id); setName(p.name); setSku(p.sku); setUnit(p.unit);
     setCost(String(p.costPrice)); setPrice(String(p.sellingPrice)); setReorder(String(p.reorderLevel));
+    const extraUnit = (unitRows[p.id] ?? []).find((row: any) => !row.is_base);
+    setBulkUnit(extraUnit?.unit_name ?? ""); setBulkFactor(extraUnit ? String(extraUnit.conversion_factor) : "");
+    setBulkCost(extraUnit ? String(extraUnit.purchase_price) : ""); setBulkPrice(extraUnit ? String(extraUnit.selling_price) : "");
     setImageUrl(p.imageUrl ?? null); setSelectedImage(null);
     setMessage("Unahariri " + p.name + ". Stock hubadilishwa kupitia Pokea stock.");
   }
@@ -127,16 +142,20 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
 
   async function save() {
     if (!supabase || !shopId) { setMessage("Ingia kwenye akaunti ya duka kwanza."); return; }
-    const costValue = Number(cost), priceValue = Number(price), reorderValue = Number(reorder);
-    if (name.trim().length < 2 || (canViewCost && (!Number.isFinite(costValue) || costValue < 0)) ||
-        !Number.isFinite(priceValue) || priceValue < 0 ||
-        !Number.isFinite(reorderValue) || reorderValue < 0 || !unit.trim()) {
-      setMessage("Jaza jina, unit, gharama, bei ya kuuza na kiwango cha tahadhari kwa usahihi."); return;
+    const priceValue = Number(price), reorderValue = Number(reorder);
+    const hasBulk = !!bulkUnit.trim() || !!bulkFactor.trim() || !!bulkCost.trim() || !!bulkPrice.trim();
+    const factorValue = Number(bulkFactor), bulkCostValue = Number(bulkCost), bulkPriceValue = Number(bulkPrice);
+    const baseCostValue = hasBulk && Number.isFinite(factorValue) && factorValue > 0 && Number.isFinite(bulkCostValue) ? bulkCostValue / factorValue : Number(cost);
+    if (name.trim().length < 2 || (canViewCost && (!Number.isFinite(baseCostValue) || baseCostValue < 0)) || !Number.isFinite(priceValue) || priceValue < 0 ||
+        !Number.isFinite(reorderValue) || reorderValue < 0 || !unit.trim() ||
+        (hasBulk && (!bulkUnit.trim() || bulkUnit.trim().toLowerCase() === unit.trim().toLowerCase() || !Number.isFinite(factorValue) || factorValue <= 1 ||
+          (canViewCost && (!Number.isFinite(bulkCostValue) || bulkCostValue < 0)) || !Number.isFinite(bulkPriceValue) || bulkPriceValue < 0))) {
+      setMessage("Hakikisha kipimo cha msingi na cha boksi/kreti, idadi ya vipande, gharama na bei vimejazwa kwa usahihi."); return;
     }
     setBusy(true); setMessage("");
     const payload: Record<string, unknown> = { name: name.trim(), sku: sku.trim() || null, unit: unit.trim(),
       selling_price: priceValue, reorder_level: reorderValue };
-    if (canViewCost) payload.cost_price = costValue;
+    if (canViewCost) payload.cost_price = baseCostValue;
     const result = editing
       ? await supabase.from("products").update(payload).eq("id", editing).eq("shop_id", shopId)
       : await supabase.from("products").insert({ ...payload, shop_id: shopId, stock_quantity: 0 }).select("id").single();
@@ -146,6 +165,18 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     const productId = editing ?? (result.data as { id?: string } | null)?.id;
     if (!productId) {
       setBusy(false); setMessage("Bidhaa imehifadhiwa lakini kitambulisho chake hakikupatikana. Refresh kisha ujaribu tena."); return;
+    }
+    const { error: baseUnitError } = await supabase.from("product_units").upsert({
+      shop_id: shopId, product_id: productId, unit_name: unit.trim(), conversion_factor: 1,
+      purchase_price: canViewCost ? baseCostValue : 0, selling_price: priceValue, is_base: true, active: true,
+    }, { onConflict: "shop_id,product_id,unit_name" });
+    if (baseUnitError) { setBusy(false); setMessage("Bidhaa imehifadhiwa lakini kipimo cha msingi hakijahifadhiwa. Hakikisha migration ya vipimo imepitishwa."); return; }
+    if (hasBulk) {
+      const { error: bulkUnitError } = await supabase.from("product_units").upsert({
+        shop_id: shopId, product_id: productId, unit_name: bulkUnit.trim(), conversion_factor: factorValue,
+        purchase_price: canViewCost ? bulkCostValue : 0, selling_price: bulkPriceValue, is_base: false, active: true,
+      }, { onConflict: "shop_id,product_id,unit_name" });
+      if (bulkUnitError) { setBusy(false); setMessage("Bidhaa imehifadhiwa lakini bei ya kreti/boksi haijahifadhiwa. Hakiki kipimo kisha jaribu tena."); return; }
     }
     if (selectedImage) {
       try {
@@ -219,6 +250,12 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
       <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Jina la bidhaa</Text><TextInput value={name} onChangeText={setName} placeholder="Jina la bidhaa" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
       <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>SKU / Barcode (hiari)</Text><TextInput value={sku} onChangeText={setSku} placeholder="SKU / Barcode (hiari)" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
       <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Kipimo (mf. piece, kg, lita)</Text><TextInput value={unit} onChangeText={setUnit} placeholder="Unit (mf. piece, kg, lita)" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
+      <View style={[s.initialStockNote, darkMode && s.initialStockNoteDark]}><Text style={[s.initialStockLabel, darkMode && { color: "#DCE8F5" }]}>VIPIMO VYA ZIADA (HIARI)</Text><Text style={[s.initialStockHint, darkMode && { color: "#B8C7D5" }]}>Mfano: kreti ina chupa 24, au boksi lina vipande 12.</Text></View>
+      <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Jina la kipimo kikubwa (mf. kreti / boksi)</Text><TextInput value={bulkUnit} onChangeText={setBulkUnit} placeholder="Kreti / Boksi" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
+      <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Vipande ndani ya kipimo kikubwa</Text><TextInput value={bulkFactor} onChangeText={setBulkFactor} placeholder="Mf. 24" keyboardType="decimal-pad" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
+      {canViewCost && <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Bei ya kununua kreti/boksi (TZS)</Text><TextInput value={bulkCost} onChangeText={setBulkCost} placeholder="Mf. 14000" keyboardType="decimal-pad" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>}
+      <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Bei ya kuuza kreti/boksi (TZS)</Text><TextInput value={bulkPrice} onChangeText={setBulkPrice} placeholder="Mf. 16000" keyboardType="decimal-pad" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
+      {hasBulk && Number(bulkFactor) > 0 && Number.isFinite(Number(bulkCost)) && <Text style={[s.initialStockHint, darkMode && { color: "#B8C7D5" }]}>Gharama kwa {unit || "kipande"}: {formatTZS(Number(bulkCost) / Number(bulkFactor))}</Text>}
       <View style={[s.initialStockNote, darkMode && s.initialStockNoteDark]}><Text style={[s.initialStockLabel, darkMode && { color: "#DCE8F5" }]}>Stock ya kuanzia</Text><Text style={[s.initialStockValue, darkMode && { color: "#86EFAC" }]}>0</Text><Text style={[s.initialStockHint, darkMode && { color: "#B8C7D5" }]}>Stock huongezwa kupitia Pokea stock.</Text></View>
       {canViewCost && <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Bei ya kununua (TZS)</Text><TextInput value={cost} onChangeText={setCost} placeholder="Bei ya kununua (TZS)" keyboardType="decimal-pad" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>}
       <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Bei ya kuuza (TZS)</Text><TextInput value={price} onChangeText={setPrice} placeholder="Bei ya kuuza (TZS)" keyboardType="decimal-pad" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
