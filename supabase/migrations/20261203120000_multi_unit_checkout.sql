@@ -37,9 +37,9 @@ begin
 
   v_def := regexp_replace(
     v_def,
-    $pattern$select x\.product_id,\s*x\.quantity\s+from jsonb_to_recordset\(p_items\) as x\(product_id uuid, quantity numeric\)$pattern$,
+    $pattern$select[[:space:]]+x\.product_id,[[:space:]]*x\.quantity[[:space:]]+from[[:space:]]+jsonb_to_recordset\(p_items\)[[:space:]]+as[[:space:]]+x\(product_id uuid,[[:space:]]*quantity numeric\)$pattern$,
     'select x.product_id, x.quantity, x.unit_id from jsonb_to_recordset(p_items) as x(product_id uuid, quantity numeric, unit_id uuid)',
-    'g'
+    'gi'
   );
   if position('x.unit_id' in v_def)=0 then raise exception 'Multi-unit checkout could not read selected unit IDs'; end if;
 
