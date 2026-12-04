@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
 import { SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, View, Pressable, TextInput, Image } from "react-native";
 import { demoProducts, demoSales, demoExpenses } from "./src/data/demoData";
@@ -391,6 +392,7 @@ function Dashboard() {
   setDebtorName("");setDebtAmount("");setNotice("Deni limehifadhiwa kwenye demo.");
  }
  async function repayDebt(id:string) {
+  if(cloudLoading)return;
   const amount=Number(repaymentAmount);
   if(!Number.isFinite(amount)||amount<=0){setNotice("Weka kiasi cha marejesho sahihi.");return;}
   const debt=debts.find(d=>d.id===id);
@@ -398,12 +400,15 @@ function Dashboard() {
   if(supabaseConfigured&&isConnected===false){setNotice("Marejesho hayajahifadhiwa. Unganisha mtandao kabla ya kurekodi malipo ya deni.");return;}
   if(supabaseConfigured){
    if(!supabase||!branchId){setNotice("Database au tawi halijaunganishwa.");return;}
+   const idempotencyStorageKey="gunx:debt-payment-idempotency:v1:"+[shopId,userId,branchId,id,amount.toFixed(2),debtPaymentMethod,debtPaymentMethod==="mobile_money"?debtPaymentProvider:""].join(":");
+   const idempotencyKey=(await AsyncStorage.getItem(idempotencyStorageKey))??makeIdempotencyKey();
+   await AsyncStorage.setItem(idempotencyStorageKey,idempotencyKey);
    setCloudLoading(true);
-   const {data,error}=await supabase.rpc("record_debt_payment_in_branch_with_provider",{p_branch_id:branchId,p_debt_id:id,p_amount:amount,p_method:debtPaymentMethod,p_note:null,p_provider:debtPaymentMethod==="mobile_money"?debtPaymentProvider:null});
+   const {data,error}=await supabase.rpc("record_debt_payment_in_branch_with_provider",{p_branch_id:branchId,p_debt_id:id,p_amount:amount,p_method:debtPaymentMethod,p_note:null,p_idempotency_key:idempotencyKey,p_provider:debtPaymentMethod==="mobile_money"?debtPaymentProvider:null});
    setCloudLoading(false);
-   if(error){setNotice("Marejesho hayajahifadhiwa: "+error.message);return;}
+   if(error){setNotice("Marejesho hayajahifadhiwa / thibitisha hali kabla ya kujaribu tena: "+error.message);return;}
    setDebts(v=>v.map(d=>d.id===id?{...d,amountPaid:d.originalAmount-Number(data),balance:Number(data)}:d));
-   setRepaymentAmount("");setNotice("Marejesho yamehifadhiwa kwenye database. Salio: "+formatTZS(Number(data)));return;
+   await AsyncStorage.removeItem(idempotencyStorageKey);setRepaymentAmount("");setNotice("Marejesho yamehifadhiwa kwenye database. Salio: "+formatTZS(Number(data)));return;
   }
   setDebts(v=>v.map(d=>d.id===id?{...d,amountPaid:d.amountPaid+amount,balance:d.balance-amount}:d));
   setRepaymentAmount("");setNotice("Marejesho yameandikwa kwenye demo.");
