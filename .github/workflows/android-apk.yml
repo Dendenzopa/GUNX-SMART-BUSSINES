@@ -12,11 +12,13 @@ on:
       - fix/fullscreen-splash-logo-and-ui-polish-2026-12-01
       - fix/branch-low-stock-alert-ui-and-sound-2026-12-02
       - rebuild/multi-unit-on-main-2026-12-03
+      - fix/latest-approved-logo-apk-2026-12-04
     paths:
       - '.github/workflows/android-apk.yml'
       - 'App.tsx'
       - 'src/**'
       - 'assets/**'
+      - '*.png'
       - 'app.json'
       - 'eas.json'
       - 'package.json'
@@ -45,11 +47,12 @@ jobs:
           java-version: '17'
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Prepare splash logo as PNG
+      - name: Prepare approved GUNX logo as splash PNG
         run: |
           sudo apt-get update
           sudo apt-get install -y imagemagick
-          convert "assets/file_0000000053fc820e80926a65f6d512e7.png" -strip -interlace none assets/gunx-smart-business-logo-splash.png
+          test -s "file_00000000b43881f488f3dae63d1ac0b7.png"
+          convert "file_00000000b43881f488f3dae63d1ac0b7.png" -strip -interlace none assets/gunx-smart-business-logo-splash.png
           identify assets/gunx-smart-business-logo-splash.png
       - name: Generate native Android project
         run: CI=1 npx expo prebuild --platform android
