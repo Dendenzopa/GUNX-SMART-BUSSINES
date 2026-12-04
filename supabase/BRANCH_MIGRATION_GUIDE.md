@@ -1,6 +1,6 @@
 # GUNX SMART BUSINESS — Branch rollout guide
 
-This guide covers migrations `0024` through `0039` on top of the existing `0023_branch_schema_foundation.sql`.
+This guide covers migrations `0024` through `0040` on top of the existing `0023_branch_schema_foundation.sql`.
 
 ## Before applying
 
@@ -29,6 +29,7 @@ Apply exactly in this order:
 14. `0037_platform_payment_review.sql` — adds Platform Admin-only Pro payment review queue and approval/rejection RPCs.
 15. `0038_platform_shop_directory.sql` — adds a bounded, searchable Platform Admin shop/subscription directory.
 16. `0039_platform_controls_and_shop_suspension.sql` — adds protected app settings, maintenance/announcement/support controls, platform shop suspension, and centrally enforces suspension through `is_shop_member` and `has_shop_role`. It also extends the shop directory with suspension status/reason.
+17. `0040_debt_payment_idempotency.sql` — adds shop-scoped idempotency keys for debt repayments and replaces the provider-aware repayment RPC with a retry-safe signature.
 
 ## Applying with Supabase CLI
 
@@ -136,7 +137,7 @@ Migration `0033_enterprise_company_groups.sql` adds a separate group-membership 
 
 - A user creates a company group and becomes its group owner.
 - Group roles are `group_owner`, `group_admin` and `group_viewer`; these roles do not grant POS, stock or employee access inside member shops.
-- A shop can be linked only when the caller is both a group owner/admin and the owner of that shop. This is an explicit shop-owner consent boundary.
+- A group owner/admin creates a shop-link request. The shop owner sees the pending request and must explicitly approve or reject it before the association is written. The database trigger also blocks direct table updates that bypass this approval flow.
 - The reporting RPC returns per-shop sales totals/counts and expense totals only for the authorized group and a date range of at most 367 days.
 - Group members do not receive direct access to shop tables through this migration.
 
@@ -156,7 +157,7 @@ Migration `0034_enterprise_group_debt_stock_branch_reports.sql` adds the read-on
 - Low-stock count counts branch product rows where quantity is at or below the branch reorder level.
 - `net_after_expenses` is sales total less expenses only. It is not gross profit or net profit because it does not subtract cost of goods, taxes, payroll or other accounting adjustments.
 
-The RPC allows group viewers to see only these aggregates. It does not grant direct access to debts, products, stock rows, sales or expenses. Test two isolated groups, a viewer, an admin, a group owner, a linked shop owner and a non-member. Verify a group member cannot pass another group's ID to obtain results. Also verify inactive branches are omitted, date limits are enforced, and stock valuation reconciles to branch quantity multiplied by product cost price. Migration `0034` has not been executed against PostgreSQL; these checks remain staging requirements. Migration `0035` adds a database trigger because the existing shop-owner update policy would otherwise permit direct updates to `shops.company_group_id` outside the group-link RPC. Test direct linking/unlinking as a shop owner who is not a group admin (must fail), as a group admin who is not the shop owner (must fail), and as a user who is both (must succeed); direct cross-group moves must fail until unlink and relink are performed separately.
+The RPC allows group viewers to see only these aggregates. It does not grant direct access to debts, products, stock rows, sales or expenses. Test two isolated groups, a viewer, an admin, a group owner, a linked shop owner and a non-member. Verify a group member cannot pass another group's ID to obtain results. Also verify inactive branches are omitted, date limits are enforced, and stock valuation reconciles to branch quantity multiplied by product cost price. Migration `0034` has not been executed against PostgreSQL; these checks remain staging requirements. Migration `0035` adds a pending-request table, a group-side request RPC, a shop-owner approval/rejection RPC, and a database trigger because the existing shop-owner update policy would otherwise permit direct updates to `shops.company_group_id` outside the consent flow. Test that a group admin can request but cannot directly link; a shop owner can approve or reject; a non-owner cannot approve; direct PostgREST updates fail without an approved request; duplicate pending requests fail; and a shop already linked to another group cannot be linked again. Unlinking remains a separate owner-and-group-admin-authorized operation; direct cross-group moves must fail until unlink and relink are performed separately.
 
 
 ## Product photo capture and upload
