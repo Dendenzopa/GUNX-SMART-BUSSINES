@@ -1,5 +1,6 @@
 \set ON_ERROR_STOP on
 \ir test-branch-daily-close-postgres.sql
+\ir ../supabase/migrations/20261202010000_branch_stock_audit_and_alerts.sql
 \ir ../supabase/migrations/20261130180000_pharmacy_batch_fefo.sql
 \ir ../supabase/migrations/20261130190000_branch_assignment_management.sql
 
