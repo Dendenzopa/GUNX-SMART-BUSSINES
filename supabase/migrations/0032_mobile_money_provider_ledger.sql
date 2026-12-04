@@ -87,7 +87,7 @@ begin
     if v_existing_method is not null and v_existing_method is distinct from p_payment_method then
       raise exception 'PAYMENT_METHOD_IDEMPOTENCY_MISMATCH: Retry must use the original payment method';
     end if;
-    if v_existing_provider is not null and v_existing_provider is distinct from p_payment_provider then
+    if v_existing_provider is distinct from p_payment_provider then
       raise exception 'PAYMENT_PROVIDER_IDEMPOTENCY_MISMATCH: Retry must use the original provider';
     end if;
     return query select v_sale_id, v_receipt, v_total;
@@ -216,7 +216,7 @@ begin
     if v_existing_method is distinct from p_refund_method then
       raise exception 'REFUND_METHOD_IDEMPOTENCY_MISMATCH: Retry must use the original refund method';
     end if;
-    if v_existing_provider is not null and v_existing_provider is distinct from p_refund_provider then
+    if v_existing_provider is distinct from p_refund_provider then
       raise exception 'REFUND_PROVIDER_IDEMPOTENCY_MISMATCH: Retry must use the original provider';
     end if;
     return query select v_refund_id,v_total;
