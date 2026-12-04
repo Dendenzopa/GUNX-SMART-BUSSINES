@@ -24,6 +24,7 @@ function makeKey() {
 export default function MainWarehousePanel({ shopId, products, branches, unitOptions, darkMode = true, canManageStock, onChanged }: Props) {
   const [balances, setBalances] = useState<Record<string, Balance>>({});
   const [branchBalances, setBranchBalances] = useState<Record<string, Record<string, number>>>({});
+  const [branchLoadErrors, setBranchLoadErrors] = useState<Record<string, boolean>>({});
   const [receiveDrafts, setReceiveDrafts] = useState<Record<string, Draft>>({});
   const [transferDrafts, setTransferDrafts] = useState<Record<string, Draft>>({});
   const [destinationBranchId, setDestinationBranchId] = useState<string | null>(branches[0]?.id ?? null);
@@ -55,12 +56,15 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
     (warehouseResult.data ?? []).forEach((row: any) => { next[row.product_id] = { quantity: Number(row.quantity), reorderLevel: Number(row.reorder_level) }; });
     setBalances(next);
     const byBranch: Record<string, Record<string, number>> = {};
+    const errors: Record<string, boolean> = {};
     branchResults.forEach((result: any, index) => {
-      if (result.error) return;
+      if (result.error) { errors[branches[index].id] = true; return; }
       byBranch[branches[index].id] = {};
       (result.data ?? []).forEach((row: any) => { byBranch[branches[index].id][row.product_id] = Number(row.quantity); });
     });
     setBranchBalances(byBranch);
+    setBranchLoadErrors(errors);
+    setNotice(Object.keys(errors).length ? "Baadhi ya salio la matawi halijapatikana. Jumla itaonyeshwa tu pale taarifa zote zitakapopatikana." : "");
   }, [shopId, canManageStock, branches]);
 
   useEffect(() => { void load(); }, [load]);
@@ -157,14 +161,14 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
           <View style={{ flex: 1 }}>
             <Text style={[s.productName, { color: palette.text }]}>{product.name}</Text>
             <Text style={[s.muted, { color: palette.muted }]}>{product.sku || "Hakuna SKU"} · Kipimo cha msingi: {product.unit}</Text>
-            <Text style={[s.muted, { color: palette.muted }]}>Jumla ya biashara: {balance + branches.reduce((sum, branch) => sum + (branchBalances[branch.id]?.[product.id] ?? 0), 0)} {product.unit} · Stoo Kuu + matawi</Text>
+            <Text style={[s.muted, { color: palette.muted }]}>Jumla ya biashara: {branches.some(branch => branchLoadErrors[branch.id]) ? "Haijapatikana" : balance + branches.reduce((sum, branch) => sum + (branchBalances[branch.id]?.[product.id] ?? 0), 0)} {branches.some(branch => branchLoadErrors[branch.id]) ? "" : product.unit} · Stoo Kuu + matawi</Text>
           </View>
           <View style={[s.balanceBadge, { backgroundColor: balance <= 0 ? "#7F1D1D" : isLow ? "#78350F" : "#14532D" }]}>
             <Text style={s.balanceValue}>{balance.toLocaleString("en-US")} {product.unit}</Text>
             <Text style={s.balanceLabel}>{balance <= 0 ? "IMEISHA" : isLow ? "STOCK NDOGO" : "STOCK IPO"}</Text>
           </View>
         </View>
-        {branches.map(branch => <Text key={branch.id} style={[s.muted, { color: palette.muted }]}>• {branch.name}: {branchBalances[branch.id]?.[product.id] ?? 0} {product.unit}</Text>)}
+        {branches.map(branch => <Text key={branch.id} style={[s.muted, { color: palette.muted }]}>• {branch.name}: {branchLoadErrors[branch.id] ? "Haijapatikana" : (branchBalances[branch.id]?.[product.id] ?? 0) + " " + product.unit}</Text>)}
         <Text style={[s.section, { color: palette.text }]}>Pokea mzigo</Text>
         <View style={s.fieldRow}>
           <TextInput value={receiveDraft.quantity} editable={!receiveDraft.key} onChangeText={value => updateDraft(setReceiveDrafts, product.id, { quantity: value })} keyboardType="decimal-pad" placeholder="Idadi" placeholderTextColor={palette.muted} style={[s.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.input }]} />
