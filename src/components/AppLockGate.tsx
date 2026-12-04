@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, Modal, Platform, Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from "react-native";
+import { AppState, Modal, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -80,28 +80,43 @@ export default function AppLockGate({children}:{children:React.ReactNode}){
 }
 
 export function AppLockSettingsPanel({darkMode,language}:{darkMode:boolean;language:"sw"|"en"}){
- const lock=useAppLock();const [current,setCurrent]=useState(""),[pin,setPin]=useState(""),[confirm,setConfirm]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+ const lock=useAppLock();const [current,setCurrent]=useState(""),[pin,setPin]=useState(""),[confirm,setConfirm]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[modalOpen,setModalOpen]=useState(false);
  const sw=language==="sw",text=darkMode?"#F4F7FA":"#142D42",muted=darkMode?"#C1CED8":"#526477",field=darkMode?"#0B1B2A":"#FFFFFF";
  const labels:Record<number,string>=sw?{30:"Sekunde 30",60:"Dakika 1",300:"Dakika 5",900:"Dakika 15"}:{30:"30 sec",60:"1 min",300:"5 min",900:"15 min"};
  const save=async()=>{if(pin!==confirm){setMessage(sw?"PIN hazifanani.":"PINs do not match.");return;}setBusy(true);const result=await lock.updatePin(pin,current||undefined);setBusy(false);setMessage(result.ok?(sw?"PIN imehifadhiwa.":"PIN saved."):result.message||"");if(result.ok){setCurrent("");setPin("");setConfirm("");}};
  const disable=async()=>{setBusy(true);const result=await lock.disableLock(current);setBusy(false);setMessage(result.ok?(sw?"App Lock imezimwa.":"App Lock disabled."):result.message||"");if(result.ok)setCurrent("");};
  const biometric=async()=>{setBusy(true);const result=await lock.setBiometric(!lock.biometricEnabled);setBusy(false);setMessage(result.ok?(sw?"Mpangilio wa biometric umebadilishwa.":"Biometric setting updated."):result.message||"");};
- return <View style={[st.settings,{backgroundColor:darkMode?"#102438":"#F1F5F9",borderColor:darkMode?"#29475D":"#DCE5EC"}]}>
+ return <View style={{marginTop:10}}>
+  <Pressable onPress={()=>setModalOpen(true)} accessibilityRole="button" style={{minHeight:56,paddingHorizontal:13,flexDirection:"row",alignItems:"center",justifyContent:"space-between",borderBottomWidth:1,borderBottomColor:darkMode?"#29475D":"#E2E8F0"}}>
+   <View style={{flex:1}}><Text style={{fontSize:14,fontWeight:"800",color:text}}>{sw?"PIN na App Lock":"PIN & App Lock"}</Text><Text style={{fontSize:11,color:muted,marginTop:3}}>{sw?"Badilisha PIN, biometric na muda wa kufunga":"Manage PIN, biometrics and lock timeout"}</Text></View><Text style={{fontSize:24,color:muted}}>›</Text>
+  </Pressable>
+  <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={()=>setModalOpen(false)}>
+   <View style={{flex:1,backgroundColor:"#0009",justifyContent:"center",padding:14}}>
+    <View style={{maxHeight:"88%",borderRadius:18,backgroundColor:darkMode?"#071522":"#FFFFFF",padding:14}}>
+     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:4,paddingBottom:8}}><Text style={{fontSize:18,fontWeight:"900",color:text}}>{sw?"Mipangilio ya PIN":"PIN settings"}</Text><Pressable onPress={()=>setModalOpen(false)}><Text style={{fontSize:25,color:muted}}>×</Text></Pressable></View>
+     <View style={{maxHeight:"90%"}}>
+      <ScrollView keyboardShouldPersistTaps="handled">
+       <View style={[st.settings,{backgroundColor:darkMode?"#102438":"#F1F5F9",borderColor:darkMode?"#29475D":"#DCE5EC"}]}>
   <Text style={[st.settingsTitle,{color:text}]}>{sw?"App Lock na Usalama wa Kifaa":"App Lock & Device Security"}</Text>
   <Text style={[st.settingsCopy,{color:muted}]}>{sw?"Linda app kwa PIN ya tarakimu 4–6. Android inaweza kutumia fingerprint au face unlock.":"Protect GUNX with a 4–6 digit PIN. Android supports fingerprint or face unlock."}</Text>
-  <View style={st.status}><Text style={[st.statusLabel,{color:text}]}>{sw?"Hali":"Status"}</Text><Text style={[st.pill,{backgroundColor:lock.enabled?"#DDF7ED":"#E2E8F0",color:lock.enabled?"#087451":"#64748B"}]}>{lock.enabled?(sw?"IMEWASHWA":"ON"):(sw?"IMEZIMWA":"OFF")}</Text></View>
+  <View style={st.status}><Text style={[st.statusLabel,{color:text}]}>{sw?"Hali":"Status"}</Text><Text style={[st.pill,{backgroundColor:lock.enabled?"#DDF7ED":"#E2E8F0",color:lock.enabled?"#087451":"#64748B"}]}>{lock.enabled?(sw?"Imewashwa":"Enabled"):(sw?"Imezimwa":"Disabled")}</Text></View>
   <TextInput value={current} onChangeText={setCurrent} keyboardType="number-pad" maxLength={6} secureTextEntry placeholder={sw?"PIN ya sasa (kubadilisha/kuzima)":"Current PIN (change/disable)"} placeholderTextColor={muted} style={[st.input,{backgroundColor:field,color:text,borderColor:muted}]}/>
   <TextInput value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={6} secureTextEntry placeholder={sw?"PIN mpya (tarakimu 4–6)":"New PIN (4–6 digits)"} placeholderTextColor={muted} style={[st.input,{backgroundColor:field,color:text,borderColor:muted}]}/>
   <TextInput value={confirm} onChangeText={setConfirm} keyboardType="number-pad" maxLength={6} secureTextEntry placeholder={sw?"Thibitisha PIN mpya":"Confirm new PIN"} placeholderTextColor={muted} style={[st.input,{backgroundColor:field,color:text,borderColor:muted}]}/>
   <Pressable disabled={busy} onPress={()=>void save()} style={st.primary}><Text style={st.primaryText}>{busy?(sw?"Inahifadhi...":"Saving..."):lock.enabled?(sw?"Badilisha PIN":"Change PIN"):(sw?"Washa App Lock":"Enable App Lock")}</Text></Pressable>
   {lock.enabled&&<Pressable disabled={busy} onPress={()=>void disable()} style={st.secondary}><Text style={[st.secondaryText,{color:text}]}>{sw?"Zima App Lock":"Disable App Lock"}</Text></Pressable>}
-  <View style={st.status}><Text style={[st.statusLabel,{color:text}]}>{sw?"Fingerprint / Face":"Fingerprint / Face"}</Text><Text style={[st.pill,{backgroundColor:lock.biometricEnabled?"#DDF7ED":"#E2E8F0",color:lock.biometricEnabled?"#087451":"#64748B"}]}>{lock.biometricEnabled?"ON":"OFF"}</Text></View>
-  <Pressable disabled={busy||!lock.enabled||!lock.biometricAvailable} onPress={()=>void biometric()} style={[st.secondary,(!lock.enabled||!lock.biometricAvailable)&&{opacity:.45}]}><Text style={[st.secondaryText,{color:text}]}>{lock.biometricEnabled?(sw?"Zima biometric":"Disable biometrics"):(sw?"Washa biometric":"Enable biometrics")}</Text></Pressable>
+  <View style={st.status}><Text style={[st.statusLabel,{color:text}]}>{sw?"Alama ya kidole / Uso":"Fingerprint / Face"}</Text><Pressable accessibilityRole="switch" accessibilityState={{checked:lock.biometricEnabled}} disabled={busy||!lock.enabled||!lock.biometricAvailable} onPress={()=>void biometric()} style={{width:48,height:28,borderRadius:16,backgroundColor:lock.biometricEnabled?"#159A70":darkMode?"#405467":"#CBD5E1",padding:3,justifyContent:"center",opacity:(!lock.enabled||!lock.biometricAvailable)?0.45:1}}><View style={{width:22,height:22,borderRadius:11,backgroundColor:"#FFFFFF",alignSelf:lock.biometricEnabled?"flex-end":"flex-start"}}/></Pressable></View>
   {!lock.biometricAvailable&&<Text style={[st.settingsCopy,{color:muted}]}>{sw?"Weka fingerprint/face kwenye simu kwanza. Web hutumia PIN pekee.":"Enroll a fingerprint/face on Android first. Web uses PIN only."}</Text>}
   <Text style={[st.statusLabel,{color:text,marginTop:14}]}>{sw?"Funga app baada ya":"Lock after background"}</Text>
   <View style={st.timeouts}>{TIMEOUTS.map(n=><Pressable key={n} disabled={!lock.enabled} onPress={()=>void lock.setTimeoutSeconds(n)} style={[st.timeout,{borderColor:lock.timeoutSeconds===n?"#159A70":muted,backgroundColor:lock.timeoutSeconds===n?(darkMode?"#174A40":"#DDF7ED"):"transparent",opacity:lock.enabled?1:.45}]}><Text style={{fontSize:11,fontWeight:"800",color:lock.timeoutSeconds===n?"#087451":text}}>{labels[n]}</Text></Pressable>)}</View>
   {!!message&&<Text style={[st.settingsCopy,{color:message.includes("incorrect")||message.includes("sahihi")?"#DC4C4C":"#159A70"}]}>{message}</Text>}
   <Text style={[st.settingsCopy,{color:muted}]}>{sw?"App itafungwa ukirudi baada ya muda uliochagua. Kufungua picha kwa muda mfupi hakutafunga app.":"GUNX locks after returning from background beyond this timeout. Brief photo-picker use will not trigger the lock."}</Text>
+ </View>
+      </ScrollView>
+     </View>
+    </View>
+   </View>
+  </Modal>
  </View>;
 }
 const st=StyleSheet.create({
