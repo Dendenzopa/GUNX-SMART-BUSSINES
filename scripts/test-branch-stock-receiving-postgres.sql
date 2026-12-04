@@ -220,7 +220,7 @@ DECLARE
   soda_unit uuid;
   receipt_id uuid;
   receipt_replay uuid;
-  transfer_id uuid;
+  v_transfer_id uuid;
   transfer_replay uuid;
   warehouse_qty numeric;
   branch_qty numeric;
@@ -270,7 +270,7 @@ BEGIN
     RAISE EXCEPTION 'Main Stock receipt incorrectly changed branch/POS inventory: branch %, aggregate %, cost %',branch_qty,aggregate_qty,product_cost;
   END IF;
 
-  transfer_id:=public.transfer_main_stock_to_branch(
+  v_transfer_id:=public.transfer_main_stock_to_branch(
     '00000000-0000-0000-0000-000000000001',b,
     jsonb_build_array(jsonb_build_object(
       'product_id','20000000-0000-0000-0000-000000000003',
@@ -286,7 +286,7 @@ BEGIN
     )),
     'main-transfer-key-0001','2 crates to primary branch'
   );
-  IF transfer_id<>transfer_replay THEN RAISE EXCEPTION 'Main Stock transfer retry did not return original transfer'; END IF;
+  IF v_transfer_id<>transfer_replay THEN RAISE EXCEPTION 'Main Stock transfer retry did not return original transfer'; END IF;
 
   SELECT quantity INTO warehouse_qty FROM public.main_stock
    WHERE shop_id='00000000-0000-0000-0000-000000000001'
@@ -304,7 +304,7 @@ BEGIN
    WHERE product_id='20000000-0000-0000-0000-000000000003';
   IF movement_count<>2 THEN RAISE EXCEPTION 'Expected one receipt and one transfer movement in warehouse ledger'; END IF;
   SELECT count(*) INTO movement_count FROM public.branch_stock_movements
-   WHERE main_transfer_id=transfer_id AND movement_type='main_transfer_in';
+   WHERE main_transfer_id=v_transfer_id AND movement_type='main_transfer_in';
   IF movement_count<>1 THEN RAISE EXCEPTION 'Expected one branch-side transfer ledger row'; END IF;
 
   BEGIN
