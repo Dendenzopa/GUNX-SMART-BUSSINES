@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, Modal, Platform, Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from "react-native";
+import { AppState, Modal, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -99,13 +99,13 @@ export function AppLockSettingsPanel({darkMode,language}:{darkMode:boolean;langu
        return <View style={[st.settings,{backgroundColor:darkMode?"#102438":"#F1F5F9",borderColor:darkMode?"#29475D":"#DCE5EC"}]}>
   <Text style={[st.settingsTitle,{color:text}]}>{sw?"App Lock na Usalama wa Kifaa":"App Lock & Device Security"}</Text>
   <Text style={[st.settingsCopy,{color:muted}]}>{sw?"Linda app kwa PIN ya tarakimu 4–6. Android inaweza kutumia fingerprint au face unlock.":"Protect GUNX with a 4–6 digit PIN. Android supports fingerprint or face unlock."}</Text>
-  <View style={st.status}><Text style={[st.statusLabel,{color:text}]}>{sw?"Hali":"Status"}</Text><Text style={[st.pill,{backgroundColor:lock.enabled?"#DDF7ED":"#E2E8F0",color:lock.enabled?"#087451":"#64748B"}]}>{lock.enabled?(sw?"IMEWASHWA":"ON"):(sw?"IMEZIMWA":"OFF")}</Text></View>
+  <View style={st.status}><Text style={[st.statusLabel,{color:text}]}>{sw?"Hali":"Status"}</Text><Text style={[st.pill,{backgroundColor:lock.enabled?"#DDF7ED":"#E2E8F0",color:lock.enabled?"#087451":"#64748B"}]}>{lock.enabled?(sw?"Imewashwa":"Enabled"):(sw?"Imezimwa":"Disabled")}</Text></View>
   <TextInput value={current} onChangeText={setCurrent} keyboardType="number-pad" maxLength={6} secureTextEntry placeholder={sw?"PIN ya sasa (kubadilisha/kuzima)":"Current PIN (change/disable)"} placeholderTextColor={muted} style={[st.input,{backgroundColor:field,color:text,borderColor:muted}]}/>
   <TextInput value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={6} secureTextEntry placeholder={sw?"PIN mpya (tarakimu 4–6)":"New PIN (4–6 digits)"} placeholderTextColor={muted} style={[st.input,{backgroundColor:field,color:text,borderColor:muted}]}/>
   <TextInput value={confirm} onChangeText={setConfirm} keyboardType="number-pad" maxLength={6} secureTextEntry placeholder={sw?"Thibitisha PIN mpya":"Confirm new PIN"} placeholderTextColor={muted} style={[st.input,{backgroundColor:field,color:text,borderColor:muted}]}/>
   <Pressable disabled={busy} onPress={()=>void save()} style={st.primary}><Text style={st.primaryText}>{busy?(sw?"Inahifadhi...":"Saving..."):lock.enabled?(sw?"Badilisha PIN":"Change PIN"):(sw?"Washa App Lock":"Enable App Lock")}</Text></Pressable>
   {lock.enabled&&<Pressable disabled={busy} onPress={()=>void disable()} style={st.secondary}><Text style={[st.secondaryText,{color:text}]}>{sw?"Zima App Lock":"Disable App Lock"}</Text></Pressable>}
-  <View style={st.status}><Text style={[st.statusLabel,{color:text}]}>{sw?"Fingerprint / Face":"Fingerprint / Face"}</Text><Text style={[st.pill,{backgroundColor:lock.biometricEnabled?"#DDF7ED":"#E2E8F0",color:lock.biometricEnabled?"#087451":"#64748B"}]}>{lock.biometricEnabled?"ON":"OFF"}</Text></View>
+  <View style={st.status}><Text style={[st.statusLabel,{color:text}]}>{sw?"Fingerprint / Face":"Fingerprint / Face"}</Text><Text style={[st.pill,{backgroundColor:lock.biometricEnabled?"#DDF7ED":"#E2E8F0",color:lock.biometricEnabled?"#087451":"#64748B"}]}>{lock.biometricEnabled?(sw?"Imewashwa":"Enabled"):(sw?"Imezimwa":"Disabled")}</Text></View>
   <Pressable disabled={busy||!lock.enabled||!lock.biometricAvailable} onPress={()=>void biometric()} style={[st.secondary,(!lock.enabled||!lock.biometricAvailable)&&{opacity:.45}]}><Text style={[st.secondaryText,{color:text}]}>{lock.biometricEnabled?(sw?"Zima biometric":"Disable biometrics"):(sw?"Washa biometric":"Enable biometrics")}</Text></Pressable>
   {!lock.biometricAvailable&&<Text style={[st.settingsCopy,{color:muted}]}>{sw?"Weka fingerprint/face kwenye simu kwanza. Web hutumia PIN pekee.":"Enroll a fingerprint/face on Android first. Web uses PIN only."}</Text>}
   <Text style={[st.statusLabel,{color:text,marginTop:14}]}>{sw?"Funga app baada ya":"Lock after background"}</Text>
