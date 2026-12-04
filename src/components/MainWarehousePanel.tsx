@@ -51,7 +51,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
       ...branches.map(branch => supabase!.rpc("get_branch_stock", { p_shop_id: shopId, p_branch_id: branch.id })),
     ]);
     setLoading(false);
-    if (warehouseResult.error) { setNotice("Stoo Kuu haikupakiwa. Hakiki ruhusa za stock kisha jaribu tena."); return; }
+    if (warehouseResult.error) { setBalances({}); setBranchBalances({}); setBranchLoadErrors({}); setNotice("Stoo Kuu haikupakiwa. Hakiki ruhusa za stock kisha jaribu tena."); return; }
     const next: Record<string, Balance> = {};
     (warehouseResult.data ?? []).forEach((row: any) => { next[row.product_id] = { quantity: Number(row.quantity), reorderLevel: Number(row.reorder_level) }; });
     setBalances(next);
@@ -161,7 +161,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
           <View style={{ flex: 1 }}>
             <Text style={[s.productName, { color: palette.text }]}>{product.name}</Text>
             <Text style={[s.muted, { color: palette.muted }]}>{product.sku || "Hakuna SKU"} · Kipimo cha msingi: {product.unit}</Text>
-            <Text style={[s.muted, { color: palette.muted }]}>Jumla ya biashara: {branches.some(branch => branchLoadErrors[branch.id]) ? "Haijapatikana" : balance + branches.reduce((sum, branch) => sum + (branchBalances[branch.id]?.[product.id] ?? 0), 0)} {branches.some(branch => branchLoadErrors[branch.id]) ? "" : product.unit} · Stoo Kuu + matawi</Text>
+            <Text style={[s.muted, { color: palette.muted }]}>Jumla ya stock inayoonekana: {branches.some(branch => branchLoadErrors[branch.id]) ? "Haijapatikana" : balance + branches.reduce((sum, branch) => sum + (branchBalances[branch.id]?.[product.id] ?? 0), 0)} {branches.some(branch => branchLoadErrors[branch.id]) ? "" : product.unit} · Stoo Kuu + matawi yaliyo chini ya ruhusa</Text>
           </View>
           <View style={[s.balanceBadge, { backgroundColor: balance <= 0 ? "#7F1D1D" : isLow ? "#78350F" : "#14532D" }]}>
             <Text style={s.balanceValue}>{balance.toLocaleString("en-US")} {product.unit}</Text>
