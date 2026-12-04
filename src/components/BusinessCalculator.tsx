@@ -9,31 +9,36 @@ function parseExpression(source: string): number {
   const tokens = input.match(/(?:\d+(?:\.\d*)?|\.\d+)|[+\-×÷%]/g) ?? [];
   if (!tokens.length || tokens.join("") !== input) throw new Error("invalid");
   let i = 0;
-  const factor = (): number => {
+  const factor = (): { value: number; percent: boolean } => {
     if (tokens[i] === "+") { i++; return factor(); }
-    if (tokens[i] === "-") { i++; return -factor(); }
+    if (tokens[i] === "-") { i++; const next = factor(); return { value: -next.value, percent: next.percent }; }
     const token = tokens[i++];
     if (!token || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) throw new Error("invalid");
     let value = Number(token);
-    while (tokens[i] === "%") { value /= 100; i++; }
-    return value;
+    let percent = false;
+    while (tokens[i] === "%") { value /= 100; percent = true; i++; }
+    return { value, percent };
   };
-  const term = (): number => {
-    let value = factor();
+  const term = (): { value: number; percent: boolean } => {
+    const first = factor();
+    let value = first.value;
+    let percent = first.percent;
     while (tokens[i] === "×" || tokens[i] === "÷") {
       const op = tokens[i++];
       const rhs = factor();
-      if (op === "÷" && rhs === 0) throw new Error("zero");
-      value = op === "×" ? value * rhs : value / rhs;
+      if (op === "÷" && rhs.value === 0) throw new Error("zero");
+      value = op === "×" ? value * rhs.value : value / rhs.value;
+      percent = false;
     }
-    return value;
+    return { value, percent };
   };
   const expression = (): number => {
-    let value = term();
+    let value = term().value;
     while (tokens[i] === "+" || tokens[i] === "-") {
       const op = tokens[i++];
       const rhs = term();
-      value = op === "+" ? value + rhs : value - rhs;
+      const amount = rhs.percent ? value * rhs.value : rhs.value;
+      value = op === "+" ? value + amount : value - amount;
     }
     return value;
   };
