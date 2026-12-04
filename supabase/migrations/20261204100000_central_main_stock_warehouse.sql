@@ -295,8 +295,8 @@ begin
   select quantity into v_branch_qty from public.branch_stock
    where shop_id=p_shop_id and branch_id=p_branch_id and product_id=v_item.product_id;
   if v_product.stock_quantity+v_base_qty>100000000 then raise exception 'Branch aggregate stock limit exceeded'; end if;
-  v_new_cost:=case when v_branch_qty>0
-   then round(((v_branch_qty*v_product.cost_price)+(v_base_qty*v_main_cost))/(v_branch_qty+v_base_qty),2)
+  v_new_cost:=case when v_product.stock_quantity>0
+   then round(((v_product.stock_quantity*v_product.cost_price)+(v_base_qty*v_main_cost))/(v_product.stock_quantity+v_base_qty),2)
    else v_main_cost end;
   update public.main_stock set quantity=quantity-v_base_qty,updated_at=now()
    where shop_id=p_shop_id and product_id=v_item.product_id;
