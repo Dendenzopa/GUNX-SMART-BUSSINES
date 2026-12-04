@@ -156,6 +156,9 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
         !Number.isInteger(packFactor) || packFactor < 2 || !Number.isFinite(packSellValue) || packSellValue <= 0)) {
       setMessage("Kipimo cha jumla kinahitaji jina tofauti, idadi kamili ya vipande na bei ya kuuza kwa pakiti."); return;
     }
+    if (incomingValue > 0 && canViewCost && !cost.trim() && (!packEnabled || !packBuyPrice.trim())) {
+      setMessage("Weka gharama ya kununua ya kipimo unachopokea. Andika 0 ikiwa bidhaa ni ya bure."); return;
+    }
     if (packEnabled && incomingValue > 0 && (!Number.isInteger(incomingValue) || !Number.isFinite(packBuyValue) || packBuyValue < 0)) {
       setMessage("Idadi ya makreti/boksi iwe namba kamili na gharama yake iwe sahihi."); return;
     }
