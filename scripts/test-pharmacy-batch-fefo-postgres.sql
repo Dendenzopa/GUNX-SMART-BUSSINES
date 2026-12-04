@@ -180,9 +180,7 @@ RESET ROLE;
 SELECT 'Pharmacy batch receipt, opening balance, FEFO split, expiry block, cost snapshot, idempotency, alert and tenant isolation passed.' AS result;
 
 -- Independent Main Stock warehouse, receiving, transfer and branch isolation.
-\ir ../supabase/migrations/20261204010000_main_stock_warehouse.sql
-\ir ../supabase/migrations/20261204020000_main_stock_receiving_transfers.sql
-\ir ../supabase/migrations/20261204030000_main_stock_cost_visibility.sql
+\ir ../supabase/migrations/20261204100000_central_main_stock_warehouse.sql
 
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
