@@ -9,6 +9,7 @@ import * as FileSystem from "expo-file-system/legacy";
 type GroupOption = { id: string; name: string; role: "group_owner" | "group_admin" | "group_viewer" };
 type BranchMetric = { shop_id: string; shop_name: string; branch_id: string; branch_name: string; sales_count: number; sales_total: number; expenses_total: number; net_after_expenses: number; debt_outstanding: number; stock_units: number; stock_value: number; low_stock_products: number };
 type MemberOption = { user_id: string; role: "group_owner" | "group_admin" | "group_viewer" };
+type PendingLinkRequest = { request_id: string; group_id: string; shop_id: string; group_name: string; shop_name: string; requested_at: string };
 
 function dateInputValue(date: Date) {
   const year = date.getFullYear();
@@ -35,6 +36,7 @@ export default function CompanyGroupDashboard({ shopId, shopRole }: { shopId: st
   });
   const [groupName, setGroupName] = useState("");
   const [members, setMembers] = useState<MemberOption[]>([]);
+  const [pendingLinkRequests, setPendingLinkRequests] = useState<PendingLinkRequest[]>([]);
   const [memberUserId, setMemberUserId] = useState("");
   const [memberRole, setMemberRole] = useState<"group_admin" | "group_viewer">("group_viewer");
   const [busy, setBusy] = useState(false);
@@ -56,6 +58,27 @@ export default function CompanyGroupDashboard({ shopId, shopRole }: { shopId: st
     setGroups(options);
     setSelectedGroupId(current => current && options.some(item => item.id === current) ? current : options[0]?.id ?? "");
   }, []);
+
+  const loadPendingLinkRequests = useCallback(async () => {
+    if (!supabase || !shopId || shopRole !== "owner") { setPendingLinkRequests([]); return; }
+    const { data, error } = await supabase.rpc("get_pending_company_group_shop_link_requests");
+    if (error) { setNotice("Ombi za kuunganisha biashara hazijapakiwa: " + error.message); return; }
+    setPendingLinkRequests((data ?? []) as PendingLinkRequest[]);
+  }, [shopId, shopRole]);
+
+  useEffect(() => { void loadPendingLinkRequests(); }, [loadPendingLinkRequests]);
+
+  async function reviewShopLinkRequest(requestId: string, approve: boolean) {
+    if (!supabase) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("review_company_group_shop_link_request", {
+      p_request_id: requestId, p_approve: approve
+    });
+    setBusy(false);
+    if (error) { setNotice("Uamuzi wa ombi haujahifadhiwa: " + error.message); return; }
+    await loadPendingLinkRequests();
+    setNotice(approve ? "Umeidhinisha kuunganishwa kwa biashara na kundi." : "Ombi la kuunganisha biashara limekataliwa.");
+  }
 
   const loadMembers = useCallback(async (groupId: string) => {
     if (!supabase || !groupId) { setMembers([]); return; }
@@ -138,9 +161,9 @@ export default function CompanyGroupDashboard({ shopId, shopRole }: { shopId: st
     setBusy(true);
     const { error } = await supabase.rpc("add_shop_to_company_group", { p_group_id: selectedGroupId, p_shop_id: shopId });
     setBusy(false);
-    if (error) { setNotice("Biashara haijaunganishwa: " + error.message); return; }
+    if (error) { setNotice("Ombi halikutumwa: " + error.message); return; }
+    setNotice("Ombi limetumwa. Mmiliki wa biashara lazima alikubali kabla biashara haijaunganishwa.");
     await loadOverview(selectedGroupId);
-    setNotice("Biashara imeunganishwa kwenye kundi.");
   }
 
   const selectedGroupName = groups.find(group => group.id === selectedGroupId)?.name ?? "GUNX Company Group";
@@ -210,10 +233,21 @@ export default function CompanyGroupDashboard({ shopId, shopRole }: { shopId: st
       <TextInput value={groupName} onChangeText={setGroupName} placeholder="Jina la kundi / kampuni mama" placeholderTextColor="#8194A5" style={s.input}/>
       <Pressable disabled={busy} onPress={createGroup} style={s.button}><Text style={s.buttonText}>{busy ? "Subiri..." : "Tengeneza kundi"}</Text></Pressable>
     </View>
-    {!!selectedGroupId && canManage && shopRole === "owner" && <View style={s.panel}>
-      <Text style={s.section}>Unganisha biashara ya sasa</Text>
-      <Text style={s.muted}>Biashara itaongezwa tu ikiwa akaunti hii ni mmiliki wake na pia ina ruhusa ya kusimamia kundi.</Text>
-      <Pressable disabled={busy || !shopId} onPress={linkCurrentShop} style={s.button}><Text style={s.buttonText}>{busy ? "Inaunganisha..." : "Ongeza biashara hii kwenye kundi"}</Text></Pressable>
+    {!!selectedGroupId && canManage && <View style={s.panel}>
+      <Text style={s.section}>Omba kuunganisha biashara</Text>
+      <Text style={s.muted}>Mmiliki wa biashara atapokea ombi na lazima alikubali. Kuwa group admin pekee hakutoi ruhusa ya kuunganisha duka bila ridhaa ya mmiliki.</Text>
+      <Pressable disabled={busy || !shopId} onPress={linkCurrentShop} style={s.button}><Text style={s.buttonText}>{busy ? "Inatuma ombi..." : "Tuma ombi la kuunganisha biashara hii"}</Text></Pressable>
+    </View>}
+    {shopRole === "owner" && pendingLinkRequests.length > 0 && <View style={s.panel}>
+      <Text style={s.section}>Maombi ya kuunganisha biashara yako</Text>
+      {pendingLinkRequests.map(request => <View key={request.request_id} style={s.memberRow}>
+        <View style={{flex:1}}>
+          <Text style={s.choiceTitle}>{request.group_name}</Text>
+          <Text style={s.muted}>{request.shop_name} · {new Date(request.requested_at).toLocaleString("sw-TZ")}</Text>
+        </View>
+        <Pressable disabled={busy} onPress={() => void reviewShopLinkRequest(request.request_id, false)}><Text style={s.removeText}>Kataa</Text></Pressable>
+        <Pressable disabled={busy} onPress={() => void reviewShopLinkRequest(request.request_id, true)}><Text style={s.roleText}>Kubali</Text></Pressable>
+      </View>)}
     </View>}
     {!!selectedGroupId && <>
       <Text style={s.section}>Kipindi cha ripoti</Text>
