@@ -86,8 +86,8 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
     const draft = getDraft(receiveDrafts, product.id);
     const quantity = Number(draft.quantity.replace(/,/g, ""));
     const unitCost = Number(draft.unitCost.replace(/,/g, ""));
-    if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitCost) || unitCost < 0) {
-      setNotice("Weka idadi na gharama ya kununua kwa usahihi kabla ya kupokea bidhaa."); return;
+    if (!Number.isFinite(quantity) || quantity <= 0 || draft.unitCost.trim() === "" || !Number.isFinite(unitCost) || unitCost < 0) {
+      setNotice("Weka idadi na gharama ya kununua (andika 0 ikiwa ni bidhaa ya bure) kabla ya kupokea bidhaa."); return;
     }
     const key = draft.key ?? makeKey();
     updateDraft(setReceiveDrafts, product.id, { key });
