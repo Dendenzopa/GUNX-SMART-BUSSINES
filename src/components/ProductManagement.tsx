@@ -25,7 +25,7 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
   const [unit, setUnit] = useState("piece");
   const [packEnabled, setPackEnabled] = useState(false);
   const [packUnit, setPackUnit] = useState("Kreti");
-  const [unitsPerPack, setUnitsPerPack] = useState("24");
+  const [unitsPerPack, setUnitsPerPack] = useState("10");
   const [packSellPrice, setPackSellPrice] = useState("");
   const [packBuyPrice, setPackBuyPrice] = useState("");
   const [incomingStock, setIncomingStock] = useState("0");
@@ -68,7 +68,7 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
 
   function reset() {
     setName(""); setSku(""); setUnit("piece"); setCost(""); setPrice(""); setReorder("0");
-    setPackEnabled(false); setPackUnit("Kreti"); setUnitsPerPack("24"); setPackSellPrice(""); setPackBuyPrice(""); setIncomingStock("0"); setPendingReceiptKey(null);
+    setPackEnabled(false); setPackUnit("Kreti"); setUnitsPerPack("10"); setPackSellPrice(""); setPackBuyPrice(""); setIncomingStock("0"); setPendingReceiptKey(null);
     setEditing(null); setImageUrl(null); setSelectedImage(null);
   }
 
@@ -250,7 +250,7 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
         <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Usimamizi wa bidhaa</Text>
         <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Jenga katalogi safi yenye picha, bei na taarifa sahihi za kila bidhaa.</Text>
       </View>
-      <View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View>
+      <View style={s.headerActions}><View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View><Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={reset} style={[s.resetButton,(busy||Boolean(pendingReceiptKey))&&{opacity:0.5}]}><Text style={s.resetText}>Reset</Text></Pressable></View>
     </View>
     {canManage ? <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <View style={s.sectionTop}>
@@ -284,7 +284,7 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
       {packEnabled && <View style={[s.panel,{marginTop:10},!darkMode&&{backgroundColor:"#F8FAFC",borderColor:"#DCE5EC"}]}>
         <Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Bei na ukubwa wa pakiti</Text>
         <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Jina la kipimo cha jumla</Text><TextInput value={packUnit} onChangeText={setPackUnit} editable={!pendingReceiptKey} placeholder="Kreti / Katoni / Guni" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/><Text style={[s.photoHint,darkMode&&{color:"#CBD5E1"}]}>Mfano: Kreti, Katoni / Boksi, Belo, Guni / Viroba, Dazani, Rimu, Pakiti, Roli, Seti, Jozi au Trei.</Text></View>
-        <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Idadi ya vipimo vya msingi ndani ya pakiti moja</Text><TextInput value={unitsPerPack} onChangeText={setUnitsPerPack} editable={!pendingReceiptKey} placeholder="24" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>
+        <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Idadi ya vipimo vya msingi ndani ya pakiti moja</Text><TextInput value={unitsPerPack} onChangeText={setUnitsPerPack} editable={!pendingReceiptKey} placeholder="10" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>
         <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Bei ya kuuza pakiti moja (TZS)</Text><TextInput value={packSellPrice} onChangeText={setPackSellPrice} editable={!pendingReceiptKey} placeholder="Mfano: 16000" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>
         {canReceiveMainStock && (canViewCost || !editing) && <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Bei ya kununua pakiti moja (TZS)</Text><TextInput value={packBuyPrice} onChangeText={setPackBuyPrice} editable={!pendingReceiptKey} placeholder="Mfano: 14000" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>}
         <Text style={[s.copy,!darkMode&&{color:"#526477"}]}>Pakiti 1 = {Number.isFinite(Number(unitsPerPack))?Number(unitsPerPack):"—"} {unit || "kipimo cha msingi"} · Bei ya pakiti: {formatTZS(Number(packSellPrice)||0)}</Text>
@@ -344,6 +344,9 @@ const s = StyleSheet.create({
   eyebrow: { color: "#75E0B8", fontSize: 10, fontWeight: "900", letterSpacing: 1.8, marginBottom: 5 },
   title: { color: "#F4F7FA", fontSize: 25, fontWeight: "900", letterSpacing: -0.5 },
   copy: { color: "#B8C7D5", fontSize: 12, lineHeight: 19, marginTop: 5 },
+  headerActions: { alignItems: "center", gap: 7 },
+  resetButton: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 9, borderWidth: 1, borderColor: "#D7B56D", backgroundColor: "#173247" },
+  resetText: { color: "#F2D99F", fontSize: 10, fontWeight: "900", letterSpacing: 0.6 },
   countBadge: { minWidth: 62, minHeight: 62, borderRadius: 17, backgroundColor: "#173D36", borderWidth: 1, borderColor: "#D7B56D", alignItems: "center", justifyContent: "center", padding: 7 },
   countValue: { color: "#F2D99F", fontSize: 22, fontWeight: "900" },
   countLabel: { color: "#75E0B8", fontSize: 8, fontWeight: "900", letterSpacing: 1 },
