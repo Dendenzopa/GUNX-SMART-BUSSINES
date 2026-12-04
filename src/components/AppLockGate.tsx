@@ -96,7 +96,7 @@ export function AppLockSettingsPanel({darkMode,language}:{darkMode:boolean;langu
      <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:4,paddingBottom:8}}><Text style={{fontSize:18,fontWeight:"900",color:text}}>{sw?"Mipangilio ya PIN":"PIN settings"}</Text><Pressable onPress={()=>setModalOpen(false)}><Text style={{fontSize:25,color:muted}}>×</Text></Pressable></View>
      <View style={{maxHeight:"90%"}}>
       <ScrollView keyboardShouldPersistTaps="handled">
-       return <View style={[st.settings,{backgroundColor:darkMode?"#102438":"#F1F5F9",borderColor:darkMode?"#29475D":"#DCE5EC"}]}>
+       <View style={[st.settings,{backgroundColor:darkMode?"#102438":"#F1F5F9",borderColor:darkMode?"#29475D":"#DCE5EC"}]}>
   <Text style={[st.settingsTitle,{color:text}]}>{sw?"App Lock na Usalama wa Kifaa":"App Lock & Device Security"}</Text>
   <Text style={[st.settingsCopy,{color:muted}]}>{sw?"Linda app kwa PIN ya tarakimu 4–6. Android inaweza kutumia fingerprint au face unlock.":"Protect GUNX with a 4–6 digit PIN. Android supports fingerprint or face unlock."}</Text>
   <View style={st.status}><Text style={[st.statusLabel,{color:text}]}>{sw?"Hali":"Status"}</Text><Text style={[st.pill,{backgroundColor:lock.enabled?"#DDF7ED":"#E2E8F0",color:lock.enabled?"#087451":"#64748B"}]}>{lock.enabled?(sw?"Imewashwa":"Enabled"):(sw?"Imezimwa":"Disabled")}</Text></View>
