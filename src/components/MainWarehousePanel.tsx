@@ -3,7 +3,6 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View 
 import type { Product } from "../domain/types";
 import type { ProductUnitOption } from "../services/productUnits";
 import { supabase } from "../lib/supabase";
-import { formatTZS } from "../domain/money";
 
 type Branch = { id: string; name: string; is_primary?: boolean };
 type Props = {
@@ -61,6 +60,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
   }, [branches, destinationBranchId]);
 
   const activeProducts = products.filter(product => product.active);
+  const hasPendingTransfer = Object.values(transferDrafts).some(draft => Boolean(draft.key));
   const getDraft = (drafts: Record<string, Draft>, productId: string) => drafts[productId] ?? emptyDraft();
   const updateDraft = (setter: React.Dispatch<React.SetStateAction<Record<string, Draft>>>, productId: string, patch: Partial<Draft>) => {
     setter(current => ({ ...current, [productId]: { ...emptyDraft(), ...current[productId], ...patch } }));
@@ -131,7 +131,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
     </View>
     <Text style={[s.section, { color: palette.text }]}>Hamisha kwenda tawi</Text>
     <View style={s.branchRow}>
-      {branches.map(branch => <Pressable key={branch.id} onPress={() => { setDestinationBranchId(branch.id); setTransferDrafts({}); }} style={[s.chip, { borderColor: destinationBranchId === branch.id ? palette.green : palette.border, backgroundColor: destinationBranchId === branch.id ? (darkMode ? "#173D36" : "#DCFCE7") : palette.card }]}><Text style={{ color: destinationBranchId === branch.id ? (darkMode ? "#86EFAC" : "#166534") : palette.text, fontSize: 11, fontWeight: "800" }}>{branch.name}</Text></Pressable>)}
+      {branches.map(branch => <Pressable key={branch.id} disabled={hasPendingTransfer} onPress={() => { setDestinationBranchId(branch.id); setTransferDrafts({}); }} style={[s.chip, { borderColor: destinationBranchId === branch.id ? palette.green : palette.border, backgroundColor: destinationBranchId === branch.id ? (darkMode ? "#173D36" : "#DCFCE7") : palette.card }]}><Text style={{ color: destinationBranchId === branch.id ? (darkMode ? "#86EFAC" : "#166534") : palette.text, fontSize: 11, fontWeight: "800" }}>{branch.name}</Text></Pressable>)}
     </View>
     {loading && <ActivityIndicator color={palette.green} />}
     {activeProducts.map(product => {
@@ -156,23 +156,23 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
         </View>
         <Text style={[s.section, { color: palette.text }]}>Pokea mzigo</Text>
         <View style={s.fieldRow}>
-          <TextInput value={receiveDraft.quantity} onChangeText={value => updateDraft(setReceiveDrafts, product.id, { quantity: value, key: null })} keyboardType="decimal-pad" placeholder="Idadi" placeholderTextColor={palette.muted} style={[s.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.input }]} />
-          <TextInput value={receiveDraft.unitCost} onChangeText={value => updateDraft(setReceiveDrafts, product.id, { unitCost: value, key: null })} keyboardType="decimal-pad" placeholder="Gharama ya kipimo (TZS)" placeholderTextColor={palette.muted} style={[s.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.input }]} />
+          <TextInput value={receiveDraft.quantity} editable={!receiveDraft.key} onChangeText={value => updateDraft(setReceiveDrafts, product.id, { quantity: value })} keyboardType="decimal-pad" placeholder="Idadi" placeholderTextColor={palette.muted} style={[s.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.input }]} />
+          <TextInput value={receiveDraft.unitCost} editable={!receiveDraft.key} onChangeText={value => updateDraft(setReceiveDrafts, product.id, { unitCost: value })} keyboardType="decimal-pad" placeholder="Gharama ya kipimo (TZS)" placeholderTextColor={palette.muted} style={[s.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.input }]} />
         </View>
         <View style={s.branchRow}>
-          <Pressable onPress={() => updateDraft(setReceiveDrafts, product.id, { unitOptionId: "", key: null })} style={[s.chip, { borderColor: !receiveDraft.unitOptionId ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 10 }}>Kipimo: {product.unit}</Text></Pressable>
-          {options.map(option => <Pressable key={option.id} onPress={() => updateDraft(setReceiveDrafts, product.id, { unitOptionId: option.id, key: null })} style={[s.chip, { borderColor: receiveDraft.unitOptionId === option.id ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 10 }}>{option.unitName} × {option.conversionFactor}</Text></Pressable>)}
+          <Pressable disabled={Boolean(receiveDraft.key)} onPress={() => updateDraft(setReceiveDrafts, product.id, { unitOptionId: "" })} style={[s.chip, { borderColor: !receiveDraft.unitOptionId ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 10 }}>Kipimo: {product.unit}</Text></Pressable>
+          {options.map(option => <Pressable key={option.id} disabled={Boolean(receiveDraft.key)} onPress={() => updateDraft(setReceiveDrafts, product.id, { unitOptionId: option.id })} style={[s.chip, { borderColor: receiveDraft.unitOptionId === option.id ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 10 }}>{option.unitName} × {option.conversionFactor}</Text></Pressable>)}
         </View>
         <Text style={[s.muted, { color: palette.muted }]}>Bei ya kununua ni kwa kipimo ulichochagua. {receiveUnit ? "Jumla ya base units: " + (Number(receiveDraft.quantity || 0) * receiveUnit.conversionFactor).toLocaleString("en-US") : "Stock itahifadhiwa kwa kipimo cha msingi."}</Text>
         <Pressable disabled={busyId === product.id + ":receive"} onPress={() => void receive(product)} style={[s.action, { backgroundColor: palette.green }, busyId === product.id + ":receive" && { opacity: 0.55 }]}><Text style={s.actionText}>{busyId === product.id + ":receive" ? "Inapokea..." : "Pokea Stoo Kuu"}</Text></Pressable>
         <Text style={[s.section, { color: palette.text }]}>Hamisha kwenda tawi</Text>
         <View style={s.fieldRow}>
-          <TextInput value={transferDraft.quantity} onChangeText={value => updateDraft(setTransferDrafts, product.id, { quantity: value, key: null })} keyboardType="decimal-pad" placeholder="Idadi" placeholderTextColor={palette.muted} style={[s.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.input }]} />
+          <TextInput value={transferDraft.quantity} editable={!transferDraft.key} onChangeText={value => updateDraft(setTransferDrafts, product.id, { quantity: value })} keyboardType="decimal-pad" placeholder="Idadi" placeholderTextColor={palette.muted} style={[s.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.input }]} />
           <Text style={[s.muted, { color: palette.muted, flex: 1, alignSelf: "center" }]}>{transferUnit ? "Itapunguza " + (Number(transferDraft.quantity || 0) * transferUnit.conversionFactor).toLocaleString("en-US") + " " + product.unit : "Kwa kipimo cha msingi"}</Text>
         </View>
         <View style={s.branchRow}>
-          <Pressable onPress={() => updateDraft(setTransferDrafts, product.id, { unitOptionId: "", key: null })} style={[s.chip, { borderColor: !transferDraft.unitOptionId ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 10 }}>{product.unit}</Text></Pressable>
-          {options.map(option => <Pressable key={option.id} onPress={() => updateDraft(setTransferDrafts, product.id, { unitOptionId: option.id, key: null })} style={[s.chip, { borderColor: transferDraft.unitOptionId === option.id ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 10 }}>{option.unitName} × {option.conversionFactor}</Text></Pressable>)}
+          <Pressable disabled={Boolean(transferDraft.key)} onPress={() => updateDraft(setTransferDrafts, product.id, { unitOptionId: "" })} style={[s.chip, { borderColor: !transferDraft.unitOptionId ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 10 }}>{product.unit}</Text></Pressable>
+          {options.map(option => <Pressable key={option.id} disabled={Boolean(transferDraft.key)} onPress={() => updateDraft(setTransferDrafts, product.id, { unitOptionId: option.id })} style={[s.chip, { borderColor: transferDraft.unitOptionId === option.id ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 10 }}>{option.unitName} × {option.conversionFactor}</Text></Pressable>)}
         </View>
         <Pressable disabled={busyId === product.id + ":transfer" || !destinationBranchId} onPress={() => void transfer(product)} style={[s.action, { backgroundColor: "#A87519" }, busyId === product.id + ":transfer" && { opacity: 0.55 }]}><Text style={s.actionText}>{busyId === product.id + ":transfer" ? "Inahamisha..." : "Thibitisha uhamisho"}</Text></Pressable>
       </View>;
