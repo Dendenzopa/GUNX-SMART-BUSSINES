@@ -58,7 +58,7 @@ export default function AppLockGate({children}:{children:React.ReactNode}){
  useEffect(()=>{if(!locked||entry.length!==pinLength||checking)return;setChecking(true);void verifyPin(entry).then(ok=>{if(!ok)setEntry("");}).finally(()=>setChecking(false));},[entry,pinLength,locked,checking,verifyPin]);
  const addDigit=(d:string)=>{if(!checking&&Date.now()>=lockUntil&&entry.length<pinLength)setEntry(v=>v+d);};
  const light=!darkMode,sw=language==="sw";
- return <Context.Provider value={api}><View style={{flex:1}}>{children}
+ return <Context.Provider value={api}><View style={{flex:1}}>{ready ? children : <View style={{flex:1,backgroundColor:darkMode?"#071522":"#F3F7FA"}}/>}
   <Modal visible={ready&&locked} transparent animationType="fade" onRequestClose={()=>{}}>
    <SafeAreaView style={[st.lockRoot,{backgroundColor:light?"#F3F7FA":"#071522"}]}>
     <View style={[st.lockCard,{backgroundColor:light?"#FFFFFF":"#102438",borderColor:light?"#DCE5EC":"#29475D"}]}>
@@ -67,7 +67,7 @@ export default function AppLockGate({children}:{children:React.ReactNode}){
      <Text style={[st.lockHint,{color:light?"#526477":"#C1CED8"}]}>{sw?"Ingiza PIN yako ili kuendelea":"Enter your PIN to continue"}</Text>
      <Text style={[st.pinLabel,{color:light?"#526477":"#C1CED8"}]}>{sw?"PIN ya usalama":"Security PIN"}</Text>
      <View style={st.dots}>{Array.from({length:pinLength},(_,i)=><View key={i} style={[st.dot,{borderColor:light?"#94A3B8":"#678094"},i<entry.length&&st.dotOn]}/>)}</View>
-     <View style={st.pad}>{["1","2","3","4","5","6","7","8","9","clear","0","delete"].map(key=><Pressable key={key} accessibilityRole="button" accessibilityLabel={key} onPress={()=>key==="delete"?setEntry(v=>v.slice(0,-1)):key==="clear"?setEntry(""):addDigit(key)} style={({pressed})=>[st.key,{backgroundColor:light?"#F1F5F9":"#173247",borderColor:light?"#DCE5EC":"#29475D",opacity:pressed?.7:1}]}><Text style={[st.keyText,{color:light?"#142D42":"#F4F7FA"}]}>{key==="delete"?"⌫":key==="clear"?"C":key}</Text></Pressable>)}</View>
+     <View style={st.pad}>{["1","2","3","4","5","6","7","8","9","clear","0","delete"].map(key=><Pressable key={key} accessibilityRole="button" accessibilityLabel={key} onPress={()=>key==="delete"?setEntry(v=>v.slice(0,-1)):key==="clear"?setEntry(""):addDigit(key)} style={({pressed})=>[st.key,{backgroundColor:light?"#F1F5F9":"#173247",borderColor:light?"#DCE5EC":"#29475D",opacity:pressed ? 0.7 : 1}]}><Text style={[st.keyText,{color:light?"#142D42":"#F4F7FA"}]}>{key==="delete"?"⌫":key==="clear"?"C":key}</Text></Pressable>)}</View>
      {biometricEnabled&&biometricAvailable&&<Pressable onPress={()=>void unlockWithBiometric()} style={st.bio}><Text style={st.bioText}>◎  {sw?"Fungua kwa biometric":"Unlock with biometrics"}</Text></Pressable>}
      {!!message&&<Text style={st.error}>{message}</Text>}
      {Date.now()<lockUntil&&<Text style={st.error}>{sw?"Umefungiwa kwa muda mfupi.":"Temporarily locked."}</Text>}
