@@ -8,7 +8,7 @@
     "backgroundColor": "#0A192F",
     "newArchEnabled": true,
     "scheme": "gunxsmartbusiness",
-    "icon": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
+    "icon": "./assets/file_00000000b43881f488f3dae63d1ac0b7.png",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.gunx.smartbusiness"
@@ -16,7 +16,7 @@
     "android": {
       "package": "com.gunx.smartbusiness",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
+        "foregroundImage": "./assets/file_00000000b43881f488f3dae63d1ac0b7.png",
         "backgroundColor": "#0A192F"
       }
     },
@@ -29,7 +29,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
+          "image": "./assets/file_00000000b43881f488f3dae63d1ac0b7.png",
           "imageWidth": 400,
           "resizeMode": "contain",
           "backgroundColor": "#0A192F"
