@@ -212,7 +212,6 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   }, [salesPeriod, chartSales, refunds, refundsLoaded, todayKey, weekStartKey, currentYear, currentMonth]);
   const chartMax = Math.max(1, ...periodChartPoints.map(point => point.amount));
   const compactMoney = (amount: number) => amount >= 1000000 ? (amount / 1000000).toFixed(1) + "M" : amount >= 1000 ? Math.round(amount / 1000) + "k" : String(Math.round(amount));
-  const compactMoney = (amount: number) => amount >= 1000000 ? (amount / 1000000).toFixed(1) + "M" : amount >= 1000 ? Math.round(amount / 1000) + "k" : String(Math.round(amount));
   const hasNotices = lowStock.length > 0 || pendingSales.length > 0 || online === false || Boolean(notice);
 
   return <View style={[s.container,darkMode&&{backgroundColor:"#081522"}]}>
@@ -346,9 +345,9 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
               const length = Math.sqrt(dx*dx+dy*dy);
               const angle = Math.atan2(dy,dx)*180/Math.PI;
               return <React.Fragment key={point.key}>
-                {index>0 && <View style={[s.lineSegment,{left:previousX+"%",top:previousY+"%",width:length,transform:[{rotate:angle+"deg"}]}]}/>}
-                <View style={[s.linePoint,{left:x+"%",top:y+"%"}]}/>
-                <Text style={[s.lineAxisLabel,darkMode&&s.dashboardMuted,{left:x+"%"}]}>{point.label}</Text>
+                {index>0 && <View style={[s.lineSegment,{left:(previousX+"%") as `${number}%`,top:(previousY+"%") as `${number}%`,width:length,transform:[{rotate:angle+"deg"}]}]}/>}
+                <View style={[s.linePoint,{left:(x+"%") as `${number}%`,top:(y+"%") as `${number}%`}]}/>
+                <Text style={[s.lineAxisLabel,darkMode&&s.dashboardMuted,{left:(x+"%") as `${number}%`}]}>{point.label}</Text>
               </React.Fragment>;
             })}
           </View>
@@ -516,7 +515,7 @@ const s = StyleSheet.create({
   chartYAxis: { position: "absolute", left: 0, top: 0, bottom: 0, justifyContent: "space-between", zIndex: 3 },
   axisSmall: { color: "#64748B", fontSize: 9 },
   areaColumn: { position: "absolute", bottom: 5, width: 21, opacity: 0.13, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
-  lineSegment: { position: "absolute", height: 2.5, borderRadius: 3, zIndex: 2 },
+  lineSegment: { position: "absolute", height: 2.5, borderRadius: 3, zIndex: 2, backgroundColor:"#159A70" },
   chartDot: { position: "absolute", width: 7, height: 7, borderRadius: 4, backgroundColor: "#FFFFFF", borderWidth: 2, zIndex: 3 },
   chartCallout: { position: "absolute", top: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderRadius: 8, paddingHorizontal: 4, paddingVertical: 2, zIndex: 4 },
   chartCalloutText: { fontSize: 7, fontWeight: "900" },
@@ -627,7 +626,6 @@ const s = StyleSheet.create({
   periodTabText: { color:"#475569", fontSize:11, fontWeight:"800" },
   periodTabTextActive: { color:"#FFFFFF" },
   lineChart: { height:145, marginTop:12, marginBottom:8, position:"relative", borderBottomWidth:1, borderColor:"#DDE4EC", overflow:"hidden" },
-  lineSegment: { position:"absolute", height:3, backgroundColor:"#159A70", borderRadius:3 },
   linePoint: { position:"absolute", width:8, height:8, marginLeft:-4, marginTop:-4, borderRadius:5, backgroundColor:"#D6B66E", borderWidth:2, borderColor:"#159A70" },
   lineAxisLabel: { position:"absolute", bottom:2, marginLeft:-8, color:"#64748B", fontSize:8, minWidth:16, textAlign:"center" },
   weekTotal: { color:"#15803D", fontSize:12, fontWeight:"900" },
