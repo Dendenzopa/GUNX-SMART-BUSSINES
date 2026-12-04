@@ -95,6 +95,7 @@ create index if not exists main_stock_movements_product_created_idx
   on public.main_stock_movements(shop_id,product_id,created_at desc);
 
 -- A central-warehouse transfer is the only route that adds warehouse stock to a branch.
+alter table public.branch_stock_movements add column if not exists sale_id uuid;
 alter table public.branch_stock_movements add column if not exists main_transfer_id uuid;
 alter table public.branch_stock_movements drop constraint if exists branch_stock_movements_reference_check;
 alter table public.branch_stock_movements add constraint branch_stock_movements_reference_check
