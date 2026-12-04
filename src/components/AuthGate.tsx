@@ -106,7 +106,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       AsyncStorage.getItem("@gunx-auth-theme-mode")
     ]).then(([saved, fallback]) => {
       if (!active) return;
-      const preference = saved ?? fallback;
+      const accountPreference = session?.user.user_metadata?.preferred_theme;
+      const preference = accountPreference === "light" || accountPreference === "dark" || accountPreference === "system" ? accountPreference : saved ?? fallback;
       const normalized = preference === "light" || preference === "system" ? preference : "dark";
       setThemeModeState(normalized);
     }).catch(() => {
@@ -118,7 +119,10 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const applyThemeMode = (mode: "dark" | "light" | "system") => {
     setThemeModeState(mode);
     void AsyncStorage.setItem("@gunx-auth-theme-mode", mode).catch(() => {});
-    if (session?.user.id) void AsyncStorage.setItem("@gunx-theme-mode:" + session.user.id, mode).catch(() => {});
+    if (session?.user.id) {
+      void AsyncStorage.setItem("@gunx-theme-mode:" + session.user.id, mode).catch(() => {});
+      if (supabase) void supabase.auth.updateUser({ data: { preferred_theme: mode } }).catch(() => {});
+    }
   };
   const toggleTheme = () => applyThemeMode(darkMode ? "light" : "dark");
 
