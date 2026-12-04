@@ -12,6 +12,7 @@ on:
       - fix/fullscreen-splash-logo-and-ui-polish-2026-12-01
       - fix/branch-low-stock-alert-ui-and-sound-2026-12-02
       - rebuild/multi-unit-on-main-2026-12-03
+      - feat/main-stock-integration-2026-12-04
       - fix/latest-approved-logo-apk-2026-12-04
     paths:
       - '.github/workflows/android-apk.yml'
