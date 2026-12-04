@@ -588,7 +588,29 @@ const translations: Record<string, string> = {
   "Bidhaa iliyorudishwa kutoka kwenye risiti itumie sehemu ya Marejesho ili stock na mauzo viunganishwe; tumia correction kwa marekebisho yasiyohusiana na risiti.": "For an item returned against a receipt, use Returns so the stock and sale stay linked; use correction for adjustments unrelated to a receipt.",
   "Hifadhi": "Save",
   "Hifadhi Mabadiliko": "Save Changes",
-  "Cashier": "Cashier"
+  "Cashier": "Cashier",
+  "Hatua za Haraka": "Quick Actions",
+  "Uza bidhaa": "New sale",
+  "Ongeza bidhaa": "Add product",
+  "Zinahitaji Uangalizi": "Needs attention",
+  "Bidhaa zinaisha stoo": "Items running low",
+  "bidhaa ziko chini ya kiwango cha kuagiza.": "products are below the reorder level.",
+  "Mauzo ya Siku 7": "Sales · Last 7 Days",
+  "Mauzo halisi baada ya kutoa marejesho · Saa za Tanzania": "Net sales after refunds · Tanzania time",
+  "Mauzo mapya": "New sales",
+  "Hakuna mauzo jana": "No sales yesterday",
+  "dhidi ya jana": "vs yesterday",
+  "miamala leo · Jana ": "transactions today · Yesterday ",
+  "Tunasoma miamala ya leo...": "Loading today's transactions...",
+  "Hakuna cha kushughulikia. Biashara iko sawa.": "Nothing needs attention. Your business is on track.",
+  "Nje ya mtandao": "Offline",
+  "Taarifa ya Mfumo": "System Notice",
+  "Nyumbani": "Home",
+  "Inapakia...": "Loading...",
+  "Zaidi": "More",
+  "Tunasoma taarifa za mauzo...": "Loading sales information...",
+  "mauzo yatasawazishwa mtandao utakaporejea.": "sales will sync when the connection returns.",
+  "Taarifa mpya zitasawazishwa mtandao utakaporejea.": "New information will sync when the connection returns."
 };
 
 export function translateText(value: string, language: "sw" | "en"): string {
