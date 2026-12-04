@@ -690,7 +690,6 @@ const s = StyleSheet.create({
   chartGridRule: { position:"absolute", left:44, right:4, height:1, backgroundColor:"#E7EDF3" },
   chartGridRuleDark: { backgroundColor:"#26394B" },
   chartYAxisValue: { position:"absolute", left:0, width:38, color:"#8290A0", fontSize:9, fontWeight:"700", textAlign:"right" },
-  lineSegmentPrevious: { backgroundColor:"#DC4C4C" },
   linePoint: { position:"absolute", width:9, height:9, marginLeft:-4.5, marginTop:-4.5, borderRadius:6, backgroundColor:"#FFFFFF", borderWidth:2.5, borderColor:"#159A70", zIndex:3 },
   linePointPrevious: { borderColor:"#DC4C4C" },
   linePointLatest: { width:12, height:12, marginLeft:-6, marginTop:-6, backgroundColor:"#159A70", borderColor:"#D6B66E", borderWidth:2.5 },
