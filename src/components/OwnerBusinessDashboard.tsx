@@ -176,7 +176,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   const executiveChangePct = previousPeriodTotal > 0 ? ((executiveSalesTotal - previousPeriodTotal) / previousPeriodTotal) * 100 : null;
   const executiveTrendLabel = previousPeriodTotal === 0
     ? (executiveSalesTotal > 0 ? "NEW" : "—")
-    : (executiveChangePct! >= 0 ? "↑ +" : "↓ ") + Math.abs(executiveChangePct!).toFixed(1) + "%";
+    : (executiveChangePct! >= 0 ? "↑ +" : "↓ -") + Math.abs(executiveChangePct!).toFixed(1) + "%";
   const executiveTrendPositive = previousPeriodTotal > 0 && executiveSalesTotal >= previousPeriodTotal;
   const periodChartPoints = useMemo(() => {
     const points: { key: string; label: string; amount: number }[] = [];
@@ -627,7 +627,7 @@ const s = StyleSheet.create({
   periodTabText: { color:"#475569", fontSize:11, fontWeight:"800" },
   periodTabTextActive: { color:"#FFFFFF" },
   lineChart: { height:145, marginTop:12, marginBottom:8, position:"relative", borderBottomWidth:1, borderColor:"#DDE4EC", overflow:"hidden" },
-  lineSegment: { position:"absolute", height:3, backgroundColor:"#159A70", borderRadius:3, transformOrigin:"left center" as any },
+  lineSegment: { position:"absolute", height:3, backgroundColor:"#159A70", borderRadius:3 },
   linePoint: { position:"absolute", width:8, height:8, marginLeft:-4, marginTop:-4, borderRadius:5, backgroundColor:"#D6B66E", borderWidth:2, borderColor:"#159A70" },
   lineAxisLabel: { position:"absolute", bottom:2, marginLeft:-8, color:"#64748B", fontSize:8, minWidth:16, textAlign:"center" },
   weekTotal: { color:"#15803D", fontSize:12, fontWeight:"900" },
