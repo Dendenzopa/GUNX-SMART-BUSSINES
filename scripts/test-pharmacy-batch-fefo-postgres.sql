@@ -177,3 +177,160 @@ BEGIN
 END $tenant_isolation$;
 RESET ROLE;
 SELECT 'Pharmacy batch receipt, opening balance, FEFO split, expiry block, cost snapshot, idempotency, alert and tenant isolation passed.' AS result;
+
+\ir ../supabase/migrations/20261204100000_central_main_stock_warehouse.sql
+
+-- Independent Central Main Stock: receive stock without changing POS/branch availability,
+-- then transfer to a branch exactly once using the same package conversion.
+\ir ../supabase/migrations/20261204100000_central_main_stock_warehouse.sql
+
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+SET ROLE authenticated;
+DO $main_warehouse$
+DECLARE
+  b uuid;
+  soda_unit uuid;
+  receipt_id uuid;
+  receipt_replay uuid;
+  v_transfer_id uuid;
+  transfer_replay uuid;
+  warehouse_qty numeric;
+  branch_qty numeric;
+  aggregate_qty numeric;
+  warehouse_cost numeric;
+  product_cost numeric;
+  movement_count integer;
+BEGIN
+  SELECT id INTO b FROM public.branches
+   WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
+  SELECT id INTO soda_unit FROM public.product_unit_options
+   WHERE shop_id='00000000-0000-0000-0000-000000000001'
+     AND product_id='20000000-0000-0000-0000-000000000003' AND unit_name='crate';
+
+  receipt_id:=public.receive_main_stock_in_unit(
+    '00000000-0000-0000-0000-000000000001',
+    jsonb_build_array(jsonb_build_object(
+      'product_id','20000000-0000-0000-0000-000000000003',
+      'unit_option_id',soda_unit,'quantity',10,'unit_cost',14000
+    )),
+    'main-receipt-key-0001','10 crates of soda'
+  );
+  receipt_replay:=public.receive_main_stock_in_unit(
+    '00000000-0000-0000-0000-000000000001',
+    jsonb_build_array(jsonb_build_object(
+      'product_id','20000000-0000-0000-0000-000000000003',
+      'unit_option_id',soda_unit,'quantity',10,'unit_cost',14000
+    )),
+    'main-receipt-key-0001','10 crates of soda'
+  );
+  IF receipt_id<>receipt_replay THEN RAISE EXCEPTION 'Main Stock receipt retry did not return the original receipt'; END IF;
+
+  SELECT quantity INTO warehouse_qty
+   FROM public.main_stock WHERE shop_id='00000000-0000-0000-0000-000000000001'
+    AND product_id='20000000-0000-0000-0000-000000000003';
+  SELECT average_unit_cost INTO warehouse_cost FROM public.get_main_stock_costs('00000000-0000-0000-0000-000000000001')
+   WHERE product_id='20000000-0000-0000-0000-000000000003';
+  SELECT quantity INTO branch_qty FROM public.branch_stock
+   WHERE shop_id='00000000-0000-0000-0000-000000000001' AND branch_id=b
+    AND product_id='20000000-0000-0000-0000-000000000003';
+  SELECT stock_quantity,cost_price INTO aggregate_qty,product_cost FROM public.products
+   WHERE id='20000000-0000-0000-0000-000000000003';
+  IF warehouse_qty<>240 OR warehouse_cost<>583.33 THEN
+    RAISE EXCEPTION 'Warehouse package conversion/cost incorrect: qty %, cost %',warehouse_qty,warehouse_cost;
+  END IF;
+  IF branch_qty<>48 OR aggregate_qty<>48 OR product_cost<>500 THEN
+    RAISE EXCEPTION 'Main Stock receipt incorrectly changed branch/POS inventory: branch %, aggregate %, cost %',branch_qty,aggregate_qty,product_cost;
+  END IF;
+
+  v_transfer_id:=public.transfer_main_stock_to_branch(
+    '00000000-0000-0000-0000-000000000001',b,
+    jsonb_build_array(jsonb_build_object(
+      'product_id','20000000-0000-0000-0000-000000000003',
+      'unit_option_id',soda_unit,'quantity',2
+    )),
+    'main-transfer-key-0001','2 crates to primary branch'
+  );
+  transfer_replay:=public.transfer_main_stock_to_branch(
+    '00000000-0000-0000-0000-000000000001',b,
+    jsonb_build_array(jsonb_build_object(
+      'product_id','20000000-0000-0000-0000-000000000003',
+      'unit_option_id',soda_unit,'quantity',2
+    )),
+    'main-transfer-key-0001','2 crates to primary branch'
+  );
+  IF v_transfer_id<>transfer_replay THEN RAISE EXCEPTION 'Main Stock transfer retry did not return original transfer'; END IF;
+
+  SELECT quantity INTO warehouse_qty FROM public.main_stock
+   WHERE shop_id='00000000-0000-0000-0000-000000000001'
+    AND product_id='20000000-0000-0000-0000-000000000003';
+  SELECT quantity INTO branch_qty FROM public.branch_stock
+   WHERE shop_id='00000000-0000-0000-0000-000000000001' AND branch_id=b
+    AND product_id='20000000-0000-0000-0000-000000000003';
+  SELECT stock_quantity,cost_price INTO aggregate_qty,product_cost FROM public.products
+   WHERE id='20000000-0000-0000-0000-000000000003';
+  IF warehouse_qty<>192 OR branch_qty<>96 OR aggregate_qty<>96 THEN
+    RAISE EXCEPTION 'Warehouse-to-branch transfer balances incorrect: warehouse %, branch %, aggregate %',warehouse_qty,branch_qty,aggregate_qty;
+  END IF;
+  IF product_cost<>541.67 THEN RAISE EXCEPTION 'Branch weighted average cost incorrect: %',product_cost; END IF;
+  SELECT count(*) INTO movement_count FROM public.main_stock_movements
+   WHERE product_id='20000000-0000-0000-0000-000000000003';
+  IF movement_count<>2 THEN RAISE EXCEPTION 'Expected one receipt and one transfer movement in warehouse ledger'; END IF;
+  SELECT count(*) INTO movement_count FROM public.branch_stock_movements
+   WHERE main_transfer_id=v_transfer_id AND movement_type='main_transfer_in';
+  IF movement_count<>1 THEN RAISE EXCEPTION 'Expected one branch-side transfer ledger row'; END IF;
+
+  BEGIN
+    PERFORM public.transfer_main_stock_to_branch(
+      '00000000-0000-0000-0000-000000000001',b,
+      jsonb_build_array(jsonb_build_object(
+        'product_id','20000000-0000-0000-0000-000000000003',
+        'unit_option_id',soda_unit,'quantity',999
+      )),
+      'main-transfer-insufficient-01','insufficient'
+    );
+    RAISE EXCEPTION 'Insufficient Main Stock transfer unexpectedly succeeded';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM public.receive_main_stock_in_unit(
+      '00000000-0000-0000-0000-000000000001',
+      jsonb_build_array(jsonb_build_object(
+        'product_id','20000000-0000-0000-0000-000000000003',
+        'unit_option_id',soda_unit,'quantity',1,'unit_cost',14000
+      )),
+      'main-receipt-key-0001','different payload'
+    );
+    RAISE EXCEPTION 'Changed Main Stock receipt payload reused an idempotency key';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='Changed Main Stock receipt payload reused an idempotency key' THEN RAISE; END IF;
+  END;
+
+  -- Cost data is available only through the gated RPC, not direct table selection.
+  IF NOT EXISTS(SELECT 1 FROM public.get_main_stock_costs('00000000-0000-0000-0000-000000000001')
+    WHERE product_id='20000000-0000-0000-0000-000000000003' AND average_unit_cost=583.33) THEN
+    RAISE EXCEPTION 'Authorized Main Stock cost RPC did not return expected cost';
+  END IF;
+END
+$main_warehouse$;
+RESET ROLE;
+
+-- Pharmacy must never enter the generic Main Stock receiving path.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',false);
+SET ROLE authenticated;
+DO $main_warehouse_pharmacy_guard$
+BEGIN
+  BEGIN
+    PERFORM public.receive_main_stock_in_unit(
+      '00000000-0000-0000-0000-000000000002',
+      '[{"product_id":"20000000-0000-0000-0000-000000000002","quantity":1,"unit_cost":100}]'::jsonb,
+      'pharmacy-main-stock-01','must use medicine batch'
+    );
+    RAISE EXCEPTION 'Pharmacy Main Stock generic receiving unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='Pharmacy Main Stock generic receiving unexpectedly succeeded' THEN RAISE; END IF;
+  END;
+END
+$main_warehouse_pharmacy_guard$;
+RESET ROLE;
+SELECT 'Independent Main Stock receiving, branch isolation, package conversion, idempotency, atomic transfer, weighted cost and Pharmacy guard passed.' AS result;
