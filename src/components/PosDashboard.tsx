@@ -309,13 +309,19 @@ export default function PosDashboard(p: Props) {
                   {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : <Text style={{ color: "#F2C879", fontSize: 25 }}>▣</Text>}
                 </View>
                 <Text numberOfLines={2} style={s.productName}>{product.name}</Text>
-                <Text style={s.price}>{formatTZS(product.sellingPrice)}</Text>
-                <Text style={s.muted}>{t("Stock", "Stock")}: {product.stockQuantity} {product.unit}</Text>
-                <Pressable style={s.addButton} onPress={() => p.onAdd(product, p.pharmacyMode ? (detail?.base_unit ?? product.unit) : undefined, 1, undefined, p.pharmacyMode ? undefined : product.sellingPrice)}>
-                  <Text style={s.addButtonText}>{p.pharmacyMode ? t("Ongeza", "Add") + " " + (detail?.base_unit ?? product.unit) : t("Ongeza", "Add")}</Text>
+                <View style={s.productMetaRow}>
+                  <Text numberOfLines={1} style={s.skuText}>{product.sku || "SKU —"}</Text>
+                  <View style={[s.stockBadge,{backgroundColor:product.stockQuantity<=0?"#7F1D1D":product.stockQuantity<=product.reorderLevel?"#78350F":"#14532D"}]}>
+                    <Text style={s.stockBadgeText}>{product.stockQuantity<=0?t("IMEISHA","OUT"):product.stockQuantity<=product.reorderLevel?t("CHINI","LOW"):t("IPO","IN STOCK")}</Text>
+                  </View>
+                </View>
+                <Text style={s.price}>{formatTZS(product.sellingPrice)} / {product.unit}</Text>
+                <Text style={s.muted}>{t("Salio la tawi", "Branch balance")}: {product.stockQuantity} {product.unit}</Text>
+                <Pressable disabled={product.stockQuantity<1} style={[s.addButton,product.stockQuantity<1&&{opacity:0.45}]} onPress={() => p.onAdd(product, p.pharmacyMode ? (detail?.base_unit ?? product.unit) : undefined, 1, undefined, p.pharmacyMode ? undefined : product.sellingPrice)}>
+                  <Text style={s.addButtonText}>{p.pharmacyMode ? t("Ongeza", "Add") + " " + (detail?.base_unit ?? product.unit) : t("Ongeza kipimo 1", "Add 1 unit")}</Text>
                 </Pressable>
                 {!p.pharmacyMode && p.productUnitOptions.filter(option => option.productId === product.id && option.active).map(option => (
-                  <Pressable key={option.id} style={s.packButton} onPress={() => p.onAdd(product, option.unitName, option.conversionFactor, option.id, option.sellingPrice)}>
+                  <Pressable key={option.id} disabled={product.stockQuantity<option.conversionFactor} style={[s.packButton,product.stockQuantity<option.conversionFactor&&{opacity:0.4}]} onPress={() => p.onAdd(product, option.unitName, option.conversionFactor, option.id, option.sellingPrice)}>
                     <Text style={s.packButtonText}>{t("Uza ", "Sell ")}{option.unitName} · {formatTZS(option.sellingPrice)} ({option.conversionFactor} {product.unit})</Text>
                   </Pressable>
                 ))}
@@ -511,6 +517,10 @@ function createStyles(darkMode: boolean) {
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   productCard: { width: "47%", backgroundColor: tone("#0D1D2C", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), borderRadius: 15, padding: 12, minHeight: 174 },
   productImage: { height: 88, backgroundColor: tone("#173247", "#E2E8F0"), borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 8 },
+  productMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5, marginTop: 4 },
+  skuText: { color: tone("#94A3B8", "#64748B"), fontSize: 9, flex: 1 },
+  stockBadge: { paddingHorizontal: 6, paddingVertical: 4, borderRadius: 6 },
+  stockBadgeText: { color: "#FFFFFF", fontSize: 8, fontWeight: "900" },
   price: { color: tone("#F2C879", "#14532D"), fontSize: 13, fontWeight: "900", marginTop: 7 },
   addButton: { minHeight: 36, borderRadius: 9, backgroundColor: tone("#174A40", "#D1FAE5"), alignItems: "center", justifyContent: "center", paddingHorizontal: 7, marginTop: 8 },
   addButtonText: { color: tone("#A7F3D0", "#064E3B"), fontSize: 12, fontWeight: "900" },
