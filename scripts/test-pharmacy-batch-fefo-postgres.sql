@@ -182,7 +182,6 @@ SELECT 'Pharmacy batch receipt, opening balance, FEFO split, expiry block, cost 
 
 -- Independent Central Main Stock: receive stock without changing POS/branch availability,
 -- then transfer to a branch exactly once using the same package conversion.
-\ir ../supabase/migrations/20261204100000_central_main_stock_warehouse.sql
 
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 SET ROLE authenticated;
