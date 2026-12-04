@@ -1,20 +1,12 @@
 name: GUNX Android standalone APK
 
-# Build the APK directly from the selected production-style preview branch.
-# Keep the low-stock alert branch eligible for standalone APK validation.
-# Keep release APK generation available from the latest merged main commit.
+# Release APKs are built only from the latest merged main branch.
+# Older preview branches are intentionally excluded.
 
 on:
   push:
     branches:
       - main
-      - feature/auth-splash-login-production-ui-2026-12-01
-      - fix/fullscreen-splash-logo-and-ui-polish-2026-12-01
-      - fix/branch-low-stock-alert-ui-and-sound-2026-12-02
-      - rebuild/multi-unit-on-main-2026-12-03
-      - fix/use-approved-logo-everywhere-2026-12-04
-      - feat/main-stock-integration-2026-12-04
-      - fix/latest-approved-logo-apk-2026-12-04
     paths:
       - '.github/workflows/android-apk.yml'
       - 'App.tsx'
@@ -49,12 +41,12 @@ jobs:
           java-version: '17'
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Prepare approved GUNX logo as splash PNG
+      - name: Prepare newly approved G logo as splash PNG
         run: |
           sudo apt-get update
           sudo apt-get install -y imagemagick
-          test -s "assets/file_0000000053fc820e80926a65f6d512e7.png"
-          convert "assets/file_0000000053fc820e80926a65f6d512e7.png" -strip -interlace none assets/gunx-smart-business-logo-splash.png
+          test -s "assets/file_00000000b43881f488f3dae63d1ac0b7.png"
+          convert "assets/file_00000000b43881f488f3dae63d1ac0b7.png" -strip -interlace none assets/gunx-smart-business-logo-splash.png
           identify assets/gunx-smart-business-logo-splash.png
       - name: Generate native Android project
         run: CI=1 npx expo prebuild --platform android
