@@ -52,6 +52,9 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   const [heroMediaType, setHeroMediaType] = useState<HeroMediaType | null>(null);
   const [heroMediaUrl, setHeroMediaUrl] = useState<string | null>(null);
   const [chartLiveSales, setChartLiveSales] = useState<ChartSale[]>([]);
+  const [chartSalesLoading, setChartSalesLoading] = useState(true);
+  const [lineChartWidth, setLineChartWidth] = useState(0);
+  const [salesPeriod, setSalesPeriod] = useState<"day" | "week" | "month" | "year">("week");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   useEffect(() => {
@@ -83,10 +86,12 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   }, [shopId]);
 
   useEffect(() => {
-    if (!supabase || !shopId) return;
+    if (!supabase || !shopId) { setChartLiveSales([]); setChartSalesLoading(false); return; }
     let active = true;
+    setChartLiveSales([]);
+    setChartSalesLoading(true);
     const loadChartSales = async () => {
-      const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
+      const since = new Date(Date.now() - 800 * 24 * 60 * 60 * 1000).toISOString();
       const pageSize = 500;
       const rows: any[] = [];
       let offset = 0;
@@ -97,14 +102,18 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           .gte("created_at", since)
           .order("created_at", { ascending: false })
           .range(offset, offset + pageSize - 1);
-        if (!active || error || !data) return;
+        if (!active) return;
+        if (error || !data) { setChartSalesLoading(false); return; }
         rows.push(...data);
         if (data.length < pageSize) break;
         offset += pageSize;
       }
-      if (active) setChartLiveSales(rows.map((row: any) => ({
-        id: row.id, createdAt: row.created_at, total: Number(row.total), status: row.status
-      })));
+      if (active) {
+        setChartLiveSales(rows.map((row: any) => ({
+          id: row.id, createdAt: row.created_at, total: Number(row.total), status: row.status
+        })));
+        setChartSalesLoading(false);
+      }
     };
     void loadChartSales();
     const channel = supabase.channel("owner-sales-chart-" + shopId)
@@ -117,8 +126,8 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
     const merged = new Map<string, ChartSale>();
     sales.forEach(item => merged.set(item.id, { id: item.id, createdAt: item.createdAt, total: item.total, status: item.status }));
     chartLiveSales.forEach(item => merged.set(item.id, item));
-    return refundsLoaded ? Array.from(merged.values()).filter(item => item.status !== "pending_sync" && item.status !== "voided") : [];
-  }, [sales, chartLiveSales, refundsLoaded]);
+    return Array.from(merged.values()).filter(item => item.status !== "pending_sync" && item.status !== "voided");
+  }, [sales, chartLiveSales]);
 
   const now = new Date();
   const tz = "Africa/Dar_es_Salaam";
@@ -147,16 +156,103 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   const lowStock = products.filter(item => item.active && item.stockQuantity <= item.reorderLevel);
   const activeProducts = products.filter(item => item.active).length;
   const stockValue = products.filter(item => item.active).reduce((sum, item) => sum + item.costPrice * item.stockQuantity, 0);
-  const chartPoints = useMemo(() => Array.from({ length: 7 }, (_, index) => {
-    const key = shiftDateKey(todayKey, index - 6);
-    const start = dayStart(key);
-    const end = dayStart(shiftDateKey(key, 1));
-    const amount = chartSales.filter(item => dateKey(new Date(item.createdAt)) === key)
-      .reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(start, end);
-    return { key, label: start.toLocaleDateString("sw-TZ", { weekday: "short", timeZone: tz }), amount: Math.max(0, amount) };
-  }), [chartSales, todayKey, refunds, refundsLoaded]);
-  const chartMax = Math.max(1, ...chartPoints.map(point => point.amount));
-  const weekTotal = chartPoints.reduce((sum, point) => sum + point.amount, 0);
+  const dateFromKey = (key: string) => new Date(key + "T00:00:00+03:00");
+  const keyFromUtcParts = (year: number, month: number, day: number) =>
+    new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
+  const todayParts = todayKey.split("-").map(Number);
+  const currentYear = todayParts[0];
+  const currentMonth = todayParts[1] - 1;
+  const currentDay = todayParts[2];
+  const currentDateUtc = new Date(Date.UTC(currentYear, currentMonth, currentDay));
+  const mondayOffset = (currentDateUtc.getUTCDay() + 6) % 7;
+  const weekStartKey = keyFromUtcParts(currentYear, currentMonth, currentDay - mondayOffset);
+  const monthStartKey = keyFromUtcParts(currentYear, currentMonth, 1);
+  const yearStartKey = keyFromUtcParts(currentYear, 0, 1);
+  const periodStartKey = salesPeriod === "day" ? todayKey : salesPeriod === "week" ? weekStartKey : salesPeriod === "month" ? monthStartKey : yearStartKey;
+  const periodEndKey = salesPeriod === "day" ? shiftDateKey(todayKey, 1) : salesPeriod === "week" ? shiftDateKey(weekStartKey, 7) : salesPeriod === "month" ? keyFromUtcParts(currentYear, currentMonth + 1, 1) : keyFromUtcParts(currentYear + 1, 0, 1);
+  const previousStartKey = salesPeriod === "day" ? shiftDateKey(periodStartKey, -1) : salesPeriod === "week" ? shiftDateKey(periodStartKey, -7) : salesPeriod === "month" ? keyFromUtcParts(currentYear, currentMonth - 1, 1) : keyFromUtcParts(currentYear - 1, 0, 1);
+  const previousEndKey = periodStartKey;
+  const sumNetSalesBetween = (start: Date, end: Date) => {
+    const gross = chartSales.filter(item => { const d = new Date(item.createdAt); return d >= start && d < end; })
+      .reduce((sum, item) => sum + Math.max(0, item.total), 0);
+    return Math.max(0, gross - refundAmountBetween(start, end));
+  };
+  const sumNetSales = (startKey: string, endKey: string) =>
+    sumNetSalesBetween(dateFromKey(startKey), dateFromKey(endKey));
+  const tzClock = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  }).formatToParts(now);
+  const clockPart = (type: string) => tzClock.find(part => part.type === type)?.value ?? "00";
+  const periodAsOf = new Date(`${todayKey}T${clockPart("hour")}:${clockPart("minute")}:${clockPart("second")}+03:00`);
+  const currentPeriodStart = dateFromKey(periodStartKey);
+  const previousPeriodStart = dateFromKey(previousStartKey);
+  const elapsedPeriodMs = Math.max(0, periodAsOf.getTime() - currentPeriodStart.getTime());
+  const previousPeriodAsOf = new Date(previousPeriodStart.getTime() + elapsedPeriodMs);
+  const executiveSalesTotal = sumNetSalesBetween(currentPeriodStart, periodAsOf);
+  const previousPeriodTotal = sumNetSalesBetween(previousPeriodStart, previousPeriodAsOf);
+  const executiveChangePct = previousPeriodTotal > 0 ? ((executiveSalesTotal - previousPeriodTotal) / previousPeriodTotal) * 100 : null;
+  const executiveTrendLabel = previousPeriodTotal === 0
+    ? (executiveSalesTotal > 0 ? "NEW" : "—")
+    : (executiveChangePct! >= 0 ? "↑ +" : "↓ -") + Math.abs(executiveChangePct!).toFixed(1) + "%";
+  const executiveTrendPositive = previousPeriodTotal > 0 && executiveSalesTotal >= previousPeriodTotal;
+  const periodChartPoints = useMemo(() => {
+    const points: { key: string; label: string; amount: number }[] = [];
+    if (salesPeriod === "day") {
+      for (let hour = 0; hour < 24; hour += 2) {
+        const start = new Date(dateFromKey(todayKey).getTime() + hour * 3600000);
+        const end = new Date(start.getTime() + 2 * 3600000);
+        const amount = chartSales.filter(item => { const d = new Date(item.createdAt); return d >= start && d < end; }).reduce((sum, item) => sum + item.total, 0) - refundAmountBetween(start, end);
+        points.push({ key: String(hour), label: String(hour).padStart(2, "0"), amount: Math.max(0, amount) });
+      }
+    } else if (salesPeriod === "week") {
+      for (let i = 0; i < 7; i++) {
+        const key = shiftDateKey(weekStartKey, i);
+        const start = dateFromKey(key);
+        const end = dateFromKey(shiftDateKey(key, 1));
+        points.push({ key, label: start.toLocaleDateString("sw-TZ", { weekday: "short", timeZone: tz }), amount: sumNetSales(key, shiftDateKey(key, 1)) });
+      }
+    } else if (salesPeriod === "month") {
+      const daysInMonth = new Date(Date.UTC(currentYear, currentMonth + 1, 0)).getUTCDate();
+      for (let i = 1; i <= daysInMonth; i++) {
+        const key = keyFromUtcParts(currentYear, currentMonth, i);
+        points.push({ key, label: i % 5 === 1 || i === daysInMonth ? String(i) : "", amount: sumNetSales(key, shiftDateKey(key, 1)) });
+      }
+    } else {
+      for (let month = 0; month < 12; month++) {
+        const startKey = keyFromUtcParts(currentYear, month, 1);
+        const endKey = keyFromUtcParts(currentYear, month + 1, 1);
+        const label = new Date(Date.UTC(currentYear, month, 1)).toLocaleDateString("sw-TZ", { month: "short", timeZone: "UTC" });
+        points.push({ key: startKey, label, amount: sumNetSales(startKey, endKey) });
+      }
+    }
+    return points;
+  }, [salesPeriod, chartSales, refunds, refundsLoaded, todayKey, weekStartKey, currentYear, currentMonth]);
+  const previousPeriodChartPoints = useMemo(() => periodChartPoints.map((point, index) => {
+    let startKey = "";
+    let endKey = "";
+    if (salesPeriod === "day") {
+      const start = new Date(dateFromKey(yesterdayKey).getTime() + index * 2 * 3600000);
+      const end = new Date(start.getTime() + 2 * 3600000);
+      return { ...point, amount: sumNetSalesBetween(start, end) };
+    }
+    if (salesPeriod === "week") {
+      startKey = shiftDateKey(weekStartKey, index - 7);
+      endKey = shiftDateKey(startKey, 1);
+    } else if (salesPeriod === "month") {
+      const previousMonthStart = keyFromUtcParts(currentYear, currentMonth - 1, 1);
+      const previousMonthParts = previousMonthStart.split("-").map(Number);
+      const previousMonthDays = new Date(Date.UTC(previousMonthParts[0], previousMonthParts[1], 0)).getUTCDate();
+      const day = index + 1;
+      if (day > previousMonthDays) return { ...point, amount: 0 };
+      startKey = keyFromUtcParts(previousMonthParts[0], previousMonthParts[1] - 1, day);
+      endKey = shiftDateKey(startKey, 1);
+    } else {
+      startKey = keyFromUtcParts(currentYear - 1, index, 1);
+      endKey = keyFromUtcParts(currentYear - 1, index + 1, 1);
+    }
+    return { ...point, amount: sumNetSales(startKey, endKey) };
+  }), [periodChartPoints, salesPeriod, chartSales, refunds, refundsLoaded, yesterdayKey, weekStartKey, currentYear, currentMonth]);
+  const chartMax = Math.max(1, ...periodChartPoints.map(point => point.amount), ...previousPeriodChartPoints.map(point => point.amount));
   const compactMoney = (amount: number) => amount >= 1000000 ? (amount / 1000000).toFixed(1) + "M" : amount >= 1000 ? Math.round(amount / 1000) + "k" : String(Math.round(amount));
   const hasNotices = lowStock.length > 0 || pendingSales.length > 0 || online === false || Boolean(notice);
 
@@ -253,23 +349,68 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
       </View>
 
       <View style={[s.sectionCard,darkMode&&s.sectionCardDark]}>
-        <View style={s.sectionHeadingRow}>
-          <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Mauzo ya Siku 7</Text>
-          <Text style={[s.weekTotal,darkMode&&{color:"#6EE7B7"}]}>{refundsLoaded ? formatTZS(weekTotal) : "Inapakia..."}</Text>
+        <View style={s.executiveHeading}>
+          <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Sales Executive Summary</Text>
+          <View style={s.liveStatus}><View style={s.liveDot}/><Text style={s.liveStatusText}>LIVE</Text></View>
         </View>
-        {refundsLoaded ? <>
-          <View style={s.weekChart}>
-            {chartPoints.map((point,index) => (
-              <View key={point.key} style={s.weekBarColumn}>
-                <Text numberOfLines={1} style={[s.weekBarValue,darkMode&&s.dashboardMuted]}>{point.amount > 0 ? compactMoney(point.amount) : "—"}</Text>
-                <View style={s.weekBarTrack}>
-                  <View style={[s.weekBarFill,{height:Math.max(4,(point.amount/chartMax)*86),backgroundColor:index===6?"#159A70":"#93C5B4"}]}/>
-                </View>
-                <Text style={[s.weekDay,darkMode&&s.dashboardMuted]}>{point.label}</Text>
-              </View>
-            ))}
+        <Text style={[s.executiveCaption,darkMode&&s.dashboardMuted]}>Jumla ya mauzo kwa kipindi kilichochaguliwa</Text>
+        {refundsLoaded ? <Text numberOfLines={1} adjustsFontSizeToFit style={[s.executiveAmount,darkMode&&{color:"#F1F5F9"}]}>{formatTZS(executiveSalesTotal)}</Text> : <View style={s.loadingValue}><ActivityIndicator size="small"/><Text style={s.dashboardMuted}>Inapakia mauzo...</Text></View>}
+        <View style={s.executiveMeta}>
+          <View style={[s.executiveTrend, executiveTrendPositive ? s.executiveTrendUp : previousPeriodTotal === 0 ? s.executiveTrendNeutral : s.executiveTrendDown]}>
+            <Text style={[s.executiveTrendText, executiveTrendPositive ? s.executiveTrendTextUp : previousPeriodTotal === 0 ? s.executiveTrendTextNeutral : s.executiveTrendTextDown]}>{executiveTrendLabel}</Text>
           </View>
-          <Text style={[s.weekChartFoot,darkMode&&s.dashboardMuted]}>Mauzo halisi baada ya kutoa marejesho · Saa za Tanzania</Text>
+          <Text style={[s.executiveCompare,darkMode&&s.dashboardMuted]}>dhidi ya muda unaolingana wa kipindi kilichopita</Text>
+        </View>
+        <View style={s.periodTabs}>
+          {([{key:"day",label:"Day"},{key:"week",label:"Week"},{key:"month",label:"Month"},{key:"year",label:"Year"}] as const).map(option => (
+            <NativePressable key={option.key} accessibilityRole="button" accessibilityState={{selected:salesPeriod===option.key}} onPress={() => setSalesPeriod(option.key)} style={[s.periodTab, salesPeriod===option.key&&s.periodTabActive, darkMode&&salesPeriod!==option.key&&s.periodTabDark]}>
+              <Text style={[s.periodTabText,salesPeriod===option.key&&s.periodTabTextActive,darkMode&&salesPeriod!==option.key&&{color:"#CBD5E1"}]}>{option.label}</Text>
+            </NativePressable>
+          ))}
+        </View>
+      </View>
+      <View style={[s.sectionCard,darkMode&&s.sectionCardDark]}>
+        <View style={s.sectionHeadingRow}>
+          <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Live Sales Line Graph</Text>
+          <Text style={[s.weekTotal,darkMode&&{color:"#6EE7B7"}]}>{refundsLoaded ? formatTZS(executiveSalesTotal) : "Inapakia..."}</Text>
+        </View>
+        {!chartSalesLoading ? <>
+          <View style={[s.lineChart,darkMode&&s.lineChartDark]} onLayout={event => setLineChartWidth(event.nativeEvent.layout.width)}>
+            {[0,1,2,3,4].map(step => {
+              const y = 12 + step * 37.5;
+              const value = chartMax * (1 - step / 4);
+              return <React.Fragment key={step}>
+                <View style={[s.chartGridRule,darkMode&&s.chartGridRuleDark,{top:y}]}/>
+                <Text style={[s.chartYAxisValue,darkMode&&s.dashboardMuted,{top:y-6}]}>{compactMoney(value)}</Text>
+              </React.Fragment>;
+            })}
+            {[{points:previousPeriodChartPoints,color:"#DC4C4C",previous:true},{points:periodChartPoints,color:"#159A70",previous:false}].map(series => series.points.map((point,index) => {
+              const plotWidth = Math.max(0, lineChartWidth - 54);
+              const x = 46 + (series.points.length < 2 ? plotWidth/2 : (index/(series.points.length-1))*plotWidth);
+              const y = 12 + (1 - point.amount/chartMax)*150;
+              const previous = series.points[index-1];
+              const previousX = index > 0 ? 46 + ((index-1)/(series.points.length-1))*plotWidth : x;
+              const previousY = index > 0 ? 12 + (1 - previous.amount/chartMax)*150 : y;
+              const dx = x-previousX;
+              const dy = y-previousY;
+              const length = Math.sqrt(dx*dx+dy*dy);
+              const angle = Math.atan2(dy,dx)*180/Math.PI;
+              const isLast = index === series.points.length-1;
+              return <React.Fragment key={(series.previous?"previous-":"current-")+point.key}>
+                {index>0 && <View style={[s.lineSegment,series.previous&&s.lineSegmentPrevious,{backgroundColor:series.color,left:(x+previousX)/2-length/2,top:(y+previousY)/2-1.5,width:length,transform:[{rotate:angle+"deg"}]}]}/>}
+                <View accessibilityLabel={(series.previous?"Kipindi kilichopita, ":"Kipindi cha sasa, ")+point.label+": "+formatTZS(point.amount)} style={[s.linePoint,series.previous&&s.linePointPrevious,!series.previous&&isLast&&s.linePointLatest,darkMode&&s.linePointDark,{left:x,top:y,borderColor:series.color,backgroundColor:!series.previous&&isLast?series.color:(darkMode?"#0D1D2D":"#FFFFFF")}]}/>
+                {!series.previous && !!point.label && <Text style={[s.lineAxisLabel,darkMode&&s.dashboardMuted,{left:x-12}]}>{point.label}</Text>}
+              </React.Fragment>;
+            }))}
+          </View>
+          <View style={s.chartLegendRow}>
+            <View style={s.chartLegendLeft}>
+              <View style={s.chartLegendItem}><View style={s.chartLegendStroke}/><Text style={[s.chartLegendText,darkMode&&s.dashboardMuted]}>Kipindi cha sasa</Text></View>
+              <View style={s.chartLegendItem}><View style={s.chartLegendStrokePrevious}/><Text style={[s.chartLegendText,darkMode&&s.dashboardMuted]}>Kipindi kilichopita</Text></View>
+            </View>
+            <Text style={[s.chartLegendText,darkMode&&s.dashboardMuted]}>{salesPeriod==="day"?"Kila saa 2":salesPeriod==="week"?"Siku 7":salesPeriod==="month"?"Siku za mwezi":"Miezi 12"}</Text>
+          </View>
+          <Text style={[s.weekChartFoot,darkMode&&s.dashboardMuted]}>{refundsLoaded ? "Mauzo halisi baada ya marejesho · Saa za Tanzania" : "Mauzo yaliyokamilika · Marejesho bado yanapakiwa"}</Text>
         </> : <View style={s.chartLoadingPanel}><ActivityIndicator size="large" color={darkMode ? "#6EE7B7" : "#15803D"}/><Text style={[s.chartLoadingText,darkMode&&s.dashboardMuted]}>Tunasoma taarifa za mauzo...</Text></View>}
       </View>
 
@@ -433,7 +574,8 @@ const s = StyleSheet.create({
   chartYAxis: { position: "absolute", left: 0, top: 0, bottom: 0, justifyContent: "space-between", zIndex: 3 },
   axisSmall: { color: "#64748B", fontSize: 9 },
   areaColumn: { position: "absolute", bottom: 5, width: 21, opacity: 0.13, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
-  lineSegment: { position: "absolute", height: 2.5, borderRadius: 3, zIndex: 2 },
+  lineSegment: { position: "absolute", height: 2.5, borderRadius: 3, zIndex: 2, backgroundColor:"#159A70" },
+  lineSegmentPrevious: { backgroundColor:"#DC4C4C" },
   chartDot: { position: "absolute", width: 7, height: 7, borderRadius: 4, backgroundColor: "#FFFFFF", borderWidth: 2, zIndex: 3 },
   chartCallout: { position: "absolute", top: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderRadius: 8, paddingHorizontal: 4, paddingVertical: 2, zIndex: 4 },
   chartCalloutText: { fontSize: 7, fontWeight: "900" },
@@ -521,6 +663,44 @@ const s = StyleSheet.create({
   actionIcon: { width:43, height:43, borderRadius:12, alignItems:"center", justifyContent:"center" },
   actionIconText: { fontSize:22, fontWeight:"900" },
   actionLabel: { color:"#243B53", fontSize:10, fontWeight:"700", textAlign:"center" },
+  executiveHeading: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8 },
+  executiveCaption: { color:"#64748B", fontSize:11, marginTop:8 },
+  executiveAmount: { color:"#102438", fontSize:27, fontWeight:"900", marginTop:5 },
+  executiveMeta: { flexDirection:"row", alignItems:"center", gap:8, marginTop:8 },
+  executiveTrend: { borderRadius:14, paddingHorizontal:9, paddingVertical:4 },
+  executiveTrendUp: { backgroundColor:"#DCFCE7" },
+  executiveTrendDown: { backgroundColor:"#FEE2E2" },
+  executiveTrendNeutral: { backgroundColor:"#E2E8F0" },
+  executiveTrendText: { fontSize:11, fontWeight:"900" },
+  executiveTrendTextUp: { color:"#15803D" },
+  executiveTrendTextDown: { color:"#B91C1C" },
+  executiveTrendTextNeutral: { color:"#475569" },
+  executiveCompare: { color:"#64748B", fontSize:10 },
+  liveStatus: { flexDirection:"row", alignItems:"center", gap:5, backgroundColor:"#EAF7F1", borderRadius:12, paddingHorizontal:8, paddingVertical:4 },
+  liveDot: { width:6, height:6, borderRadius:4, backgroundColor:"#159A70" },
+  liveStatusText: { color:"#166B50", fontSize:9, fontWeight:"900" },
+  periodTabs: { flexDirection:"row", gap:6, marginTop:14 },
+  periodTab: { flex:1, alignItems:"center", justifyContent:"center", minHeight:32, borderRadius:8, backgroundColor:"#F1F5F9" },
+  periodTabActive: { backgroundColor:"#173247" },
+  periodTabDark: { backgroundColor:"#17293E" },
+  periodTabText: { color:"#475569", fontSize:11, fontWeight:"800" },
+  periodTabTextActive: { color:"#FFFFFF" },
+  lineChart: { height:220, marginTop:16, marginBottom:8, position:"relative", borderRadius:12, overflow:"hidden", backgroundColor:"#FBFCFE" },
+  lineChartDark: { backgroundColor:"#0D1D2D" },
+  chartGridRule: { position:"absolute", left:44, right:4, height:1, backgroundColor:"#E7EDF3" },
+  chartGridRuleDark: { backgroundColor:"#26394B" },
+  chartYAxisValue: { position:"absolute", left:0, width:38, color:"#8290A0", fontSize:9, fontWeight:"700", textAlign:"right" },
+  linePoint: { position:"absolute", width:9, height:9, marginLeft:-4.5, marginTop:-4.5, borderRadius:6, backgroundColor:"#FFFFFF", borderWidth:2.5, borderColor:"#159A70", zIndex:3 },
+  linePointPrevious: { borderColor:"#DC4C4C" },
+  linePointLatest: { width:12, height:12, marginLeft:-6, marginTop:-6, backgroundColor:"#159A70", borderColor:"#D6B66E", borderWidth:2.5 },
+  linePointDark: { backgroundColor:"#0D1D2D" },
+  lineAxisLabel: { position:"absolute", bottom:4, width:24, color:"#64748B", fontSize:9, fontWeight:"700", textAlign:"center" },
+  chartLegendRow: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", marginTop:2 },
+  chartLegendLeft: { flexDirection:"row", alignItems:"center", gap:10, flexWrap:"wrap" },
+  chartLegendItem: { flexDirection:"row", alignItems:"center", gap:5 },
+  chartLegendStroke: { width:18, height:3, borderRadius:2, backgroundColor:"#159A70" },
+  chartLegendStrokePrevious: { width:18, height:3, borderRadius:2, backgroundColor:"#DC4C4C" },
+  chartLegendText: { color:"#64748B", fontSize:10, fontWeight:"700" },
   weekTotal: { color:"#15803D", fontSize:12, fontWeight:"900" },
   weekChart: { flexDirection:"row", alignItems:"flex-end", justifyContent:"space-between", gap:5, minHeight:145, paddingTop:8 },
   weekBarColumn: { flex:1, minWidth:0, alignItems:"center", justifyContent:"flex-end", gap:5, height:145 },
