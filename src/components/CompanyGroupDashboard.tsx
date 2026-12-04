@@ -43,8 +43,11 @@ export default function CompanyGroupDashboard({ shopId, shopRole }: { shopId: st
 
   const loadGroups = useCallback(async () => {
     if (!supabase) return;
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user) { setNotice("Ingia tena ili kupakia makundi yako."); setGroups([]); return; }
     const { data, error } = await supabase.from("company_group_members")
       .select("group_id,role,company_groups(id,name)")
+      .eq("user_id", authData.user.id)
       .order("created_at", { ascending: true });
     if (error) { setNotice("Imeshindikana kupakia makundi: " + error.message); return; }
     const options = (data ?? []).flatMap((item: any) => item.company_groups
