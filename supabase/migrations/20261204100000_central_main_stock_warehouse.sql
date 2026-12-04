@@ -99,15 +99,16 @@ alter table public.branch_stock_movements add column if not exists sale_id uuid;
 alter table public.branch_stock_movements add column if not exists main_transfer_id uuid;
 alter table public.branch_stock_movements drop constraint if exists branch_stock_movements_reference_check;
 alter table public.branch_stock_movements add constraint branch_stock_movements_reference_check
-  check(num_nonnulls(transfer_id,receipt_id,sale_id,main_transfer_id)=1);
+  check(num_nonnulls(transfer_id,receipt_id,sale_id,pharmacy_receipt_id,adjustment_id,main_transfer_id)=1);
 alter table public.branch_stock_movements drop constraint if exists branch_stock_movements_movement_type_check;
 alter table public.branch_stock_movements add constraint branch_stock_movements_movement_type_check
   check(movement_type in ('transfer_out','transfer_in','receive_in','sale_out','main_transfer_in',
-    'pharmacy_receive_in','pharmacy_opening_in','pharmacy_dispense_out','pharmacy_adjust_in','pharmacy_adjust_out'));
+    'pharmacy_receive_in','pharmacy_opening_in','pharmacy_dispense_out','pharmacy_adjust_in','pharmacy_adjust_out',
+    'adjustment_in','adjustment_out'));
 alter table public.branch_stock_movements drop constraint if exists branch_stock_movements_sign_check;
 alter table public.branch_stock_movements add constraint branch_stock_movements_sign_check check(
-  (movement_type in ('transfer_out','sale_out','pharmacy_dispense_out','pharmacy_adjust_out') and quantity_change<0)
-  or (movement_type in ('transfer_in','receive_in','main_transfer_in','pharmacy_receive_in','pharmacy_opening_in','pharmacy_adjust_in') and quantity_change>0)
+  (movement_type in ('transfer_out','sale_out','pharmacy_dispense_out','pharmacy_adjust_out','adjustment_out') and quantity_change<0)
+  or (movement_type in ('transfer_in','receive_in','main_transfer_in','pharmacy_receive_in','pharmacy_opening_in','pharmacy_adjust_in','adjustment_in') and quantity_change>0)
 );
 alter table public.branch_stock_movements add constraint branch_stock_movements_main_transfer_fk
   foreign key(shop_id,main_transfer_id) references public.main_stock_transfers(shop_id,id) on delete restrict;
