@@ -43,7 +43,14 @@
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }
-      ]
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow GUNX SMART BUSINESS to use Face ID."
+        }
+      ],
+      "expo-secure-store"
     ],
     "extra": {
       "eas": {
