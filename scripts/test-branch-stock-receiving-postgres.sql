@@ -253,9 +253,11 @@ BEGIN
   );
   IF receipt_id<>receipt_replay THEN RAISE EXCEPTION 'Main Stock receipt retry did not return the original receipt'; END IF;
 
-  SELECT quantity,average_unit_cost INTO warehouse_qty,warehouse_cost
+  SELECT quantity INTO warehouse_qty
    FROM public.main_stock WHERE shop_id='00000000-0000-0000-0000-000000000001'
     AND product_id='20000000-0000-0000-0000-000000000003';
+  SELECT average_unit_cost INTO warehouse_cost FROM public.get_main_stock_costs('00000000-0000-0000-0000-000000000001')
+   WHERE product_id='20000000-0000-0000-0000-000000000003';
   SELECT quantity INTO branch_qty FROM public.branch_stock
    WHERE shop_id='00000000-0000-0000-0000-000000000001' AND branch_id=b
     AND product_id='20000000-0000-0000-0000-000000000003';
