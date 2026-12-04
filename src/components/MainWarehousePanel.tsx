@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Product } from "../domain/types";
 import type { ProductUnitOption } from "../services/productUnits";
 import { supabase } from "../lib/supabase";
@@ -144,7 +144,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
       const isLow = balance <= (balances[product.id]?.reorderLevel ?? product.reorderLevel) && (balances[product.id]?.reorderLevel ?? product.reorderLevel) > 0;
       return <View key={product.id} style={[s.product, { backgroundColor: palette.card, borderColor: palette.border }]}>
         <View style={s.productTop}>
-          {product.imageUrl ? <View style={[s.imageWrap, { borderColor: palette.border }]}><Text style={{ color: palette.muted, fontSize: 8 }}> </Text></View> : <View style={[s.imageWrap, { borderColor: palette.border }]}><Text style={{ color: palette.gold, fontSize: 21, fontWeight: "900" }}>{product.name.slice(0, 1).toUpperCase()}</Text></View>}
+          {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={[s.imageWrap, { borderColor: palette.border }]} resizeMode="cover" /> : <View style={[s.imageWrap, { borderColor: palette.border }]}><Text style={{ color: palette.gold, fontSize: 21, fontWeight: "900" }}>{product.name.slice(0, 1).toUpperCase()}</Text></View>}
           <View style={{ flex: 1 }}>
             <Text style={[s.productName, { color: palette.text }]}>{product.name}</Text>
             <Text style={[s.muted, { color: palette.muted }]}>{product.sku || "Hakuna SKU"} · Kipimo cha msingi: {product.unit}</Text>
