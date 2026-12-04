@@ -12,6 +12,7 @@ on:
       - fix/fullscreen-splash-logo-and-ui-polish-2026-12-01
       - fix/branch-low-stock-alert-ui-and-sound-2026-12-02
       - rebuild/multi-unit-on-main-2026-12-03
+      - fix/use-approved-logo-everywhere-2026-12-04
       - feat/main-stock-integration-2026-12-04
       - fix/latest-approved-logo-apk-2026-12-04
     paths:
@@ -52,8 +53,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y imagemagick
-          test -s "file_00000000b43881f488f3dae63d1ac0b7.png"
-          convert "file_00000000b43881f488f3dae63d1ac0b7.png" -strip -interlace none assets/gunx-smart-business-logo-splash.png
+          test -s "assets/file_0000000053fc820e80926a65f6d512e7.png"
+          convert "assets/file_0000000053fc820e80926a65f6d512e7.png" -strip -interlace none assets/gunx-smart-business-logo-splash.png
           identify assets/gunx-smart-business-logo-splash.png
       - name: Generate native Android project
         run: CI=1 npx expo prebuild --platform android
