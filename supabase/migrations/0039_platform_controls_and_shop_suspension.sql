@@ -78,7 +78,7 @@ language sql
 stable
 security definer
 set search_path = public, pg_temp
-as $
+as $$
   select jsonb_build_object(
     'maintenance_mode', coalesce((select (setting_value #>> '{}')::boolean from public.platform_app_settings where setting_key = 'maintenance_mode'), false),
     'maintenance_message', coalesce((select setting_value #>> '{}' from public.platform_app_settings where setting_key = 'maintenance_message'), ''),
@@ -86,7 +86,7 @@ as $
     'support_phone', coalesce((select setting_value #>> '{}' from public.platform_app_settings where setting_key = 'support_phone'), ''),
     'support_email', coalesce((select setting_value #>> '{}' from public.platform_app_settings where setting_key = 'support_email'), '')
   );
-$;
+$$;
 revoke all on function public.get_public_platform_settings() from public;
 grant execute on function public.get_public_platform_settings() to anon, authenticated;
 
