@@ -86,8 +86,9 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   }, [shopId]);
 
   useEffect(() => {
-    if (!supabase || !shopId) { setChartSalesLoading(false); return; }
+    if (!supabase || !shopId) { setChartLiveSales([]); setChartSalesLoading(false); return; }
     let active = true;
+    setChartLiveSales([]);
     setChartSalesLoading(true);
     const loadChartSales = async () => {
       const since = new Date(Date.now() - 800 * 24 * 60 * 60 * 1000).toISOString();
@@ -171,15 +172,24 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   const periodEndKey = salesPeriod === "day" ? shiftDateKey(todayKey, 1) : salesPeriod === "week" ? shiftDateKey(weekStartKey, 7) : salesPeriod === "month" ? keyFromUtcParts(currentYear, currentMonth + 1, 1) : keyFromUtcParts(currentYear + 1, 0, 1);
   const previousStartKey = salesPeriod === "day" ? shiftDateKey(periodStartKey, -1) : salesPeriod === "week" ? shiftDateKey(periodStartKey, -7) : salesPeriod === "month" ? keyFromUtcParts(currentYear, currentMonth - 1, 1) : keyFromUtcParts(currentYear - 1, 0, 1);
   const previousEndKey = periodStartKey;
-  const sumNetSales = (startKey: string, endKey: string) => {
-    const start = dateFromKey(startKey);
-    const end = dateFromKey(endKey);
+  const sumNetSalesBetween = (start: Date, end: Date) => {
     const gross = chartSales.filter(item => { const d = new Date(item.createdAt); return d >= start && d < end; })
       .reduce((sum, item) => sum + Math.max(0, item.total), 0);
     return Math.max(0, gross - refundAmountBetween(start, end));
   };
-  const executiveSalesTotal = sumNetSales(periodStartKey, periodEndKey);
-  const previousPeriodTotal = sumNetSales(previousStartKey, previousEndKey);
+  const sumNetSales = (startKey: string, endKey: string) =>
+    sumNetSalesBetween(dateFromKey(startKey), dateFromKey(endKey));
+  const tzClock = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  }).formatToParts(now);
+  const clockPart = (type: string) => tzClock.find(part => part.type === type)?.value ?? "00";
+  const periodAsOf = new Date(`${todayKey}T${clockPart("hour")}:${clockPart("minute")}:${clockPart("second")}+03:00`);
+  const currentPeriodStart = dateFromKey(periodStartKey);
+  const previousPeriodStart = dateFromKey(previousStartKey);
+  const elapsedPeriodMs = Math.max(0, periodAsOf.getTime() - currentPeriodStart.getTime());
+  const previousPeriodAsOf = new Date(previousPeriodStart.getTime() + elapsedPeriodMs);
+  const executiveSalesTotal = sumNetSalesBetween(currentPeriodStart, periodAsOf);
+  const previousPeriodTotal = sumNetSalesBetween(previousPeriodStart, previousPeriodAsOf);
   const executiveChangePct = previousPeriodTotal > 0 ? ((executiveSalesTotal - previousPeriodTotal) / previousPeriodTotal) * 100 : null;
   const executiveTrendLabel = previousPeriodTotal === 0
     ? (executiveSalesTotal > 0 ? "NEW" : "—")
@@ -324,7 +334,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           <View style={[s.executiveTrend, executiveTrendPositive ? s.executiveTrendUp : previousPeriodTotal === 0 ? s.executiveTrendNeutral : s.executiveTrendDown]}>
             <Text style={[s.executiveTrendText, executiveTrendPositive ? s.executiveTrendTextUp : previousPeriodTotal === 0 ? s.executiveTrendTextNeutral : s.executiveTrendTextDown]}>{executiveTrendLabel}</Text>
           </View>
-          <Text style={[s.executiveCompare,darkMode&&s.dashboardMuted]}>dhidi ya kipindi kilichotangulia</Text>
+          <Text style={[s.executiveCompare,darkMode&&s.dashboardMuted]}>dhidi ya muda unaolingana wa kipindi kilichopita</Text>
         </View>
         <View style={s.periodTabs}>
           {([{key:"day",label:"Day"},{key:"week",label:"Week"},{key:"month",label:"Month"},{key:"year",label:"Year"}] as const).map(option => (
