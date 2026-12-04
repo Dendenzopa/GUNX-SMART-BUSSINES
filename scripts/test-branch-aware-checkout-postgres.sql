@@ -59,7 +59,7 @@ INSERT INTO public.shop_member_permissions(shop_id,user_id,permission) VALUES
 INSERT INTO public.products(id,shop_id,name,unit,active,stock_quantity,reorder_level,selling_price,cost_price) VALUES
  ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','General product','piece',true,20,2,1000,500),
  ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','Medicine','tablet',true,0,1,1500,700),
- ('20000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','Soda','bottle',true,0,0,1000,500),
+ ('20000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','Soda','bottle',true,48,0,1000,500),
  ('20000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001','PIN SOFA','piece',true,0,0,2000,1000);
 
 GRANT USAGE ON SCHEMA public,auth TO authenticated;
@@ -454,7 +454,7 @@ BEGIN
    WHERE id='20000000-0000-0000-0000-000000000003';
   SELECT stock_quantity,cost_price INTO sofa_aggregate,sofa_cost FROM public.products
    WHERE id='20000000-0000-0000-0000-000000000004';
-  IF soda_branch<>24 OR soda_aggregate<>24 OR sofa_branch<>40 OR sofa_aggregate<>40 THEN
+  IF soda_branch<>72 OR soda_aggregate<>72 OR sofa_branch<>40 OR sofa_aggregate<>40 THEN
     RAISE EXCEPTION 'Checkout did not deduct exact base units: soda branch/aggregate %, %; PIN SOFA %, %',
       soda_branch,soda_aggregate,sofa_branch,sofa_aggregate;
   END IF;
@@ -509,7 +509,7 @@ BEGIN
    WHERE branch_id=b AND product_id='20000000-0000-0000-0000-000000000003';
   SELECT stock_quantity INTO soda_aggregate FROM public.products
    WHERE id='20000000-0000-0000-0000-000000000003';
-  IF soda_branch<>23 OR soda_aggregate<>23 THEN
+  IF soda_branch<>71 OR soda_aggregate<>71 THEN
     RAISE EXCEPTION 'Base-unit checkout did not decrement one bottle: %, %',soda_branch,soda_aggregate;
   END IF;
 
