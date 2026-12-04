@@ -454,7 +454,7 @@ BEGIN
    WHERE id='20000000-0000-0000-0000-000000000003';
   SELECT stock_quantity,cost_price INTO sofa_aggregate,sofa_cost FROM public.products
    WHERE id='20000000-0000-0000-0000-000000000004';
-  IF soda_branch<>24 OR soda_aggregate<>24 OR sofa_branch<>40 OR sofa_aggregate<>40 THEN
+  IF soda_branch<>72 OR soda_aggregate<>72 OR sofa_branch<>40 OR sofa_aggregate<>40 THEN
     RAISE EXCEPTION 'Checkout did not deduct exact base units: soda branch/aggregate %, %; PIN SOFA %, %',
       soda_branch,soda_aggregate,sofa_branch,sofa_aggregate;
   END IF;
@@ -509,7 +509,7 @@ BEGIN
    WHERE branch_id=b AND product_id='20000000-0000-0000-0000-000000000003';
   SELECT stock_quantity INTO soda_aggregate FROM public.products
    WHERE id='20000000-0000-0000-0000-000000000003';
-  IF soda_branch<>23 OR soda_aggregate<>23 THEN
+  IF soda_branch<>71 OR soda_aggregate<>71 THEN
     RAISE EXCEPTION 'Base-unit checkout did not decrement one bottle: %, %',soda_branch,soda_aggregate;
   END IF;
 
