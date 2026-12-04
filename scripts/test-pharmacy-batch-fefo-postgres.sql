@@ -320,6 +320,14 @@ BEGIN
     WHERE product_id='20000000-0000-0000-0000-000000000003' AND average_unit_cost=583.33) THEN
     RAISE EXCEPTION 'Authorized Main Stock cost RPC did not return expected cost';
   END IF;
+  BEGIN
+    SELECT average_unit_cost INTO warehouse_cost FROM public.main_stock
+    WHERE shop_id='00000000-0000-0000-0000-000000000001'
+      AND product_id='20000000-0000-0000-0000-000000000003';
+    RAISE EXCEPTION 'Main Stock cost was directly readable without the gated RPC';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 END
 $main_warehouse$;
 RESET ROLE;
@@ -328,7 +336,11 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',false);
 SET ROLE authenticated;
 DO $main_warehouse_pharmacy_guard$
+DECLARE visible_count integer;
 BEGIN
+  SELECT count(*) INTO visible_count FROM public.main_stock
+   WHERE shop_id='00000000-0000-0000-0000-000000000001';
+  IF visible_count<>0 THEN RAISE EXCEPTION 'Cross-tenant Main Stock rows were visible'; END IF;
   BEGIN
     PERFORM public.receive_main_stock_in_unit(
       '00000000-0000-0000-0000-000000000002',
