@@ -203,9 +203,18 @@ DECLARE
 BEGIN
   SELECT id INTO b FROM public.branches
    WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
-  SELECT id INTO soda_unit FROM public.product_unit_options
-   WHERE shop_id='00000000-0000-0000-0000-000000000001'
-     AND product_id='20000000-0000-0000-0000-000000000003' AND unit_name='crate';
+  soda_unit:=public.save_product_unit_option(
+    '00000000-0000-0000-0000-000000000001',
+    '20000000-0000-0000-0000-000000000003','crate',24,20000,NULL,true
+  );
+  PERFORM public.receive_branch_stock_in_unit(
+    '00000000-0000-0000-0000-000000000001',b,
+    jsonb_build_array(jsonb_build_object(
+      'product_id','20000000-0000-0000-0000-000000000003',
+      'unit_option_id',soda_unit,'quantity',2,'unit_cost',12000
+    )),
+    'main-test-branch-seed-01','seed existing branch balance before Main Stock test'
+  );
 
   receipt_id:=public.receive_main_stock_in_unit(
     '00000000-0000-0000-0000-000000000001',
