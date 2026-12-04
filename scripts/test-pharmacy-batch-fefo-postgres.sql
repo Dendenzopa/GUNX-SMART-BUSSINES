@@ -336,13 +336,13 @@ BEGIN
  );
  SELECT sale_id INTO scenario_sale FROM public.checkout_sale_multi_unit_in_branch(
   '00000000-0000-0000-0000-000000000001',b2,
-  '88888888-8888-4888-8888-888888888888',
+  '99999999-9999-4999-8999-999999999999',
   '[{"product_id":"20000000-0000-0000-0000-000000000004","quantity":2}]'::jsonb,
   'cash',4000,NULL,4000
  );
  SELECT sale_id INTO scenario_sale_replay FROM public.checkout_sale_multi_unit_in_branch(
   '00000000-0000-0000-0000-000000000001',b2,
-  '88888888-8888-4888-8888-888888888888',
+  '99999999-9999-4999-8999-999999999999',
   '[{"product_id":"20000000-0000-0000-0000-000000000004","quantity":2}]'::jsonb,
   'cash',4000,NULL,4000
  );
