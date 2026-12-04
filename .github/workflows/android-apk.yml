@@ -2,6 +2,7 @@ name: GUNX Android standalone APK
 
 # Release APKs are built only from the latest merged main branch.
 # Older preview branches are intentionally excluded.
+# Manual runs are also supported through workflow_dispatch.
 
 on:
   push:
