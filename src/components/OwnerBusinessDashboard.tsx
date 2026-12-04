@@ -227,7 +227,32 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
     }
     return points;
   }, [salesPeriod, chartSales, refunds, refundsLoaded, todayKey, weekStartKey, currentYear, currentMonth]);
-  const chartMax = Math.max(1, ...periodChartPoints.map(point => point.amount));
+  const previousPeriodChartPoints = useMemo(() => periodChartPoints.map((point, index) => {
+    let startKey = "";
+    let endKey = "";
+    if (salesPeriod === "day") {
+      const start = new Date(dateFromKey(yesterdayKey).getTime() + index * 2 * 3600000);
+      const end = new Date(start.getTime() + 2 * 3600000);
+      return { ...point, amount: sumNetSalesBetween(start, end) };
+    }
+    if (salesPeriod === "week") {
+      startKey = shiftDateKey(weekStartKey, index - 7);
+      endKey = shiftDateKey(startKey, 1);
+    } else if (salesPeriod === "month") {
+      const previousMonthStart = keyFromUtcParts(currentYear, currentMonth - 1, 1);
+      const previousMonthParts = previousMonthStart.split("-").map(Number);
+      const previousMonthDays = new Date(Date.UTC(previousMonthParts[0], previousMonthParts[1], 0)).getUTCDate();
+      const day = index + 1;
+      if (day > previousMonthDays) return { ...point, amount: 0 };
+      startKey = keyFromUtcParts(previousMonthParts[0], previousMonthParts[1] - 1, day);
+      endKey = shiftDateKey(startKey, 1);
+    } else {
+      startKey = keyFromUtcParts(currentYear - 1, index, 1);
+      endKey = keyFromUtcParts(currentYear - 1, index + 1, 1);
+    }
+    return { ...point, amount: sumNetSales(startKey, endKey) };
+  }), [periodChartPoints, salesPeriod, chartSales, refunds, refundsLoaded, yesterdayKey, weekStartKey, currentYear, currentMonth]);
+  const chartMax = Math.max(1, ...periodChartPoints.map(point => point.amount), ...previousPeriodChartPoints.map(point => point.amount));
   const compactMoney = (amount: number) => amount >= 1000000 ? (amount / 1000000).toFixed(1) + "M" : amount >= 1000 ? Math.round(amount / 1000) + "k" : String(Math.round(amount));
   const hasNotices = lowStock.length > 0 || pendingSales.length > 0 || online === false || Boolean(notice);
 
@@ -359,27 +384,30 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
                 <Text style={[s.chartYAxisValue,darkMode&&s.dashboardMuted,{top:y-6}]}>{compactMoney(value)}</Text>
               </React.Fragment>;
             })}
-            {periodChartPoints.map((point,index) => {
+            {[{points:previousPeriodChartPoints,color:"#DC4C4C",previous:true},{points:periodChartPoints,color:"#159A70",previous:false}].map(series => series.points.map((point,index) => {
               const plotWidth = Math.max(0, lineChartWidth - 54);
-              const x = 46 + (periodChartPoints.length < 2 ? plotWidth/2 : (index/(periodChartPoints.length-1))*plotWidth);
+              const x = 46 + (series.points.length < 2 ? plotWidth/2 : (index/(series.points.length-1))*plotWidth);
               const y = 12 + (1 - point.amount/chartMax)*150;
-              const previous = periodChartPoints[index-1];
-              const previousX = index > 0 ? 46 + ((index-1)/(periodChartPoints.length-1))*plotWidth : x;
+              const previous = series.points[index-1];
+              const previousX = index > 0 ? 46 + ((index-1)/(series.points.length-1))*plotWidth : x;
               const previousY = index > 0 ? 12 + (1 - previous.amount/chartMax)*150 : y;
               const dx = x-previousX;
               const dy = y-previousY;
               const length = Math.sqrt(dx*dx+dy*dy);
               const angle = Math.atan2(dy,dx)*180/Math.PI;
-              const isLast = index === periodChartPoints.length-1;
-              return <React.Fragment key={point.key}>
-                {index>0 && <View style={[s.lineSegment,{left:(x+previousX)/2-length/2,top:(y+previousY)/2-1.5,width:length,transform:[{rotate:angle+"deg"}]}]}/>}
-                <View accessibilityLabel={point.label + ": " + formatTZS(point.amount)} style={[s.linePoint,isLast&&s.linePointLatest,darkMode&&s.linePointDark,{left:x,top:y}]}/>
-                {!!point.label && <Text style={[s.lineAxisLabel,darkMode&&s.dashboardMuted,{left:x-12}]}>{point.label}</Text>}
+              const isLast = index === series.points.length-1;
+              return <React.Fragment key={(series.previous?"previous-":"current-")+point.key}>
+                {index>0 && <View style={[s.lineSegment,series.previous&&s.lineSegmentPrevious,{backgroundColor:series.color,left:(x+previousX)/2-length/2,top:(y+previousY)/2-1.5,width:length,transform:[{rotate:angle+"deg"}]}]}/>}
+                <View accessibilityLabel={(series.previous?"Kipindi kilichopita, ":"Kipindi cha sasa, ")+point.label+": "+formatTZS(point.amount)} style={[s.linePoint,series.previous&&s.linePointPrevious,!series.previous&&isLast&&s.linePointLatest,darkMode&&s.linePointDark,{left:x,top:y,borderColor:series.color,backgroundColor:!series.previous&&isLast?series.color:(darkMode?"#0D1D2D":"#FFFFFF")}]}/>
+                {!series.previous && !!point.label && <Text style={[s.lineAxisLabel,darkMode&&s.dashboardMuted,{left:x-12}]}>{point.label}</Text>}
               </React.Fragment>;
-            })}
+            }))}
           </View>
           <View style={s.chartLegendRow}>
-            <View style={s.chartLegendLeft}><View style={s.chartLegendStroke}/><Text style={[s.chartLegendText,darkMode&&s.dashboardMuted]}>Mauzo halisi</Text></View>
+            <View style={s.chartLegendLeft}>
+              <View style={s.chartLegendItem}><View style={s.chartLegendStroke}/><Text style={[s.chartLegendText,darkMode&&s.dashboardMuted]}>Kipindi cha sasa</Text></View>
+              <View style={s.chartLegendItem}><View style={s.chartLegendStrokePrevious}/><Text style={[s.chartLegendText,darkMode&&s.dashboardMuted]}>Kipindi kilichopita</Text></View>
+            </View>
             <Text style={[s.chartLegendText,darkMode&&s.dashboardMuted]}>{salesPeriod==="day"?"Kila saa 2":salesPeriod==="week"?"Siku 7":salesPeriod==="month"?"Siku za mwezi":"Miezi 12"}</Text>
           </View>
           <Text style={[s.weekChartFoot,darkMode&&s.dashboardMuted]}>{refundsLoaded ? "Mauzo halisi baada ya marejesho · Saa za Tanzania" : "Mauzo yaliyokamilika · Marejesho bado yanapakiwa"}</Text>
@@ -661,13 +689,18 @@ const s = StyleSheet.create({
   chartGridRule: { position:"absolute", left:44, right:4, height:1, backgroundColor:"#E7EDF3" },
   chartGridRuleDark: { backgroundColor:"#26394B" },
   chartYAxisValue: { position:"absolute", left:0, width:38, color:"#8290A0", fontSize:9, fontWeight:"700", textAlign:"right" },
+  lineSegment: { position:"absolute", height:2.5, borderRadius:3, zIndex:2, backgroundColor:"#159A70" },
+  lineSegmentPrevious: { backgroundColor:"#DC4C4C" },
   linePoint: { position:"absolute", width:9, height:9, marginLeft:-4.5, marginTop:-4.5, borderRadius:6, backgroundColor:"#FFFFFF", borderWidth:2.5, borderColor:"#159A70", zIndex:3 },
+  linePointPrevious: { borderColor:"#DC4C4C" },
   linePointLatest: { width:12, height:12, marginLeft:-6, marginTop:-6, backgroundColor:"#159A70", borderColor:"#D6B66E", borderWidth:2.5 },
   linePointDark: { backgroundColor:"#0D1D2D" },
   lineAxisLabel: { position:"absolute", bottom:4, width:24, color:"#64748B", fontSize:9, fontWeight:"700", textAlign:"center" },
   chartLegendRow: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", marginTop:2 },
-  chartLegendLeft: { flexDirection:"row", alignItems:"center", gap:7 },
+  chartLegendLeft: { flexDirection:"row", alignItems:"center", gap:10, flexWrap:"wrap" },
+  chartLegendItem: { flexDirection:"row", alignItems:"center", gap:5 },
   chartLegendStroke: { width:18, height:3, borderRadius:2, backgroundColor:"#159A70" },
+  chartLegendStrokePrevious: { width:18, height:3, borderRadius:2, backgroundColor:"#DC4C4C" },
   chartLegendText: { color:"#64748B", fontSize:10, fontWeight:"700" },
   weekTotal: { color:"#15803D", fontSize:12, fontWeight:"900" },
   weekChart: { flexDirection:"row", alignItems:"flex-end", justifyContent:"space-between", gap:5, minHeight:145, paddingTop:8 },
