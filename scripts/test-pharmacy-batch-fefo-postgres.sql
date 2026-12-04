@@ -200,6 +200,10 @@ DECLARE
   warehouse_cost numeric;
   product_cost numeric;
   movement_count integer;
+  b2 uuid;
+  sofa_unit uuid;
+  scenario_sale uuid;
+  scenario_sale_replay uuid;
 BEGIN
   SELECT id INTO b FROM public.branches
    WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
@@ -328,6 +332,65 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
+
+  -- Exact agreed example: 10 boxes x 24 pieces = 240 in Main Stock;
+  -- transfer 4 boxes (96) to Branch Two; sell 2 pieces there; Main Stock=144, branch=94.
+  SELECT id INTO b2 FROM public.branches
+   WHERE shop_id='00000000-0000-0000-0000-000000000001' AND code='BR2';
+  sofa_unit:=public.save_product_unit_option(
+    '00000000-0000-0000-0000-000000000001',
+    '20000000-0000-0000-0000-000000000004','box',24,48000,NULL,true
+  );
+  PERFORM public.receive_main_stock_in_unit(
+    '00000000-0000-0000-0000-000000000001',
+    jsonb_build_array(jsonb_build_object(
+      'product_id','20000000-0000-0000-0000-000000000004',
+      'unit_option_id',sofa_unit,'quantity',10,'unit_cost',24000
+    )),
+    'main-example-receipt-0001','10 boxes x 24 pieces'
+  );
+  PERFORM public.transfer_main_stock_to_branch(
+    '00000000-0000-0000-0000-000000000001',b2,
+    jsonb_build_array(jsonb_build_object(
+      'product_id','20000000-0000-0000-0000-000000000004',
+      'unit_option_id',sofa_unit,'quantity',4
+    )),
+    'main-example-transfer-01','4 boxes to Branch Two'
+  );
+  SELECT sale_id INTO scenario_sale FROM public.checkout_sale_multi_unit_in_branch(
+    '00000000-0000-0000-0000-000000000001',b2,
+    '77777777-7777-4777-8777-777777777777',
+    '[{"product_id":"20000000-0000-0000-0000-000000000004","quantity":2}]'::jsonb,
+    'cash',4000,NULL,4000
+  );
+  SELECT sale_id INTO scenario_sale_replay FROM public.checkout_sale_multi_unit_in_branch(
+    '00000000-0000-0000-0000-000000000001',b2,
+    '77777777-7777-4777-8777-777777777777',
+    '[{"product_id":"20000000-0000-0000-0000-000000000004","quantity":2}]'::jsonb,
+    'cash',4000,NULL,4000
+  );
+  IF scenario_sale IS DISTINCT FROM scenario_sale_replay THEN
+    RAISE EXCEPTION 'Branch sale retry did not return the original sale';
+  END IF;
+  SELECT quantity INTO warehouse_qty FROM public.main_stock
+   WHERE shop_id='00000000-0000-0000-0000-000000000001'
+    AND product_id='20000000-0000-0000-0000-000000000004';
+  SELECT quantity INTO branch_qty FROM public.branch_stock
+   WHERE shop_id='00000000-0000-0000-0000-000000000001' AND branch_id=b2
+    AND product_id='20000000-0000-0000-0000-000000000004';
+  SELECT stock_quantity INTO aggregate_qty FROM public.products
+   WHERE id='20000000-0000-0000-0000-000000000004';
+  SELECT count(*) INTO movement_count FROM public.branch_stock_movements
+   WHERE sale_id=scenario_sale AND movement_type='sale_out' AND quantity_change=-2;
+  IF warehouse_qty<>144 OR branch_qty<>94 OR aggregate_qty<>94 OR movement_count<>1 THEN
+    RAISE EXCEPTION 'Agreed Main Stock example failed: warehouse %, branch %, aggregate %, sale ledger rows %',
+      warehouse_qty,branch_qty,aggregate_qty,movement_count;
+  END IF;
+  IF EXISTS(SELECT 1 FROM public.branch_stock WHERE shop_id='00000000-0000-0000-0000-000000000001'
+    AND branch_id=b AND product_id='20000000-0000-0000-0000-000000000004' AND quantity<>0) THEN
+    RAISE EXCEPTION 'Branch Two sale/transfer leaked stock into the primary branch';
+  END IF;
+
 END
 $main_warehouse$;
 RESET ROLE;
