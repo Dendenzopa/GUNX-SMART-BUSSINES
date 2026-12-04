@@ -15,7 +15,7 @@ type LockApi = {
  disableLock:(pin:string)=>Promise<{ok:boolean;message?:string}>;
  setBiometric:(enabled:boolean)=>Promise<{ok:boolean;message?:string}>;
  setTimeoutSeconds:(seconds:number)=>Promise<void>; verifyPin:(pin:string)=>Promise<boolean>;
- unlockWithBiometric:()=>Promise<boolean>; lockNow:()=>void;
+ unlockWithBiometric:()=>Promise<boolean>; lockNow:()=>void; runExternalIntent:<T>(action:()=>Promise<T>)=>Promise<T>;
 };
 const Context=createContext<LockApi|null>(null);
 export function useAppLock(){const value=useContext(Context);if(!value)throw new Error("useAppLock must be used inside AppLockGate");return value;}
@@ -30,7 +30,7 @@ export default function AppLockGate({children}:{children:React.ReactNode}){
  const [enabled,setEnabled]=useState(false),[biometricEnabled,setBiometricEnabled]=useState(false),[timeoutSeconds,setTimeoutState]=useState(60),[pinLength,setPinLength]=useState(4);
  const [pinHash,setPinHash]=useState<string|null>(null),[pinSalt,setPinSalt]=useState<string|null>(null),[locked,setLocked]=useState(false),[biometricAvailable,setBiometricAvailable]=useState(false),[ready,setReady]=useState(false);
  const [failed,setFailed]=useState(0),[lockUntil,setLockUntil]=useState(0),[message,setMessage]=useState("");
- const backgroundAt=useRef<number|null>(null),autoPrompted=useRef(false);
+ const backgroundAt=useRef<number|null>(null),autoPrompted=useRef(false),externalIntent=useRef(false);
  useEffect(()=>{let active=true;(async()=>{try{
   const [e,b,t,n,h,s,a,u]=await Promise.all([AsyncStorage.getItem(K.enabled),AsyncStorage.getItem(K.biometric),AsyncStorage.getItem(K.timeout),AsyncStorage.getItem(K.length),getSecret(K.hash),getSecret(K.salt),AsyncStorage.getItem(K.attempts),AsyncStorage.getItem(K.until)]);
   const hardware=Platform.OS!=="web"&&await LocalAuthentication.hasHardwareAsync().catch(()=>false);
@@ -41,7 +41,7 @@ export default function AppLockGate({children}:{children:React.ReactNode}){
   setFailed(Number(a)||0);setLockUntil(Number(u)||0);setLocked(on);
  }catch{if(active)setMessage(language==="sw"?"Mipangilio ya usalama haikusomeka.":"Security settings could not be loaded.");}finally{if(active)setReady(true);}})();return()=>{active=false;}},[]);
  const lockNow=useCallback(()=>{if(enabled){setLocked(true);setMessage("");autoPrompted.current=false;}},[enabled]);
- useEffect(()=>{const sub=AppState.addEventListener("change",state=>{if(state==="inactive"||state==="background"){if(backgroundAt.current===null)backgroundAt.current=Date.now();}else if(state==="active"){const left=backgroundAt.current;backgroundAt.current=null;if(enabled&&left!==null&&Date.now()-left>=timeoutSeconds*1000){setLocked(true);setMessage("");autoPrompted.current=false;}}});return()=>sub.remove();},[enabled,timeoutSeconds]);
+ useEffect(()=>{const sub=AppState.addEventListener("change",state=>{if(state==="inactive"||state==="background"){if(!externalIntent.current&&backgroundAt.current===null)backgroundAt.current=Date.now();}else if(state==="active"){const left=backgroundAt.current;backgroundAt.current=null;if(!externalIntent.current&&enabled&&left!==null&&Date.now()-left>=timeoutSeconds*1000){setLocked(true);setMessage("");autoPrompted.current=false;}}});return()=>sub.remove();},[enabled,timeoutSeconds]);
  const verifyPin=useCallback(async(pin:string)=>{if(!pinHash||!pinSalt||pin.length!==pinLength||!/^\\d{4,6}$/.test(pin))return false;const now=Date.now();if(now<lockUntil){setMessage(language==="sw"?"Subiri kabla ya kujaribu tena.":"Please wait before trying again.");return false;}
   if(await digest(pinSalt,pin)!==pinHash){const count=failed+1,wait=count<5?0:Math.min(300,30*Math.pow(2,Math.floor((count-5)/3)))*1000,until=wait?now+wait:0;setFailed(count);setLockUntil(until);await Promise.all([AsyncStorage.setItem(K.attempts,String(count)),AsyncStorage.setItem(K.until,String(until))]);setMessage(wait?(language==="sw"?"Umejaribu mara nyingi. Subiri kidogo.":"Too many attempts. Please wait."): (language==="sw"?"PIN si sahihi.":"Incorrect PIN."));return false;}
   setFailed(0);setLockUntil(0);await Promise.all([AsyncStorage.setItem(K.attempts,"0"),AsyncStorage.setItem(K.until,"0")]);setLocked(false);setMessage("");return true;
@@ -52,7 +52,8 @@ export default function AppLockGate({children}:{children:React.ReactNode}){
  const disableLock=useCallback(async(pin:string)=>{if(!pinHash||!pinSalt||await digest(pinSalt,pin)!==pinHash)return{ok:false,message:language==="sw"?"PIN ya sasa si sahihi.":"Current PIN is incorrect."};await Promise.all([delSecret(K.hash),delSecret(K.salt),AsyncStorage.setItem(K.enabled,"false"),AsyncStorage.setItem(K.biometric,"false")]);setEnabled(false);setBiometricEnabled(false);setPinHash(null);setPinSalt(null);setLocked(false);return{ok:true};},[pinHash,pinSalt,language]);
  const setBiometric=useCallback(async(next:boolean)=>{if(next){if(Platform.OS==="web"||!biometricAvailable)return{ok:false,message:language==="sw"?"Fingerprint/face unlock haipatikani kwenye kifaa hiki.":"Biometrics are not enrolled on this device."};const result=await LocalAuthentication.authenticateAsync({promptMessage:language==="sw"?"Thibitisha kuwasha biometric":"Confirm biometric unlock",disableDeviceFallback:true}).catch(()=>({success:false}));if(!result.success)return{ok:false,message:language==="sw"?"Uthibitisho wa biometric haukufaulu.":"Biometric verification failed."};}await AsyncStorage.setItem(K.biometric,String(next));setBiometricEnabled(next);return{ok:true};},[biometricAvailable,language]);
  const setTimeoutSeconds=useCallback(async(seconds:number)=>{const n=TIMEOUTS.includes(seconds as typeof TIMEOUTS[number])?seconds:60;await AsyncStorage.setItem(K.timeout,String(n));setTimeoutState(n);},[]);
- const api=useMemo<LockApi>(()=>({enabled,biometricEnabled,timeoutSeconds,pinLength,locked,biometricAvailable,updatePin,disableLock,setBiometric,setTimeoutSeconds,verifyPin,unlockWithBiometric,lockNow}),[enabled,biometricEnabled,timeoutSeconds,pinLength,locked,biometricAvailable,updatePin,disableLock,setBiometric,setTimeoutSeconds,verifyPin,unlockWithBiometric,lockNow]);
+ const runExternalIntent=useCallback(async<T,>(action:()=>Promise<T>)=>{externalIntent.current=true;backgroundAt.current=null;try{return await action();}finally{externalIntent.current=false;backgroundAt.current=null;}},[]);
+ const api=useMemo<LockApi>(()=>({enabled,biometricEnabled,timeoutSeconds,pinLength,locked,biometricAvailable,updatePin,disableLock,setBiometric,setTimeoutSeconds,verifyPin,unlockWithBiometric,lockNow,runExternalIntent}),[enabled,biometricEnabled,timeoutSeconds,pinLength,locked,biometricAvailable,updatePin,disableLock,setBiometric,setTimeoutSeconds,verifyPin,unlockWithBiometric,lockNow,runExternalIntent]);
  const [entry,setEntry]=useState(""),[checking,setChecking]=useState(false);
  useEffect(()=>{setEntry("");setChecking(false);},[locked]);
  useEffect(()=>{if(!locked||entry.length!==pinLength||checking)return;setChecking(true);void verifyPin(entry).then(ok=>{if(!ok)setEntry("");}).finally(()=>setChecking(false));},[entry,pinLength,locked,checking,verifyPin]);
