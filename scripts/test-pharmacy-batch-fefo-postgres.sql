@@ -186,7 +186,7 @@ SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001'
 SET ROLE authenticated;
 DO $main_warehouse$
 DECLARE b uuid;b2 uuid;receipt_id uuid;receipt_replay uuid;transfer_id uuid;transfer_replay uuid;
- product_id uuid;unit_id uuid;soda_unit uuid;sofa_unit uuid;warehouse_qty numeric;branch_qty numeric;
+ soda_unit uuid;sofa_unit uuid;warehouse_qty numeric;branch_qty numeric;
  aggregate_qty numeric;warehouse_cost numeric;product_cost numeric;movement_count integer;
  v_transfer_id uuid;scenario_sale uuid;scenario_sale_replay uuid;
 BEGIN
