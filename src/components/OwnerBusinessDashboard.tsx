@@ -350,26 +350,40 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           <Text style={[s.weekTotal,darkMode&&{color:"#6EE7B7"}]}>{refundsLoaded ? formatTZS(executiveSalesTotal) : "Inapakia..."}</Text>
         </View>
         {!chartSalesLoading ? <>
-          <View style={s.lineChart} onLayout={event => setLineChartWidth(event.nativeEvent.layout.width)}>
+          <View style={[s.lineChart,darkMode&&s.lineChartDark]} onLayout={event => setLineChartWidth(event.nativeEvent.layout.width)}>
+            {[0,1,2,3,4].map(step => {
+              const y = 12 + step * 37.5;
+              const value = chartMax * (1 - step / 4);
+              return <React.Fragment key={step}>
+                <View style={[s.chartGridRule,darkMode&&s.chartGridRuleDark,{top:y}]}/>
+                <Text style={[s.chartYAxisValue,darkMode&&s.dashboardMuted,{top:y-6}]}>{compactMoney(value)}</Text>
+              </React.Fragment>;
+            })}
             {periodChartPoints.map((point,index) => {
-              const x = periodChartPoints.length < 2 ? 50 : (index/(periodChartPoints.length-1))*100;
-              const y = 100 - (point.amount/chartMax)*82;
+              const plotWidth = Math.max(0, lineChartWidth - 54);
+              const x = 46 + (periodChartPoints.length < 2 ? plotWidth/2 : (index/(periodChartPoints.length-1))*plotWidth);
+              const y = 12 + (1 - point.amount/chartMax)*150;
               const previous = periodChartPoints[index-1];
-              const previousX = index > 0 ? ((index-1)/(periodChartPoints.length-1))*100 : x;
-              const previousY = index > 0 ? 100 - (previous.amount/chartMax)*82 : y;
-              const dx = lineChartWidth*(x-previousX)/100;
+              const previousX = index > 0 ? 46 + ((index-1)/(periodChartPoints.length-1))*plotWidth : x;
+              const previousY = index > 0 ? 12 + (1 - previous.amount/chartMax)*150 : y;
+              const dx = x-previousX;
               const dy = y-previousY;
               const length = Math.sqrt(dx*dx+dy*dy);
               const angle = Math.atan2(dy,dx)*180/Math.PI;
+              const isLast = index === periodChartPoints.length-1;
               return <React.Fragment key={point.key}>
-                {index>0 && <View style={[s.lineSegment,{left:lineChartWidth*(previousX+x)/200-length/2,top:220*(previousY+y)/200-1.5,width:length,transform:[{rotate:angle+"deg"}]}]}/>}
-                <View style={[s.linePoint,{left:(x+"%") as `${number}%`,top:(y+"%") as `${number}%`}]}/>
-                <Text style={[s.lineAxisLabel,darkMode&&s.dashboardMuted,{left:(x+"%") as `${number}%`}]}>{point.label}</Text>
+                {index>0 && <View style={[s.lineSegment,{left:(x+previousX)/2-length/2,top:(y+previousY)/2-1.5,width:length,transform:[{rotate:angle+"deg"}]}]}/>}
+                <View accessibilityLabel={point.label + ": " + formatTZS(point.amount)} style={[s.linePoint,isLast&&s.linePointLatest,darkMode&&s.linePointDark,{left:x,top:y}]}/>
+                {!!point.label && <Text style={[s.lineAxisLabel,darkMode&&s.dashboardMuted,{left:x-12}]}>{point.label}</Text>}
               </React.Fragment>;
             })}
           </View>
+          <View style={s.chartLegendRow}>
+            <View style={s.chartLegendLeft}><View style={s.chartLegendStroke}/><Text style={[s.chartLegendText,darkMode&&s.dashboardMuted]}>Mauzo halisi</Text></View>
+            <Text style={[s.chartLegendText,darkMode&&s.dashboardMuted]}>{salesPeriod==="day"?"Kila saa 2":salesPeriod==="week"?"Siku 7":salesPeriod==="month"?"Siku za mwezi":"Miezi 12"}</Text>
+          </View>
           <Text style={[s.weekChartFoot,darkMode&&s.dashboardMuted]}>{refundsLoaded ? "Mauzo halisi baada ya marejesho · Saa za Tanzania" : "Mauzo yaliyokamilika · Marejesho bado yanapakiwa"}</Text>
-        </> : chartSalesLoading ? <View style={s.chartLoadingPanel}><ActivityIndicator size="large" color={darkMode ? "#6EE7B7" : "#15803D"}/><Text style={[s.chartLoadingText,darkMode&&s.dashboardMuted]}>Tunasoma taarifa za mauzo...</Text></View> : <View style={s.chartLoadingPanel}><Text style={[s.chartLoadingText,darkMode&&s.dashboardMuted]}>Taarifa za graph hazijapatikana. Jaribu kuingia tena au hakiki muunganisho.</Text></View>}
+        </> : <View style={s.chartLoadingPanel}><ActivityIndicator size="large" color={darkMode ? "#6EE7B7" : "#15803D"}/><Text style={[s.chartLoadingText,darkMode&&s.dashboardMuted]}>Tunasoma taarifa za mauzo...</Text></View>}
       </View>
 
       <View style={[s.sectionCard,darkMode&&s.sectionCardDark]}>
@@ -642,9 +656,19 @@ const s = StyleSheet.create({
   periodTabDark: { backgroundColor:"#17293E" },
   periodTabText: { color:"#475569", fontSize:11, fontWeight:"800" },
   periodTabTextActive: { color:"#FFFFFF" },
-  lineChart: { height:220, marginTop:16, marginBottom:10, position:"relative", borderBottomWidth:1, borderColor:"#DDE4EC", overflow:"hidden" },
-  linePoint: { position:"absolute", width:8, height:8, marginLeft:-4, marginTop:-4, borderRadius:5, backgroundColor:"#D6B66E", borderWidth:2, borderColor:"#159A70" },
-  lineAxisLabel: { position:"absolute", bottom:2, marginLeft:-8, color:"#64748B", fontSize:8, minWidth:16, textAlign:"center" },
+  lineChart: { height:220, marginTop:16, marginBottom:8, position:"relative", borderRadius:12, overflow:"hidden", backgroundColor:"#FBFCFE" },
+  lineChartDark: { backgroundColor:"#0D1D2D" },
+  chartGridRule: { position:"absolute", left:44, right:4, height:1, backgroundColor:"#E7EDF3" },
+  chartGridRuleDark: { backgroundColor:"#26394B" },
+  chartYAxisValue: { position:"absolute", left:0, width:38, color:"#8290A0", fontSize:9, fontWeight:"700", textAlign:"right" },
+  linePoint: { position:"absolute", width:9, height:9, marginLeft:-4.5, marginTop:-4.5, borderRadius:6, backgroundColor:"#FFFFFF", borderWidth:2.5, borderColor:"#159A70", zIndex:3 },
+  linePointLatest: { width:12, height:12, marginLeft:-6, marginTop:-6, backgroundColor:"#159A70", borderColor:"#D6B66E", borderWidth:2.5 },
+  linePointDark: { backgroundColor:"#0D1D2D" },
+  lineAxisLabel: { position:"absolute", bottom:4, width:24, color:"#64748B", fontSize:9, fontWeight:"700", textAlign:"center" },
+  chartLegendRow: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", marginTop:2 },
+  chartLegendLeft: { flexDirection:"row", alignItems:"center", gap:7 },
+  chartLegendStroke: { width:18, height:3, borderRadius:2, backgroundColor:"#159A70" },
+  chartLegendText: { color:"#64748B", fontSize:10, fontWeight:"700" },
   weekTotal: { color:"#15803D", fontSize:12, fontWeight:"900" },
   weekChart: { flexDirection:"row", alignItems:"flex-end", justifyContent:"space-between", gap:5, minHeight:145, paddingTop:8 },
   weekBarColumn: { flex:1, minWidth:0, alignItems:"center", justifyContent:"flex-end", gap:5, height:145 },
