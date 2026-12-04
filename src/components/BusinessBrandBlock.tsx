@@ -1,6 +1,7 @@
 import React from "react";
 import { Image, StyleSheet, View } from "react-native";
 import LocalizedText from "./LocalizedText";
+import { GUNX_OFFICIAL_LOGO } from "../branding";
 
 const Text = LocalizedText;
 
@@ -26,11 +27,12 @@ export default function BusinessBrandBlock({
         {logoUrl ? (
           <Image source={{ uri: logoUrl }} resizeMode="contain" style={styles.logo} accessibilityLabel="Nembo ya biashara" />
         ) : (
-          <View style={styles.placeholder}>
-            <View style={styles.mark}><Text style={styles.markText}>G</Text></View>
-            <Text style={styles.addLabel}>ADD YOUR LOGO</Text>
-            <Text style={styles.hint}>Nembo ya biashara</Text>
-          </View>
+          <Image
+            source={GUNX_OFFICIAL_LOGO}
+            resizeMode="contain"
+            style={styles.officialLogo}
+            accessibilityLabel="GUNX SMART BUSINESS official G logo"
+          />
         )}
       </View>
       <View style={styles.copy}>
@@ -48,13 +50,9 @@ export default function BusinessBrandBlock({
 
 const styles = StyleSheet.create({
   container: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12 },
-  logoFrame: { width: 88, height: 76, flexShrink: 0, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderRadius: 12, borderWidth: 1, borderColor: "#E2E8F0", overflow: "hidden" },
+  logoFrame: { width: 104, height: 76, flexShrink: 0, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderRadius: 12, borderWidth: 1, borderColor: "#E2E8F0", overflow: "hidden" },
   logo: { width: "100%", height: "100%" },
-  placeholder: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center", backgroundColor: "#F8FAFC", padding: 4, gap: 1 },
-  mark: { width: 30, height: 30, borderRadius: 9, backgroundColor: "#E8F7F0", borderWidth: 1, borderColor: "#B7E4CE", alignItems: "center", justifyContent: "center" },
-  markText: { color: "#116B4A", fontSize: 21, fontWeight: "900" },
-  addLabel: { color: "#0B1F4A", fontSize: 8, fontWeight: "900", letterSpacing: 0.3, marginTop: 3, textAlign: "center" },
-  hint: { color: "#475569", fontSize: 7, fontWeight: "600", marginTop: 2, textAlign: "center" },
+  officialLogo: { width: "100%", height: "100%", backgroundColor: "#FFFFFF" },
   copy: { flex: 1, minWidth: 0, justifyContent: "center", gap: 4 },
   name: { color: "#0B1F4A", fontSize: 18, fontWeight: "900", letterSpacing: -0.2 },
   nameDark: { color: "#F4F7FA" },
