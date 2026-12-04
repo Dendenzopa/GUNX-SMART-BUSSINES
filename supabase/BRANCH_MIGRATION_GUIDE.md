@@ -202,3 +202,12 @@ Staging tests required before production:
 Important: shop suspension blocks the shop workspace and its operational role checks; it does not ban the user's Supabase Auth account globally. If a user owns other shops, those shops remain accessible. Maintenance mode is an app-level access gate in the client, not a database-wide kill switch for direct API clients; if strict API-wide maintenance enforcement is required, add a server-side gate to every mutating RPC in a separately reviewed migration.
 
 Migration `0039` has not been executed against PostgreSQL. Validate the full migration chain and the above RLS/RPC tests on staging before production.
+
+
+## Provider-aware debt repayment retry protection (migration 0040)
+
+Apply `0040_debt_payment_idempotency.sql` after migration `0039` and after the complete preceding migration chain. It adds a nullable UUID idempotency key to `debt_payments`, a shop-scoped unique index, and replaces the provider-aware debt-payment RPC with a signature that requires a stable client-generated key. The old six-argument provider-aware overload is revoked from authenticated callers so updated clients cannot bypass the safe RPC.
+
+The client stores a stable retry key on-device, scoped to shop, user, branch, debt, amount and payment method. It reuses that key after timeout/app restart and removes it only after the RPC returns success. A retry with the same key but different debt, amount, method or provider is rejected. Do not clear local pending keys after an ambiguous network failure; confirm the server result or retry the same request.
+
+Staging tests required: (1) first request records exactly one debt payment and updates balance once; (2) same key and identical details returns the current balance without inserting another row; (3) same key with a different debt, amount, method or provider is rejected; (4) concurrent requests with the same key create one ledger row; (5) different shops may use the same key independently; (6) missing key, invalid provider, excess amount and unauthorized branch access are rejected. This migration has not yet been executed against PostgreSQL/Supabase.
