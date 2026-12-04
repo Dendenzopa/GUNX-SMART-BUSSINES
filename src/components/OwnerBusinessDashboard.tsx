@@ -52,6 +52,8 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   const [heroMediaType, setHeroMediaType] = useState<HeroMediaType | null>(null);
   const [heroMediaUrl, setHeroMediaUrl] = useState<string | null>(null);
   const [chartLiveSales, setChartLiveSales] = useState<ChartSale[]>([]);
+  const [chartSalesLoading, setChartSalesLoading] = useState(true);
+  const [lineChartWidth, setLineChartWidth] = useState(0);
   const [salesPeriod, setSalesPeriod] = useState<"day" | "week" | "month" | "year">("week");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
@@ -84,8 +86,9 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   }, [shopId]);
 
   useEffect(() => {
-    if (!supabase || !shopId) return;
+    if (!supabase || !shopId) { setChartSalesLoading(false); return; }
     let active = true;
+    setChartSalesLoading(true);
     const loadChartSales = async () => {
       const since = new Date(Date.now() - 800 * 24 * 60 * 60 * 1000).toISOString();
       const pageSize = 500;
@@ -98,14 +101,18 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           .gte("created_at", since)
           .order("created_at", { ascending: false })
           .range(offset, offset + pageSize - 1);
-        if (!active || error || !data) return;
+        if (!active) return;
+        if (error || !data) { setChartSalesLoading(false); return; }
         rows.push(...data);
         if (data.length < pageSize) break;
         offset += pageSize;
       }
-      if (active) setChartLiveSales(rows.map((row: any) => ({
-        id: row.id, createdAt: row.created_at, total: Number(row.total), status: row.status
-      })));
+      if (active) {
+        setChartLiveSales(rows.map((row: any) => ({
+          id: row.id, createdAt: row.created_at, total: Number(row.total), status: row.status
+        })));
+        setChartSalesLoading(false);
+      }
     };
     void loadChartSales();
     const channel = supabase.channel("owner-sales-chart-" + shopId)
@@ -118,8 +125,8 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
     const merged = new Map<string, ChartSale>();
     sales.forEach(item => merged.set(item.id, { id: item.id, createdAt: item.createdAt, total: item.total, status: item.status }));
     chartLiveSales.forEach(item => merged.set(item.id, item));
-    return refundsLoaded ? Array.from(merged.values()).filter(item => item.status !== "pending_sync" && item.status !== "voided") : [];
-  }, [sales, chartLiveSales, refundsLoaded]);
+    return Array.from(merged.values()).filter(item => item.status !== "pending_sync" && item.status !== "voided");
+  }, [sales, chartLiveSales]);
 
   const now = new Date();
   const tz = "Africa/Dar_es_Salaam";
@@ -332,27 +339,27 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Live Sales Line Graph</Text>
           <Text style={[s.weekTotal,darkMode&&{color:"#6EE7B7"}]}>{refundsLoaded ? formatTZS(executiveSalesTotal) : "Inapakia..."}</Text>
         </View>
-        {refundsLoaded ? <>
-          <View style={s.lineChart}>
+        {!chartSalesLoading ? <>
+          <View style={s.lineChart} onLayout={event => setLineChartWidth(event.nativeEvent.layout.width)}>
             {periodChartPoints.map((point,index) => {
               const x = periodChartPoints.length < 2 ? 50 : (index/(periodChartPoints.length-1))*100;
               const y = 100 - (point.amount/chartMax)*82;
               const previous = periodChartPoints[index-1];
               const previousX = index > 0 ? ((index-1)/(periodChartPoints.length-1))*100 : x;
               const previousY = index > 0 ? 100 - (previous.amount/chartMax)*82 : y;
-              const dx = (x-previousX)*2.7;
+              const dx = lineChartWidth*(x-previousX)/100;
               const dy = y-previousY;
               const length = Math.sqrt(dx*dx+dy*dy);
               const angle = Math.atan2(dy,dx)*180/Math.PI;
               return <React.Fragment key={point.key}>
-                {index>0 && <View style={[s.lineSegment,{left:(previousX+"%") as `${number}%`,top:(previousY+"%") as `${number}%`,width:length,transform:[{rotate:angle+"deg"}]}]}/>}
+                {index>0 && <View style={[s.lineSegment,{left:lineChartWidth*(previousX+x)/200-length/2,top:220*(previousY+y)/200-1.5,width:length,transform:[{rotate:angle+"deg"}]}]}/>}
                 <View style={[s.linePoint,{left:(x+"%") as `${number}%`,top:(y+"%") as `${number}%`}]}/>
                 <Text style={[s.lineAxisLabel,darkMode&&s.dashboardMuted,{left:(x+"%") as `${number}%`}]}>{point.label}</Text>
               </React.Fragment>;
             })}
           </View>
-          <Text style={[s.weekChartFoot,darkMode&&s.dashboardMuted]}>Mauzo yaliyokamilika baada ya marejesho · Saa za Tanzania</Text>
-        </> : <View style={s.chartLoadingPanel}><ActivityIndicator size="large" color={darkMode ? "#6EE7B7" : "#15803D"}/><Text style={[s.chartLoadingText,darkMode&&s.dashboardMuted]}>Tunasoma taarifa za mauzo...</Text></View>}
+          <Text style={[s.weekChartFoot,darkMode&&s.dashboardMuted]}>{refundsLoaded ? "Mauzo halisi baada ya marejesho · Saa za Tanzania" : "Mauzo yaliyokamilika · Marejesho bado yanapakiwa"}</Text>
+        </> : chartSalesLoading ? <View style={s.chartLoadingPanel}><ActivityIndicator size="large" color={darkMode ? "#6EE7B7" : "#15803D"}/><Text style={[s.chartLoadingText,darkMode&&s.dashboardMuted]}>Tunasoma taarifa za mauzo...</Text></View> : <View style={s.chartLoadingPanel}><Text style={[s.chartLoadingText,darkMode&&s.dashboardMuted]}>Taarifa za graph hazijapatikana. Jaribu kuingia tena au hakiki muunganisho.</Text></View>}
       </View>
 
       <View style={[s.sectionCard,darkMode&&s.sectionCardDark]}>
@@ -625,7 +632,7 @@ const s = StyleSheet.create({
   periodTabDark: { backgroundColor:"#17293E" },
   periodTabText: { color:"#475569", fontSize:11, fontWeight:"800" },
   periodTabTextActive: { color:"#FFFFFF" },
-  lineChart: { height:145, marginTop:12, marginBottom:8, position:"relative", borderBottomWidth:1, borderColor:"#DDE4EC", overflow:"hidden" },
+  lineChart: { height:220, marginTop:16, marginBottom:10, position:"relative", borderBottomWidth:1, borderColor:"#DDE4EC", overflow:"hidden" },
   linePoint: { position:"absolute", width:8, height:8, marginLeft:-4, marginTop:-4, borderRadius:5, backgroundColor:"#D6B66E", borderWidth:2, borderColor:"#159A70" },
   lineAxisLabel: { position:"absolute", bottom:2, marginLeft:-8, color:"#64748B", fontSize:8, minWidth:16, textAlign:"center" },
   weekTotal: { color:"#15803D", fontSize:12, fontWeight:"900" },
