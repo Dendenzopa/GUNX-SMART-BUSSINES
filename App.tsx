@@ -32,8 +32,8 @@ function Dashboard() {
   stockkeeper: ["Home","Stock","Group"]
  };
  const visibleScreens = groupOnly ? ["Group" as Screen] : [...allowedScreens[effectiveRole], ...(isPlatformAdmin ? ["Owner" as Screen] : [])];
- const [screen,setScreen]=useState<Screen>("Home");
- useEffect(()=>{if(!visibleScreens.includes(screen))setScreen("Home");},[screen,shopRole,isPlatformAdmin]);
+ const [screen,setScreen]=useState<Screen>(groupOnly?"Group":"Home");
+ useEffect(()=>{if(!visibleScreens.includes(screen))setScreen(groupOnly?"Group":"Home");},[screen,shopRole,isPlatformAdmin,groupOnly]);
  const [products,setProducts]=useState<Product[]>(supabaseConfigured ? [] : demoProducts);
  const [sales,setSales]=useState<Sale[]>(supabaseConfigured ? [] : demoSales);
  const [refundTotal,setRefundTotal]=useState(0);
