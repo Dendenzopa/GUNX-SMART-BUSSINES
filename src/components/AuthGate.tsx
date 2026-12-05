@@ -362,7 +362,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       setShopLoading(false);
     });
     return () => { active = false; };
-  }, [session, membershipCheckAttempt, inviteToken]);
+  }, [session?.user.id, membershipCheckAttempt, inviteToken]);
 
   useEffect(() => {
     if (!session || !inviteToken || !supabase) return;
