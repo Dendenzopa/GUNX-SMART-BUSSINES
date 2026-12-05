@@ -90,6 +90,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [shopLoading, setShopLoading] = useState(false);
   const [membershipCheckError, setMembershipCheckError] = useState<string | null>(null);
   const [membershipCheckAttempt, setMembershipCheckAttempt] = useState(0);
+  // Revalidate tenant authorization on same-user token refreshes, independently of UI preference/session metadata updates.
+  const [membershipRefreshRevision, setMembershipRefreshRevision] = useState(0);
   const [inviteMembershipPending, setInviteMembershipPending] = useState(false);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -194,6 +196,9 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     const { data: listener } = supabase.auth.onAuthStateChange((event, next) => {
       authStateRevision += 1;
       setSession(next);
+      // A member may be demoted or removed while the same user remains signed in.
+      // Token refresh is an authorization revalidation trigger even when user.id is unchanged.
+      if (event === "TOKEN_REFRESHED" && next) setMembershipRefreshRevision(value => value + 1);
       if (event === "PASSWORD_RECOVERY") {
         setMode("reset");
         setMessage("Weka password yako mpya.");
@@ -362,7 +367,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       setShopLoading(false);
     });
     return () => { active = false; };
-  }, [session?.user.id, membershipCheckAttempt, inviteToken]);
+  }, [session?.user.id, membershipCheckAttempt, membershipRefreshRevision, inviteToken]);
 
   useEffect(() => {
     if (!session || !inviteToken || !supabase) return;
