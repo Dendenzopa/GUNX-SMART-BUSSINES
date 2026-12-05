@@ -30,6 +30,9 @@ requireText(membershipEffect, "validRoles.includes", "unknown roles fail closed"
 requireText(auth, "isRetryableVerificationError", "classify transient network failures separately from RLS/database errors");
 requireText(auth, "waitForVerificationRetry", "bounded retry is available for transient verification failures");
 requireText(auth, "authStateRevision === 0", "initial getSession cannot overwrite a newer auth callback session");
+requireText(auth, 'event === "TOKEN_REFRESHED" && next', "same-user token refresh triggers tenant membership revalidation");
+requireText(auth, "membershipRefreshRevision", "membership revalidation has an independent trigger from session preference updates");
+requireText(membershipEffect, "membershipRefreshRevision", "same-user authorization refresh reruns the fail-closed membership lookup");
 requireText(auth, "authData.session.user.id !== session.user.id", "membership verification uses the active authenticated user");
 requireText(auth, "inviteMembershipPending", "accepted invite must become a visible membership before dashboard/onboarding");
 requireText(auth, "membership haijaweza kuthibitishwa", "invite membership propagation failure remains fail-closed");
