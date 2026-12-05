@@ -303,7 +303,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           </View>
         </View>
         <Text numberOfLines={1} adjustsFontSizeToFit style={[s.salesHeroAmount,darkMode&&{color:"#F1F5F9"}]}>{formatTZS(todayTotal)}</Text>
-        <Text style={[s.salesHeroFoot,darkMode&&s.dashboardMuted]}>{todaySales.length} miamala leo · Jana {formatTZS(yesterdayTotal)}{refundsLoaded ? "" : " · Inaonyesha data ya mwisho"}</Text>
+        <Text style={[s.salesHeroFoot,darkMode&&s.dashboardMuted]}>{todaySales.length} miamala leo · Jana {formatTZS(yesterdayTotal)} · {refundsLoaded ? "NET baada ya marejesho" : "GROSS · marejesho yanasubiri"}</Text>
       </View>
 
       <View style={s.kpiGrid}>
@@ -351,7 +351,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Sales Executive Summary</Text>
           <View style={s.liveStatus}><View style={s.liveDot}/><Text style={s.liveStatusText}>LIVE</Text></View>
         </View>
-        <Text style={[s.executiveCaption,darkMode&&s.dashboardMuted]}>Jumla ya mauzo kwa kipindi kilichochaguliwa</Text>
+        <Text style={[s.executiveCaption,darkMode&&s.dashboardMuted]}>Jumla ya mauzo kwa kipindi kilichochaguliwa · {refundsLoaded ? "NET baada ya marejesho" : "GROSS · marejesho yanasubiri"}</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit style={[s.executiveAmount,darkMode&&{color:"#F1F5F9"}]}>{formatTZS(executiveSalesTotal)}</Text>
         <View style={s.executiveMeta}>
           <View style={[s.executiveTrend, executiveTrendPositive ? s.executiveTrendUp : previousPeriodTotal === 0 ? s.executiveTrendNeutral : s.executiveTrendDown]}>
@@ -408,7 +408,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
             </View>
             <Text style={[s.chartLegendText,darkMode&&s.dashboardMuted]}>{salesPeriod==="day"?"Kila saa 2":salesPeriod==="week"?"Siku 7":salesPeriod==="month"?"Siku za mwezi":"Miezi 12"}</Text>
           </View>
-          <Text style={[s.weekChartFoot,darkMode&&s.dashboardMuted]}>{refundsLoaded ? "Mauzo halisi baada ya marejesho · Saa za Tanzania" : "Mauzo yaliyokamilika · Marejesho bado yanapakiwa"}</Text>
+          <Text style={[s.weekChartFoot,darkMode&&s.dashboardMuted]}>{refundsLoaded ? "NET baada ya marejesho · Saa za Tanzania" : "GROSS · marejesho yanasubiri · Saa za Tanzania"}</Text>
         </> : <View style={s.chartLoadingPanel}><ActivityIndicator size="large" color={darkMode ? "#6EE7B7" : "#15803D"}/><Text style={[s.chartLoadingText,darkMode&&s.dashboardMuted]}>Tunasoma taarifa za mauzo...</Text></View>}
       </View>
 
