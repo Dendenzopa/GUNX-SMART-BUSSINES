@@ -14,11 +14,11 @@ import type { Product } from "../domain/types";
 import ProductUnitOptionsPanel from "./ProductUnitOptionsPanel";
 import { saveProductUnitOption } from "../services/productUnits";
 
-type Props = { shopId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean };
+type Props = { shopId: string | null; branchId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean };
 type SelectedImage = { uri: string; mimeType?: string | null };
 function makeMainStockKey() { return "main-receipt-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); }
 
-export default function ProductManagement({ shopId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true }: Props) {
+export default function ProductManagement({ shopId, branchId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true }: Props) {
   const [items, setItems] = useState<Product[]>([]);
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
@@ -42,10 +42,11 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
   const [canViewCost, setCanViewCost] = useState(false);
 
   async function load() {
-    if (!supabase || !shopId) return;
+    if (!supabase || !shopId || !branchId) { setItems([]); return; }
     setBusy(true);
-    const [{ data, error }, ownerResult, permissionResult, costPermissionResult, profitPermissionResult] = await Promise.all([
+    const [{ data, error }, branchStockResult, ownerResult, permissionResult, costPermissionResult, profitPermissionResult] = await Promise.all([
       supabase.rpc("get_shop_products", { p_shop_id: shopId }),
+      supabase.rpc("get_branch_stock", { p_shop_id: shopId, p_branch_id: branchId }),
       supabase.rpc("has_shop_role", { p_shop_id: shopId, p_roles: ["owner"] }),
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "products.manage" }),
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "costs.view" }),
@@ -55,16 +56,20 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     setCanManage(isOwner || (!permissionResult.error && permissionResult.data === true));
     setCanViewCost(isOwner || (!costPermissionResult.error && costPermissionResult.data === true) || (!profitPermissionResult.error && profitPermissionResult.data === true));
     setBusy(false);
-    if (error) { setMessage("Bidhaa hazijapakiwa. Tafadhali jaribu tena."); return; }
-    setItems((data ?? []).map((p: any) => ({
-      id: p.id, name: p.name, sku: p.sku ?? "", unit: p.unit,
-      imageUrl: p.image_url ?? null,
-      costPrice: Number(p.cost_price ?? 0), sellingPrice: Number(p.selling_price),
-      stockQuantity: Number(p.stock_quantity), reorderLevel: Number(p.reorder_level), active: p.active
-    })));
+    if (error || branchStockResult.error) { setMessage("Bidhaa au stock ya tawi haijapakiwa. Tafadhali jaribu tena."); return; }
+    const branchStock = new Map((branchStockResult.data ?? []).map((row: any) => [row.product_id, row]));
+    setItems((data ?? []).map((p: any) => {
+      const stock: any = branchStock.get(p.id);
+      return {
+        id: p.id, name: p.name, sku: p.sku ?? "", unit: p.unit,
+        imageUrl: p.image_url ?? null,
+        costPrice: Number(p.cost_price ?? 0), sellingPrice: Number(p.selling_price),
+        stockQuantity: Number(stock?.quantity ?? 0), reorderLevel: Number(stock?.reorder_level ?? 0), active: p.active
+      };
+    }));
   }
 
-  useEffect(() => { void load(); }, [shopId]);
+  useEffect(() => { void load(); }, [shopId, branchId]);
 
   function reset() {
     setName(""); setSku(""); setUnit("piece"); setCost(""); setPrice(""); setReorder("0");
@@ -244,7 +249,7 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
   }
 
   const activeItems = items.filter(item => item.active);
-  const lowStockItems = activeItems.filter(item => item.stockQuantity <= item.reorderLevel);
+  const lowStockItems = activeItems.filter(item => item.reorderLevel > 0 && item.stockQuantity <= item.reorderLevel);
   const stockCapital = activeItems.reduce((sum, item) => sum + item.costPrice * item.stockQuantity, 0);
   const expectedSales = activeItems.reduce((sum, item) => sum + item.sellingPrice * item.stockQuantity, 0);
   const expectedProfit = expectedSales - stockCapital;
