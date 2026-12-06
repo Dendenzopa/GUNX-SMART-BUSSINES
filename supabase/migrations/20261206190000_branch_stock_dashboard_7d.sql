@@ -50,8 +50,15 @@ begin
       from public.sales s
       where s.shop_id=p_shop_id
         and s.branch_id=p_branch_id
-        and s.status not in ('voided','refunded')
+        and s.status <> 'voided'
         and (s.created_at at time zone 'Africa/Dar_es_Salaam')::date=d.day
+    ),0)::numeric - coalesce((
+      select sum(r.refund_total)
+      from public.sale_refunds r
+      join public.sales s on s.id=r.sale_id and s.shop_id=r.shop_id
+      where r.shop_id=p_shop_id
+        and s.branch_id=p_branch_id
+        and (r.created_at at time zone 'Africa/Dar_es_Salaam')::date=d.day
     ),0)::numeric else null::numeric end,
     case when v_can_view_profit then coalesce((
       select sum(si.line_total - (si.quantity * si.unit_cost_snapshot))
@@ -59,8 +66,17 @@ begin
       join public.sale_items si on si.sale_id=s.id
       where s.shop_id=p_shop_id
         and s.branch_id=p_branch_id
-        and s.status not in ('voided','refunded')
+        and s.status <> 'voided'
         and (s.created_at at time zone 'Africa/Dar_es_Salaam')::date=d.day
+    ),0)::numeric - coalesce((
+      select sum(ri.refund_amount - (ri.quantity * si.unit_cost_snapshot))
+      from public.sale_refunds r
+      join public.sales s on s.id=r.sale_id and s.shop_id=r.shop_id
+      join public.sale_refund_items ri on ri.refund_id=r.id
+      join public.sale_items si on si.id=ri.sale_item_id and si.sale_id=s.id
+      where r.shop_id=p_shop_id
+        and s.branch_id=p_branch_id
+        and (r.created_at at time zone 'Africa/Dar_es_Salaam')::date=d.day
     ),0)::numeric else null::numeric end,
     coalesce((
       select sum(sm.quantity_change)
@@ -87,4 +103,4 @@ revoke all on function public.get_branch_stock_dashboard_7d(uuid,uuid) from publ
 grant execute on function public.get_branch_stock_dashboard_7d(uuid,uuid) to authenticated;
 
 comment on function public.get_branch_stock_dashboard_7d(uuid,uuid) is
-'Returns the last seven Tanzania-local calendar days of selected-branch sales, permission-gated gross profit, and stock movement quantities. Read-only; does not expose sales or profit to users without the corresponding permissions.';
+'Returns the last seven Tanzania-local calendar days of selected-branch net sales (sales less refunds on refund dates), permission-gated gross profit adjusted for returned quantities, and stock movement quantities. Read-only; does not expose sales or profit to users without the corresponding permissions.';
