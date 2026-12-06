@@ -46,6 +46,9 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
 
   async function load() {
     if (!supabase || !shopId || !branchId) { setItems([]); setStockHistory([]); setDashboardMetrics([]); return; }
+    // Never leave the previous branch's sales/profit visible while a new
+    // branch is loading or if its dashboard query fails.
+    setDashboardMetrics([]);
     setBusy(true);
     const [{ data, error }, branchStockResult, movementResult, dashboardResult, ownerResult, permissionResult, costPermissionResult, profitPermissionResult] = await Promise.all([
       supabase.rpc("get_shop_products", { p_shop_id: shopId }),
@@ -61,7 +64,11 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
     setCanManage(isOwner || (!permissionResult.error && permissionResult.data === true));
     setCanViewCost(isOwner || (!costPermissionResult.error && costPermissionResult.data === true) || (!profitPermissionResult.error && profitPermissionResult.data === true));
     setBusy(false);
-    if (error || branchStockResult.error || movementResult.error || dashboardResult.error) { setMessage("Bidhaa, stock, historia au takwimu za tawi hazijapakiwa. Tafadhali jaribu tena."); return; }
+    if (error || branchStockResult.error || movementResult.error || dashboardResult.error) {
+      setDashboardMetrics([]);
+      setMessage("Bidhaa, stock, historia au takwimu za tawi hazijapakiwa. Tafadhali jaribu tena.");
+      return;
+    }
     const branchStock = new Map((branchStockResult.data ?? []).map((row: any) => [row.product_id, row]));
     setItems((data ?? []).map((p: any) => {
       const stock: any = branchStock.get(p.id);
@@ -311,7 +318,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
     </View>
     <View style={s.stockSection}>
       <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Mauzo na faida · siku 7</Text>
-      {dashboardMetrics.every(row => row.sales_total === null) ? <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Huna ruhusa ya kuona takwimu za mauzo na faida.</Text> : dashboardMetrics.some(row => (row.sales_total ?? 0) > 0) ? dashboardMetrics.map(row => {
+      {dashboardMetrics.every(row => row.sales_total === null) ? <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Huna ruhusa ya kuona takwimu za mauzo na faida.</Text> : dashboardMetrics.some(row => row.sales_total !== null) ? dashboardMetrics.map(row => {
         const maxSales = Math.max(1, ...dashboardMetrics.map(point => Number(point.sales_total ?? 0)));
         const day = new Date(row.metric_date + "T12:00:00").toLocaleDateString(language === "sw" ? "sw-TZ" : "en-TZ", { weekday: "short" });
         return <View key={"sales-" + row.metric_date} style={s.chartMetricRow}>
