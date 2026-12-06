@@ -64,31 +64,32 @@ begin
 end;
 $function$;
 
--- Use the completed owner sale from the branch checkout fixture.
+-- Select one deterministic sale line once; reuse it in the refund and assertions.
+create temporary table branch_refund_test_target on commit preserve rows as
+select s.id as sale_id,s.shop_id,s.branch_id,si.id as sale_item_id,si.product_id
+from public.sales s
+join public.sale_items si on si.sale_id=s.id
+where s.shop_id='00000000-0000-0000-0000-000000000001'
+  and s.created_by='10000000-0000-0000-0000-000000000001'
+  and s.branch_id=(select b.id from public.branches b
+    where b.shop_id=s.shop_id and b.is_primary)
+order by s.created_at desc,s.id desc,si.id
+limit 1;
+
 insert into public.sale_refunds(
   id,shop_id,sale_id,idempotency_key,reason,refund_method,refund_total,created_by
 )
 select
   '50000000-0000-0000-0000-000000000001',
-  s.shop_id,s.id,'55555555-5555-4555-8555-555555555556',
-  'Customer returned one item','cash',1000,
+  t.shop_id,t.sale_id,'55555555-5555-4555-8555-555555555556',
+  'Customer returned one item','cash',t.product_id::text::numeric(14,2)*0+1000,
   '10000000-0000-0000-0000-000000000001'
-from public.sales s
-where s.shop_id='00000000-0000-0000-0000-000000000001'
-  and s.created_by='10000000-0000-0000-0000-000000000001'
-  and s.branch_id=(select b.id from public.branches b
-    where b.shop_id=s.shop_id and b.is_primary)
-order by s.created_at desc limit 1;
+from branch_refund_test_target t;
 
 insert into public.sale_refund_items(refund_id,sale_item_id,quantity,unit_price,refund_amount)
-select '50000000-0000-0000-0000-000000000001',si.id,1,si.unit_price,si.unit_price
-from public.sale_items si
-join public.sales s on s.id=si.sale_id
-where s.shop_id='00000000-0000-0000-0000-000000000001'
-  and s.created_by='10000000-0000-0000-0000-000000000001'
-  and s.branch_id=(select b.id from public.branches b
-    where b.shop_id=s.shop_id and b.is_primary)
-order by s.created_at desc,si.id limit 1;
+select '50000000-0000-0000-0000-000000000001',t.sale_item_id,1,si.unit_price,si.unit_price
+from branch_refund_test_target t
+join public.sale_items si on si.id=t.sale_item_id;
 
 \ir ../supabase/migrations/20261206200000_branch_refund_stock_restore.sql
 
@@ -99,22 +100,15 @@ declare
   v_sale_id uuid;
   v_branch_id uuid;
   v_product_id uuid;
+  v_sale_item_id uuid;
   v_before numeric;
   v_after numeric;
   v_refund_id uuid := '50000000-0000-0000-0000-000000000001';
   v_movements integer;
 begin
-  select s.id,s.branch_id into v_sale_id,v_branch_id
-  from public.sales s
-  where s.shop_id='00000000-0000-0000-0000-000000000001'
-    and s.created_by='10000000-0000-0000-0000-000000000001'
-    and s.branch_id=(select b.id from public.branches b
-      where b.shop_id=s.shop_id and b.is_primary)
-  order by s.created_at desc limit 1;
-
-  select si.product_id into v_product_id
-  from public.sale_items si where si.sale_id=v_sale_id
-  order by si.id limit 1;
+  select sale_id,branch_id,product_id,sale_item_id
+  into v_sale_id,v_branch_id,v_product_id,v_sale_item_id
+  from branch_refund_test_target;
 
   select bs.quantity into v_before from public.branch_stock bs
   where bs.shop_id='00000000-0000-0000-0000-000000000001'
@@ -123,7 +117,7 @@ begin
   perform * from public.refund_sale(
     '00000000-0000-0000-0000-000000000001',v_sale_id,
     '55555555-5555-4555-8555-555555555556',
-    '[{"sale_item_id":"40000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+    jsonb_build_array(jsonb_build_object('sale_item_id',v_sale_item_id,'quantity',1)),
     'Customer returned one item','cash'
   );
 
