@@ -14,12 +14,13 @@ import type { Product } from "../domain/types";
 import ProductUnitOptionsPanel from "./ProductUnitOptionsPanel";
 import { saveProductUnitOption } from "../services/productUnits";
 
-type Props = { shopId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean };
+type Props = { shopId: string | null; branchId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean };
 type SelectedImage = { uri: string; mimeType?: string | null };
 function makeMainStockKey() { return "main-receipt-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); }
 
-export default function ProductManagement({ shopId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true }: Props) {
+export default function ProductManagement({ shopId, branchId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true }: Props) {
   const [items, setItems] = useState<Product[]>([]);
+  const [stockHistory, setStockHistory] = useState<Array<{ id: string; productName: string; quantityChange: number; movementType: string; createdAt: string; reason: string | null }>>([]);
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
   const [unit, setUnit] = useState("piece");
@@ -42,10 +43,12 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
   const [canViewCost, setCanViewCost] = useState(false);
 
   async function load() {
-    if (!supabase || !shopId) return;
+    if (!supabase || !shopId || !branchId) { setItems([]); return; }
     setBusy(true);
-    const [{ data, error }, ownerResult, permissionResult, costPermissionResult, profitPermissionResult] = await Promise.all([
+    const [{ data, error }, branchStockResult, movementResult, ownerResult, permissionResult, costPermissionResult, profitPermissionResult] = await Promise.all([
       supabase.rpc("get_shop_products", { p_shop_id: shopId }),
+      supabase.rpc("get_branch_stock", { p_shop_id: shopId, p_branch_id: branchId }),
+      supabase.from("branch_stock_movements").select("id,product_id,movement_type,quantity_change,created_at,adjustment_id").eq("shop_id", shopId).eq("branch_id", branchId).order("created_at", { ascending: false }).limit(30),
       supabase.rpc("has_shop_role", { p_shop_id: shopId, p_roles: ["owner"] }),
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "products.manage" }),
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "costs.view" }),
@@ -55,16 +58,35 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     setCanManage(isOwner || (!permissionResult.error && permissionResult.data === true));
     setCanViewCost(isOwner || (!costPermissionResult.error && costPermissionResult.data === true) || (!profitPermissionResult.error && profitPermissionResult.data === true));
     setBusy(false);
-    if (error) { setMessage("Bidhaa hazijapakiwa. Tafadhali jaribu tena."); return; }
-    setItems((data ?? []).map((p: any) => ({
-      id: p.id, name: p.name, sku: p.sku ?? "", unit: p.unit,
-      imageUrl: p.image_url ?? null,
-      costPrice: Number(p.cost_price ?? 0), sellingPrice: Number(p.selling_price),
-      stockQuantity: Number(p.stock_quantity), reorderLevel: Number(p.reorder_level), active: p.active
+    if (error || branchStockResult.error || movementResult.error) { setMessage("Bidhaa, stock au historia ya tawi haijapakiwa. Tafadhali jaribu tena."); return; }
+    const branchStock = new Map((branchStockResult.data ?? []).map((row: any) => [row.product_id, row]));
+    setItems((data ?? []).map((p: any) => {
+      const stock: any = branchStock.get(p.id);
+      return {
+        id: p.id, name: p.name, sku: p.sku ?? "", unit: p.unit,
+        imageUrl: p.image_url ?? null,
+        costPrice: Number(p.cost_price ?? 0), sellingPrice: Number(p.selling_price),
+        stockQuantity: Number(stock?.quantity ?? 0), reorderLevel: Number(stock?.reorder_level ?? 0), active: p.active
+      };
+    }));
+    const productNames = new Map<string, string>((data ?? []).map((p: any) => [String(p.id), String(p.name)] as [string, string]));
+    const adjustmentIds = [...new Set((movementResult.data ?? []).map((row: any) => row.adjustment_id).filter(Boolean))];
+    const adjustmentResult = adjustmentIds.length
+      ? await supabase.from("branch_stock_adjustments").select("id,reason").eq("shop_id", shopId).in("id", adjustmentIds)
+      : { data: [], error: null };
+    if (adjustmentResult.error) { setMessage("Historia ya marekebisho haijapakiwa. Tafadhali jaribu tena."); return; }
+    const reasons = new Map<string, string>((adjustmentResult.data ?? []).map((row: any) => [String(row.id), String(row.reason)] as [string, string]));
+    setStockHistory((movementResult.data ?? []).map((row: any) => ({
+      id: row.id,
+      productName: productNames.get(String(row.product_id)) ?? "Bidhaa",
+      quantityChange: Number(row.quantity_change),
+      movementType: row.movement_type,
+      createdAt: row.created_at,
+      reason: row.adjustment_id ? (reasons.get(String(row.adjustment_id)) ?? null) : null,
     })));
   }
 
-  useEffect(() => { void load(); }, [shopId]);
+  useEffect(() => { void load(); }, [shopId, branchId]);
 
   function reset() {
     setName(""); setSku(""); setUnit("piece"); setCost(""); setPrice(""); setReorder("0");
@@ -243,6 +265,13 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
     await load(); onProductsChanged();
   }
 
+  const activeItems = items.filter(item => item.active);
+  const lowStockItems = activeItems.filter(item => item.reorderLevel > 0 && item.stockQuantity <= item.reorderLevel);
+  const stockCapital = activeItems.reduce((sum, item) => sum + item.costPrice * item.stockQuantity, 0);
+  const expectedSales = activeItems.reduce((sum, item) => sum + item.sellingPrice * item.stockQuantity, 0);
+  const expectedProfit = expectedSales - stockCapital;
+  const stockValueVisible = canViewCost;
+
   return <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: darkMode ? "#081522" : "#F8FAFC" }} contentContainerStyle={s.content}>
     <View style={s.intro}>
       <View style={s.introCopy}>
@@ -251,6 +280,66 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
         <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Jenga katalogi safi yenye picha, bei na taarifa sahihi za kila bidhaa.</Text>
       </View>
       <View style={s.headerActions}><View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View><Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={reset} style={[s.resetButton,(busy||Boolean(pendingReceiptKey))&&{opacity:0.5}]}><Text style={s.resetText}>Reset</Text></Pressable></View>
+    </View>
+    <View style={s.stockMetrics}>
+      <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
+        <Text style={s.stockMetricLabel}>MTAJI WA STOCK</Text>
+        <Text style={s.stockMetricValue}>{stockValueVisible ? formatTZS(stockCapital) : "—"}</Text>
+      </View>
+      <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
+        <Text style={s.stockMetricLabel}>MAUZO YANAYOTARAJIWA</Text>
+        <Text style={s.stockMetricValue}>{formatTZS(expectedSales)}</Text>
+      </View>
+      <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
+        <Text style={s.stockMetricLabel}>FAIDA INAYOTARAJIWA</Text>
+        <Text style={[s.stockMetricValue, { color: "#75E0B8" }]}>{stockValueVisible ? formatTZS(expectedProfit) : "—"}</Text>
+      </View>
+      <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
+        <Text style={s.stockMetricLabel}>STOCK NDOGO</Text>
+        <Text style={[s.stockMetricValue, { color: lowStockItems.length ? "#F2C879" : "#75E0B8" }]}>{lowStockItems.length} bidhaa</Text>
+      </View>
+    </View>
+    <View style={s.stockSection}>
+      <View style={s.row}>
+        <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Agiza upya</Text>
+        <Text style={[s.copy, { marginTop: 0 }]}>Hadi mara 3 ya kiwango cha chini</Text>
+      </View>
+      {lowStockItems.length ? lowStockItems.map(item => {
+        const target = Math.max(item.reorderLevel * 3, item.reorderLevel);
+        const suggested = Math.max(0, Math.ceil(target - item.stockQuantity));
+        return <View key={"reorder-" + item.id} style={[s.reorderItem, !darkMode && s.reorderItemLight]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.name, !darkMode && { color: "#142D42" }]}>{item.name}</Text>
+            <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Baki {item.stockQuantity} {item.unit} · Kiwango cha chini {item.reorderLevel}</Text>
+          </View>
+          <Text style={s.reorderBadge}>Agiza {suggested}</Text>
+        </View>;
+      }) : <View style={[s.reorderEmpty, !darkMode && { backgroundColor: "#F0FDF4", borderColor: "#BBF7D0" }]}>
+        <Text style={[s.copy, !darkMode && { color: "#166534" }]}>Hakuna bidhaa za kuagiza upya kwa sasa.</Text>
+      </View>}
+    </View>
+    <View style={s.stockSection}>
+      <View style={s.row}>
+        <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Historia ya stock</Text>
+        <Text style={[s.copy, { marginTop: 0 }]}>Mabadiliko 30 ya mwisho</Text>
+      </View>
+      {stockHistory.length ? stockHistory.map(entry => {
+        const label = entry.movementType === "receive_in" || entry.movementType === "pharmacy_receive_in" || entry.movementType === "pharmacy_opening_in" ? "Stock imeingia"
+          : entry.movementType === "sale_out" || entry.movementType === "pharmacy_dispense_out" ? "Imeuzwa"
+          : entry.movementType === "transfer_in" ? "Uhamisho umeingia"
+          : entry.movementType === "transfer_out" ? "Uhamisho umetoka"
+          : entry.movementType === "adjustment_in" || entry.movementType === "pharmacy_adjust_in" ? "Marekebisho (+)"
+          : entry.movementType === "adjustment_out" || entry.movementType === "pharmacy_adjust_out" ? "Marekebisho (-)"
+          : entry.movementType;
+        return <View key={entry.id} style={[s.historyItem, !darkMode && s.reorderItemLight]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.name, !darkMode && { color: "#142D42" }]}>{entry.productName}</Text>
+            <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{label} · {new Date(entry.createdAt).toLocaleString()}</Text>
+            {!!entry.reason && <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Sababu: {entry.reason}</Text>}
+          </View>
+          <Text style={[s.historyQuantity, { color: entry.quantityChange >= 0 ? "#75E0B8" : "#F2C879" }]}>{entry.quantityChange > 0 ? "+" : ""}{entry.quantityChange}</Text>
+        </View>;
+      }) : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Hakuna historia ya stock kwenye tawi hili bado.</Text>}
     </View>
     {canManage ? <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <View style={s.sectionTop}>
@@ -339,6 +428,19 @@ export default function ProductManagement({ shopId, onProductsChanged, darkMode 
 
 const s = StyleSheet.create({
   content: { paddingBottom: 28 },
+  stockMetrics: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginBottom: 12 },
+  stockMetric: { width: "48%", flexGrow: 1, minHeight: 90, backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 14, padding: 12, justifyContent: "space-between" },
+  stockMetricLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" },
+  stockMetricLabel: { color: "#B8C7D5", fontSize: 9, fontWeight: "900", letterSpacing: 0.65 },
+  stockMetricValue: { color: "#F4F7FA", fontSize: 17, fontWeight: "900", marginTop: 8 },
+  stockSection: { backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 16, padding: 13, marginBottom: 12 },
+  reorderItem: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#132B40", borderColor: "#35546B", borderWidth: 1, borderRadius: 11, padding: 11, marginTop: 8 },
+  reorderItemLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" },
+  reorderBadge: { color: "#F2C879", backgroundColor: "#3A2F12", overflow: "hidden", borderRadius: 20, paddingHorizontal: 9, paddingVertical: 6, fontSize: 10, fontWeight: "900" },
+  reorderEmpty: { backgroundColor: "#173D36", borderColor: "#28634F", borderWidth: 1, borderRadius: 10, padding: 10, marginTop: 8 },
+  historyItem: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#132B40", borderColor: "#35546B", borderWidth: 1, borderRadius: 11, padding: 11, marginTop: 8 },
+  historyQuantity: { fontSize: 13, fontWeight: "900" },
+
   intro: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 },
   introCopy: { flex: 1 },
   eyebrow: { color: "#75E0B8", fontSize: 10, fontWeight: "900", letterSpacing: 1.8, marginBottom: 5 },
