@@ -82,9 +82,10 @@ insert into public.sale_refunds(
 select
   '50000000-0000-0000-0000-000000000001',
   t.shop_id,t.sale_id,'55555555-5555-4555-8555-555555555556',
-  'Customer returned one item','cash',t.product_id::text::numeric(14,2)*0+1000,
+  'Customer returned one item','cash',si.unit_price,
   '10000000-0000-0000-0000-000000000001'
-from branch_refund_test_target t;
+from branch_refund_test_target t
+join public.sale_items si on si.id=t.sale_item_id;
 
 insert into public.sale_refund_items(refund_id,sale_item_id,quantity,unit_price,refund_amount)
 select '50000000-0000-0000-0000-000000000001',t.sale_item_id,1,si.unit_price,si.unit_price
