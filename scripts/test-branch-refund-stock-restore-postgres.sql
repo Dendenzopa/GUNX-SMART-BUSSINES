@@ -75,6 +75,7 @@ where s.shop_id='00000000-0000-0000-0000-000000000001'
     where b.shop_id=s.shop_id and b.is_primary)
 order by s.created_at desc,s.id desc,si.id
 limit 1;
+grant select on branch_refund_test_target to authenticated;
 
 insert into public.sale_refunds(
   id,shop_id,sale_id,idempotency_key,reason,refund_method,refund_total,created_by
