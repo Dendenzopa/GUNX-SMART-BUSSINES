@@ -311,15 +311,15 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       {([
         ["summary", "Muhtasari"],
         ["stock", "Stoo"],
-          {activeTab === "summary" && <>
-  ["history", "Historia"],
+        ["history", "Historia"],
         ["add", "Ongeza"],
       ] as const).map(([tab, label]) => (
-        <Pressable key={tab} onPress={() => setActiveTab(tab)} style={[s.stockTab, activeTab === tab && s.stockTabActive, !darkMode && activeTab === tab && s.stockTabActiveLight]}>
+        <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab }} onPress={() => setActiveTab(tab)} style={[s.stockTab, activeTab === tab && s.stockTabActive, !darkMode && activeTab === tab && s.stockTabActiveLight]}>
           <Text style={[s.stockTabText, !darkMode && s.stockTabTextLight, activeTab === tab && s.stockTabTextActive]}>{label}</Text>
         </Pressable>
       ))}
     </View>
+    {activeTab === "summary" && <>
     <View style={s.stockMetrics}>
       <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
         <Text style={s.stockMetricLabel}>MTAJI WA STOCK</Text>
@@ -513,7 +513,7 @@ const s = StyleSheet.create({
   stockTabActiveLight: { backgroundColor: "#E3F4EC" },
   stockTabText: { color: "#9AABA3", fontSize: 11, fontWeight: "700" },
   stockTabTextLight: { color: "#5D6B64" },
-  stockTabTextActive: { color: "#3ECF8E", fontWeight: "900" },
+  stockTabTextActive: { color: "#116B45", fontWeight: "900" },
   stockMetrics: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginBottom: 12 },
   stockMetric: { width: "48%", flexGrow: 1, minHeight: 90, backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 14, padding: 12, justifyContent: "space-between" },
   stockMetricLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" },
