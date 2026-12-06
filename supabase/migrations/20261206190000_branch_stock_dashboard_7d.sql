@@ -61,13 +61,19 @@ begin
         and (r.created_at at time zone 'Africa/Dar_es_Salaam')::date=d.day
     ),0)::numeric else null::numeric end,
     case when v_can_view_profit then coalesce((
-      select sum(si.line_total - (si.quantity * si.unit_cost_snapshot))
-      from public.sales s
-      join public.sale_items si on si.sale_id=s.id
-      where s.shop_id=p_shop_id
-        and s.branch_id=p_branch_id
-        and s.status <> 'voided'
-        and (s.created_at at time zone 'Africa/Dar_es_Salaam')::date=d.day
+      select sum(sale_margin.net_revenue - sale_margin.cost_total)
+      from (
+        select s.id,
+          s.total as net_revenue,
+          coalesce(sum(si.quantity * si.unit_cost_snapshot),0) as cost_total
+        from public.sales s
+        join public.sale_items si on si.sale_id=s.id
+        where s.shop_id=p_shop_id
+          and s.branch_id=p_branch_id
+          and s.status <> 'voided'
+          and (s.created_at at time zone 'Africa/Dar_es_Salaam')::date=d.day
+        group by s.id,s.total
+      ) sale_margin
     ),0)::numeric - coalesce((
       select sum(ri.refund_amount - (ri.quantity * si.unit_cost_snapshot))
       from public.sale_refunds r
@@ -103,4 +109,4 @@ revoke all on function public.get_branch_stock_dashboard_7d(uuid,uuid) from publ
 grant execute on function public.get_branch_stock_dashboard_7d(uuid,uuid) to authenticated;
 
 comment on function public.get_branch_stock_dashboard_7d(uuid,uuid) is
-'Returns the last seven Tanzania-local calendar days of selected-branch net sales (sales less refunds on refund dates), permission-gated gross profit adjusted for returned quantities, and stock movement quantities. Read-only; does not expose sales or profit to users without the corresponding permissions.';
+'Returns the last seven Tanzania-local calendar days of selected-branch net sales (sales less refunds on refund dates), permission-gated gross profit calculated from discounted sale totals and adjusted for returned quantities, and stock movement quantities. Read-only; does not expose sales or profit to users without the corresponding permissions.';
