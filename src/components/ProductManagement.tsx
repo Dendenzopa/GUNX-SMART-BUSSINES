@@ -69,20 +69,20 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         stockQuantity: Number(stock?.quantity ?? 0), reorderLevel: Number(stock?.reorder_level ?? 0), active: p.active
       };
     }));
-    const productNames = new Map((data ?? []).map((p: any) => [p.id, p.name]));
+    const productNames = new Map<string, string>((data ?? []).map((p: any) => [String(p.id), String(p.name)] as [string, string]));
     const adjustmentIds = [...new Set((movementResult.data ?? []).map((row: any) => row.adjustment_id).filter(Boolean))];
     const adjustmentResult = adjustmentIds.length
       ? await supabase.from("branch_stock_adjustments").select("id,reason").eq("shop_id", shopId).in("id", adjustmentIds)
       : { data: [], error: null };
     if (adjustmentResult.error) { setMessage("Historia ya marekebisho haijapakiwa. Tafadhali jaribu tena."); return; }
-    const reasons = new Map((adjustmentResult.data ?? []).map((row: any) => [row.id, row.reason]));
+    const reasons = new Map<string, string>((adjustmentResult.data ?? []).map((row: any) => [String(row.id), String(row.reason)] as [string, string]));
     setStockHistory((movementResult.data ?? []).map((row: any) => ({
       id: row.id,
-      productName: productNames.get(row.product_id) ?? "Bidhaa",
+      productName: productNames.get(String(row.product_id)) ?? "Bidhaa",
       quantityChange: Number(row.quantity_change),
       movementType: row.movement_type,
       createdAt: row.created_at,
-      reason: row.adjustment_id ? (reasons.get(row.adjustment_id) ?? null) : null,
+      reason: row.adjustment_id ? (reasons.get(String(row.adjustment_id)) ?? null) : null,
     })));
   }
 
