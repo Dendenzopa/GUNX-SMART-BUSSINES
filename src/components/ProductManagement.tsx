@@ -16,11 +16,13 @@ import { saveProductUnitOption } from "../services/productUnits";
 
 type Props = { shopId: string | null; branchId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean };
 type SelectedImage = { uri: string; mimeType?: string | null };
+type DashboardMetric = { metric_date: string; sales_total: number | null; gross_profit: number | null; stock_in_quantity: number; stock_out_quantity: number };
 function makeMainStockKey() { return "main-receipt-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); }
 
 export default function ProductManagement({ shopId, branchId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true }: Props) {
   const [items, setItems] = useState<Product[]>([]);
   const [stockHistory, setStockHistory] = useState<Array<{ id: string; productName: string; quantityChange: number; movementType: string; createdAt: string; reason: string | null }>>([]);
+  const [dashboardMetrics, setDashboardMetrics] = useState<DashboardMetric[]>([]);
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
   const [unit, setUnit] = useState("piece");
@@ -45,10 +47,11 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
   async function load() {
     if (!supabase || !shopId || !branchId) { setItems([]); return; }
     setBusy(true);
-    const [{ data, error }, branchStockResult, movementResult, ownerResult, permissionResult, costPermissionResult, profitPermissionResult] = await Promise.all([
+    const [{ data, error }, branchStockResult, movementResult, dashboardResult, ownerResult, permissionResult, costPermissionResult, profitPermissionResult] = await Promise.all([
       supabase.rpc("get_shop_products", { p_shop_id: shopId }),
       supabase.rpc("get_branch_stock", { p_shop_id: shopId, p_branch_id: branchId }),
       supabase.from("branch_stock_movements").select("id,product_id,movement_type,quantity_change,created_at,adjustment_id").eq("shop_id", shopId).eq("branch_id", branchId).order("created_at", { ascending: false }).limit(30),
+      supabase.rpc("get_branch_stock_dashboard_7d", { p_shop_id: shopId, p_branch_id: branchId }),
       supabase.rpc("has_shop_role", { p_shop_id: shopId, p_roles: ["owner"] }),
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "products.manage" }),
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "costs.view" }),
@@ -58,7 +61,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
     setCanManage(isOwner || (!permissionResult.error && permissionResult.data === true));
     setCanViewCost(isOwner || (!costPermissionResult.error && costPermissionResult.data === true) || (!profitPermissionResult.error && profitPermissionResult.data === true));
     setBusy(false);
-    if (error || branchStockResult.error || movementResult.error) { setMessage("Bidhaa, stock au historia ya tawi haijapakiwa. Tafadhali jaribu tena."); return; }
+    if (error || branchStockResult.error || movementResult.error || dashboardResult.error) { setMessage("Bidhaa, stock, historia au takwimu za tawi hazijapakiwa. Tafadhali jaribu tena."); return; }
     const branchStock = new Map((branchStockResult.data ?? []).map((row: any) => [row.product_id, row]));
     setItems((data ?? []).map((p: any) => {
       const stock: any = branchStock.get(p.id);
@@ -69,6 +72,13 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         stockQuantity: Number(stock?.quantity ?? 0), reorderLevel: Number(stock?.reorder_level ?? 0), active: p.active
       };
     }));
+    setDashboardMetrics((dashboardResult.data ?? []).map((row: any) => ({
+      metric_date: String(row.metric_date),
+      sales_total: row.sales_total == null ? null : Number(row.sales_total),
+      gross_profit: row.gross_profit == null ? null : Number(row.gross_profit),
+      stock_in_quantity: Number(row.stock_in_quantity ?? 0),
+      stock_out_quantity: Number(row.stock_out_quantity ?? 0),
+    })));
     const productNames = new Map<string, string>((data ?? []).map((p: any) => [String(p.id), String(p.name)] as [string, string]));
     const adjustmentIds = [...new Set((movementResult.data ?? []).map((row: any) => row.adjustment_id).filter(Boolean))];
     const adjustmentResult = adjustmentIds.length
@@ -300,6 +310,38 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       </View>
     </View>
     <View style={s.stockSection}>
+      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Mauzo na faida · siku 7</Text>
+      {dashboardMetrics.some(row => (row.sales_total ?? 0) > 0) ? dashboardMetrics.map(row => {
+        const maxSales = Math.max(1, ...dashboardMetrics.map(point => Number(point.sales_total ?? 0)));
+        const day = new Date(row.metric_date + "T12:00:00").toLocaleDateString(language === "sw" ? "sw-TZ" : "en-TZ", { weekday: "short" });
+        return <View key={"sales-" + row.metric_date} style={s.chartMetricRow}>
+          <Text style={[s.chartDay, !darkMode && { color: "#526477" }]}>{day}</Text>
+          <View style={s.chartMetricBody}>
+            <View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Mauzo</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{row.sales_total === null ? "—" : formatTZS(row.sales_total)}</Text></View>
+            <View style={s.chartTrack}><View style={[s.chartFill, { width: Math.max(0, Math.min(100, Number(row.sales_total ?? 0) / maxSales * 100)) + "%", backgroundColor: "#43C99A" }]} /></View>
+            {row.gross_profit !== null && <><View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Faida</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{formatTZS(row.gross_profit)}</Text></View><View style={s.chartTrack}><View style={[s.chartFill, { width: Math.max(0, Math.min(100, row.gross_profit / maxSales * 100)) + "%", backgroundColor: "#D7B56D" }]} /></View></>}
+          </View>
+        </View>;
+      }) : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Hakuna mauzo ya kuonyesha katika siku 7 zilizopita.</Text>}
+    </View>
+    <View style={s.stockSection}>
+      <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Stock iliyoingia na kutoka · siku 7</Text>
+      <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Vipimo vya bidhaa, si thamani ya fedha.</Text>
+      {dashboardMetrics.some(row => row.stock_in_quantity > 0 || row.stock_out_quantity > 0) ? dashboardMetrics.map(row => {
+        const maxMovement = Math.max(1, ...dashboardMetrics.map(point => Math.max(point.stock_in_quantity, point.stock_out_quantity)));
+        const day = new Date(row.metric_date + "T12:00:00").toLocaleDateString(language === "sw" ? "sw-TZ" : "en-TZ", { weekday: "short" });
+        return <View key={"movement-" + row.metric_date} style={s.chartMetricRow}>
+          <Text style={[s.chartDay, !darkMode && { color: "#526477" }]}>{day}</Text>
+          <View style={s.chartMetricBody}>
+            <View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Imeingia</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{row.stock_in_quantity}</Text></View>
+            <View style={s.chartTrack}><View style={[s.chartFill, { width: Math.max(0, Math.min(100, row.stock_in_quantity / maxMovement * 100)) + "%", backgroundColor: "#43C99A" }]} /></View>
+            <View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Imetoka</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{row.stock_out_quantity}</Text></View>
+            <View style={s.chartTrack}><View style={[s.chartFill, { width: Math.max(0, Math.min(100, row.stock_out_quantity / maxMovement * 100)) + "%", backgroundColor: "#F2C879" }]} /></View>
+          </View>
+        </View>;
+      }) : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Hakuna mwendo wa stock katika siku 7 zilizopita.</Text>}
+    </View>
+    <View style={s.stockSection}>
       <View style={s.row}>
         <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Agiza upya</Text>
         <Text style={[s.copy, { marginTop: 0 }]}>Hadi mara 3 ya kiwango cha chini</Text>
@@ -440,6 +482,14 @@ const s = StyleSheet.create({
   reorderEmpty: { backgroundColor: "#173D36", borderColor: "#28634F", borderWidth: 1, borderRadius: 10, padding: 10, marginTop: 8 },
   historyItem: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#132B40", borderColor: "#35546B", borderWidth: 1, borderRadius: 11, padding: 11, marginTop: 8 },
   historyQuantity: { fontSize: 13, fontWeight: "900" },
+  chartMetricRow: { flexDirection: "row", alignItems: "flex-start", gap: 9, marginTop: 12 },
+  chartDay: { color: "#B8C7D5", width: 35, fontSize: 10, fontWeight: "900", paddingTop: 2 },
+  chartMetricBody: { flex: 1, gap: 4 },
+  chartLegendRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  chartLegend: { color: "#B8C7D5", fontSize: 9, fontWeight: "700" },
+  chartValue: { color: "#F4F7FA", fontSize: 9, fontWeight: "900" },
+  chartTrack: { height: 6, borderRadius: 8, backgroundColor: "#29475D", overflow: "hidden" },
+  chartFill: { height: "100%", borderRadius: 8 },
 
   intro: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 },
   introCopy: { flex: 1 },
