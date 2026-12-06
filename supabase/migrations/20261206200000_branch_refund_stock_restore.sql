@@ -1,7 +1,6 @@
 -- GUNX SMART BUSINESS: restore returned quantities to the sale's original branch.
--- The existing refund RPC remains authoritative for refund validation, discounted
--- refund allocation, legacy totals and idempotency. This migration extends its
--- successful transaction with one aggregated branch-ledger entry per product.
+-- Extend the reviewed refund RPC without replacing its validation, discount allocation,
+-- legacy stock update or idempotency behavior.
 
 begin;
 
@@ -11,14 +10,38 @@ create unique index if not exists sale_refunds_shop_id_unique
 alter table public.branch_stock_movements
   add column if not exists refund_id uuid;
 
-alter table public.branch_stock_movements
-  drop constraint if exists branch_stock_movements_reference_check;
-alter table public.branch_stock_movements
-  add constraint branch_stock_movements_reference_check
-  check (num_nonnulls(
-    transfer_id,receipt_id,sale_id,pharmacy_receipt_id,
-    adjustment_id,main_transfer_id,refund_id
-  ) = 1);
+-- Keep compatibility with ledgers at different migration stages while retaining
+-- every reference column that exists in the current schema.
+do $reference_check$
+declare
+  v_reference_columns text;
+begin
+  select string_agg(quote_ident(column_name), ', ' order by array_position(
+    array['transfer_id','receipt_id','sale_id','pharmacy_receipt_id',
+          'adjustment_id','main_transfer_id','refund_id']::text[],
+    column_name
+  ))
+  into v_reference_columns
+  from information_schema.columns
+  where table_schema='public'
+    and table_name='branch_stock_movements'
+    and column_name=any(array[
+      'transfer_id','receipt_id','sale_id','pharmacy_receipt_id',
+      'adjustment_id','main_transfer_id','refund_id'
+    ]::text[]);
+
+  if v_reference_columns is null then
+    raise exception 'Branch stock movement reference columns are missing';
+  end if;
+
+  alter table public.branch_stock_movements
+    drop constraint if exists branch_stock_movements_reference_check;
+  execute format(
+    'alter table public.branch_stock_movements add constraint branch_stock_movements_reference_check check (num_nonnulls(%s)=1)',
+    v_reference_columns
+  );
+end;
+$reference_check$;
 
 alter table public.branch_stock_movements
   drop constraint if exists branch_stock_movements_movement_type_check;
@@ -58,8 +81,8 @@ create unique index if not exists branch_stock_movements_refund_once
   on public.branch_stock_movements(refund_id,product_id)
   where refund_id is not null;
 
--- Preserve the reviewed refund_sale implementation, inserting branch restoration
--- after refund items are recorded and before the sale status is finalized.
+-- Inject the branch ledger write into the existing refund transaction. The RPC's
+-- successful idempotency replay returns before this block, so stock is restored once.
 do $branch_refund_restore$
 declare
   v_def text;
@@ -74,8 +97,7 @@ begin
   if position(v_old in v_def) = 0 then
     raise exception 'refund_sale declaration contract drifted; branch refund restore not installed';
   end if;
-  v_def := replace(v_def, v_old,
-    v_old || E'\n  v_branch_return record;');
+  v_def := replace(v_def, v_old, v_old || E'\n  v_branch_return record;');
 
   v_old := '  IF NOT EXISTS (' || E'\n    SELECT 1' || E'\n    FROM public.sale_items si';
   if position(v_old in v_def) = 0 then
@@ -83,9 +105,8 @@ begin
   end if;
 
   v_new := $restore$
-  -- Branch-aware checkout records the sale's branch. Return only the quantities
-  -- actually accepted in this refund, grouped by product so duplicate sale lines
-  -- cannot create duplicate movement references.
+  -- Return only accepted quantities to the branch that made the original sale.
+  -- Aggregate by product so duplicate sale lines create one ledger movement.
   IF v_sale.branch_id IS NOT NULL THEN
     FOR v_branch_return IN
       SELECT si.product_id, sum(ri.quantity)::numeric(14,3) AS quantity
