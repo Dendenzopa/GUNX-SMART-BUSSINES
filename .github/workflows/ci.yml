@@ -144,6 +144,15 @@ jobs:
         run: |
           createdb gunx_branch_checkout_test
           PGDATABASE=gunx_branch_checkout_test psql -v ON_ERROR_STOP=1 -f scripts/test-branch-aware-checkout-postgres.sql
+      - name: Run branch refund stock restoration against disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          createdb gunx_branch_refund_test
+          PGDATABASE=gunx_branch_refund_test psql -v ON_ERROR_STOP=1 -f scripts/test-branch-refund-stock-restore-postgres.sql
       - name: Run branch daily close migration against disposable PostgreSQL
         env:
           PGHOST: 127.0.0.1
