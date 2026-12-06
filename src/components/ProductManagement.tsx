@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable as NativePressable, ScrollView, StyleSheet, TextInput as NativeTextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable as NativePressable, ScrollView, StyleSheet, TextInput as NativeTextInput, View, type DimensionValue } from "react-native";
 import LocalizedPressable from "./LocalizedPressable";
 const Pressable = LocalizedPressable;
 import LocalizedTextInput from "./LocalizedTextInput";
@@ -318,8 +318,8 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
           <Text style={[s.chartDay, !darkMode && { color: "#526477" }]}>{day}</Text>
           <View style={s.chartMetricBody}>
             <View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Mauzo</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{row.sales_total === null ? "—" : formatTZS(row.sales_total)}</Text></View>
-            <View style={s.chartTrack}><View style={[s.chartFill, { width: Math.max(0, Math.min(100, Number(row.sales_total ?? 0) / maxSales * 100)) + "%", backgroundColor: "#43C99A" }]} /></View>
-            {row.gross_profit !== null && <><View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Faida</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{formatTZS(row.gross_profit)}</Text></View><View style={s.chartTrack}><View style={[s.chartFill, { width: Math.max(0, Math.min(100, row.gross_profit / maxSales * 100)) + "%", backgroundColor: "#D7B56D" }]} /></View></>}
+            <View style={s.chartTrack}><View style={[s.chartFill, { width: (Math.max(0, Math.min(100, Number(row.sales_total ?? 0) / maxSales * 100)) + "%") as DimensionValue, backgroundColor: "#43C99A" }]} /></View>
+            {row.gross_profit !== null && <><View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Faida</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{formatTZS(row.gross_profit)}</Text></View><View style={s.chartTrack}><View style={[s.chartFill, { width: (Math.max(0, Math.min(100, row.gross_profit / maxSales * 100)) + "%") as DimensionValue, backgroundColor: "#D7B56D" }]} /></View></>}
           </View>
         </View>;
       }) : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Hakuna mauzo ya kuonyesha katika siku 7 zilizopita.</Text>}
@@ -334,9 +334,9 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
           <Text style={[s.chartDay, !darkMode && { color: "#526477" }]}>{day}</Text>
           <View style={s.chartMetricBody}>
             <View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Imeingia</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{row.stock_in_quantity}</Text></View>
-            <View style={s.chartTrack}><View style={[s.chartFill, { width: Math.max(0, Math.min(100, row.stock_in_quantity / maxMovement * 100)) + "%", backgroundColor: "#43C99A" }]} /></View>
+            <View style={s.chartTrack}><View style={[s.chartFill, { width: (Math.max(0, Math.min(100, row.stock_in_quantity / maxMovement * 100)) + "%") as DimensionValue, backgroundColor: "#43C99A" }]} /></View>
             <View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Imetoka</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{row.stock_out_quantity}</Text></View>
-            <View style={s.chartTrack}><View style={[s.chartFill, { width: Math.max(0, Math.min(100, row.stock_out_quantity / maxMovement * 100)) + "%", backgroundColor: "#F2C879" }]} /></View>
+            <View style={s.chartTrack}><View style={[s.chartFill, { width: (Math.max(0, Math.min(100, row.stock_out_quantity / maxMovement * 100)) + "%") as DimensionValue, backgroundColor: "#F2C879" }]} /></View>
           </View>
         </View>;
       }) : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Hakuna mwendo wa stock katika siku 7 zilizopita.</Text>}
