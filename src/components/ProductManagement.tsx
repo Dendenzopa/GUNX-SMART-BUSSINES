@@ -117,6 +117,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
   }
 
   function startEdit(p: Product) {
+    setActiveTab("add");
     setEditing(p.id); setName(p.name); setSku(p.sku); setUnit(p.unit);
     setPackEnabled(false); setPackUnit("Kreti"); setUnitsPerPack("10"); setPackSellPrice(""); setPackBuyPrice(""); setIncomingStock("0"); setPendingReceiptKey(null);
     setCost(String(p.costPrice)); setPrice(String(p.sellingPrice)); setReorder(String(p.reorderLevel));
