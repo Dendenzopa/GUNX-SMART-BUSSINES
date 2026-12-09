@@ -294,6 +294,12 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
   const expectedSales = activeItems.reduce((sum, item) => sum + item.sellingPrice * item.stockQuantity, 0);
   const expectedProfit = expectedSales - stockCapital;
   const stockValueVisible = canViewCost;
+  const previewPackageCount = Math.max(0, Number(incomingStock.replace(/,/g, "")) || 0);
+  const previewPackFactor = Math.max(0, Number(unitsPerPack.replace(/,/g, "")) || 0);
+  const previewPieces = previewPackageCount * (packEnabled ? previewPackFactor : 1);
+  const previewBuyTotal = previewPackageCount * (packEnabled && packBuyPrice.trim() ? (Number(packBuyPrice.replace(/,/g, "")) || 0) : (Number(cost.replace(/,/g, "")) || 0));
+  const previewWholesaleTotal = previewPackageCount * (packEnabled ? (Number(packSellPrice.replace(/,/g, "")) || 0) : (Number(price.replace(/,/g, "")) || 0));
+  const previewRetailTotal = previewPieces * (Number(price.replace(/,/g, "")) || 0);
 
   return <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={{ backgroundColor: darkMode ? "#081522" : "#F8FAFC" }} contentContainerStyle={s.content}>
     <View style={s.intro}>
@@ -433,9 +439,11 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         {canReceiveMainStock && (canViewCost || !editing) && <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Bei ya kununua kwa {packUnit} (TZS)</Text><TextInput value={packBuyPrice} onChangeText={setPackBuyPrice} editable={!pendingReceiptKey} placeholder="Mfano: 14000" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>}
         <Text style={[s.copy,!darkMode&&{color:"#526477"}]}>Pakiti 1 = {Number.isFinite(Number(unitsPerPack))?Number(unitsPerPack):"—"} {unit || "kipimo cha msingi"} · Bei ya pakiti: {formatTZS(Number(packSellPrice)||0)}</Text>
       </View>}
+      <View style={s.formSectionHeader}><View style={[s.formSectionNumber,{backgroundColor:"#E58B21"}]}><Text style={s.formSectionNumberText}>03</Text></View><Text style={[s.label,!darkMode&&{color:"#526477"}]}>BEI ZA BIDHAA</Text></View>
       {(canViewCost || (canReceiveMainStock && !editing)) && <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Bei ya kununua kwa Piece moja (TZS)</Text><TextInput value={cost} onChangeText={setCost} editable={!pendingReceiptKey} placeholder="Gharama kwa chupa / kg / kipande" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>}
       <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Bei ya kuuza reja reja kwa Piece moja (TZS)</Text><TextInput value={price} onChangeText={setPrice} placeholder="Bei kwa chupa / kg / kipande" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>
-{canReceiveMainStock ? (
+<View style={s.formSectionHeader}><View style={[s.formSectionNumber,{backgroundColor:"#8755C5"}]}><Text style={s.formSectionNumberText}>04</Text></View><Text style={[s.label,!darkMode&&{color:"#526477"}]}>STOCK NA HESABU ZA KIOTOMATIKI</Text></View>
+      {canReceiveMainStock ? (
         <>
           <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>{packEnabled?"Idadi ya pakiti za kuingiza Stoo Kuu":"Idadi ya kipimo cha msingi cha kuingiza Stoo Kuu"}</Text><TextInput value={incomingStock} onChangeText={setIncomingStock} editable={!pendingReceiptKey} placeholder="0" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>
           <View style={[s.initialStockNote,darkMode&&s.initialStockNoteDark]}><Text style={[s.initialStockLabel,darkMode&&{color:"#DCE8F5"}]}>Muhtasari wa upokeaji</Text><Text style={[s.initialStockValue,darkMode&&{color:"#86EFAC"}]}>{Number.isFinite(Number(incomingStock))?Number(incomingStock)*(packEnabled?(Number(unitsPerPack)||0):1):"—"} {unit}</Text><Text style={[s.initialStockHint,darkMode&&{color:"#B8C7D5"}]}>Kiasi hiki kitaingia Stoo Kuu pekee. Matawi yatapokea baada ya uhamisho.</Text></View>
@@ -444,6 +452,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         <View style={[s.initialStockNote,darkMode&&s.initialStockNoteDark]}><Text style={[s.initialStockHint,darkMode&&{color:"#B8C7D5"}]}>Bidhaa itahifadhiwa bila stock. Mtumiaji mwenye ruhusa ya stock.manage atapokea mzigo Stoo Kuu.</Text></View>
       )}
       <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Tahadhari ya stock ya tawi</Text><TextInput value={reorder} onChangeText={setReorder} placeholder="Tahadhari ya stock" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>
+      <View style={[s.autoSummary,darkMode&&s.autoSummaryDark]}><Text style={[s.autoSummaryTitle,darkMode&&{color:"#FFFFFF"}]}>MUHTASARI WA KIOTOMATIKI</Text><View style={s.autoSummaryRow}><Text style={[s.autoSummaryLabel,darkMode&&{color:"#A9E8CE"}]}>Jumla ya Piece</Text><Text style={[s.autoSummaryValue,darkMode&&{color:"#FFFFFF"}]}>{previewPieces.toLocaleString()} Pc</Text></View><View style={s.autoSummaryRow}><Text style={[s.autoSummaryLabel,darkMode&&{color:"#A9E8CE"}]}>Gharama ya kununua Stock</Text><Text style={[s.autoSummaryValue,darkMode&&{color:"#FFFFFF"}]}>{formatTZS(previewBuyTotal)}</Text></View><View style={s.autoSummaryRow}><Text style={[s.autoSummaryLabel,darkMode&&{color:"#A9E8CE"}]}>Thamani ya kuuza jumla</Text><Text style={[s.autoSummaryValue,darkMode&&{color:"#FFFFFF"}]}>{formatTZS(previewWholesaleTotal)}</Text></View><View style={s.autoSummaryRow}><Text style={[s.autoSummaryLabel,darkMode&&{color:"#A9E8CE"}]}>Thamani ya kuuza Piece</Text><Text style={[s.autoSummaryValue,darkMode&&{color:"#FFFFFF"}]}>{formatTZS(previewRetailTotal)}</Text></View></View>
       <Pressable disabled={busy} onPress={save} style={[s.button, busy && { opacity: 0.6 }]}><Text style={s.buttonText}>{busy ? "Inahifadhi..." : editing ? "Hifadhi mabadiliko" : "＋  Ongeza bidhaa"}</Text></Pressable>
       {editing && <Pressable disabled={busy} onPress={reset} style={s.secondary}><Text style={s.secondaryText}>Ghairi uhariri</Text></Pressable>}
       {!!message && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
@@ -538,6 +547,12 @@ const s = StyleSheet.create({
   photoButtonIcon: { color: "#F2D99F", fontSize: 14, fontWeight: "900" },
   photoButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", flexShrink: 1 },
   photoHint: { color: "#64748B", fontSize: 9, lineHeight: 13, fontWeight: "600" },
+  autoSummary: { marginTop: 14, padding: 13, borderRadius: 13, backgroundColor: "#EAF7F1", borderWidth: 1, borderColor: "#B7E4CE", gap: 10 },
+  autoSummaryDark: { backgroundColor: "#164638", borderColor: "#28634F" },
+  autoSummaryTitle: { color: "#087451", fontSize: 11, fontWeight: "900", letterSpacing: 0.8 },
+  autoSummaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  autoSummaryLabel: { color: "#166534", fontSize: 10, fontWeight: "700", flex: 1 },
+  autoSummaryValue: { color: "#142D42", fontSize: 12, fontWeight: "900", textAlign: "right" },
   formSectionHeader: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 12, marginBottom: 5 },
   formSectionNumber: { width: 25, height: 25, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   formSectionNumberText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
