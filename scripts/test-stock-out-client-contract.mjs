@@ -9,7 +9,7 @@ const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.me
 const appConfig = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
 
 assert.match(app, /Modal, KeyboardAvoidingView, Platform/, "stock adjustment UI must use a mobile-safe modal and keyboard avoidance");
-assert.match(app, /label="− Stock out"/, "each General Business stock item must expose a Stock Out action");
+assert.match(app, /label="− Punguza stock"/, "each General Business stock item must expose a Stock Out action");
 assert.match(app, /supabase\.rpc\("adjust_branch_stock"/, "stock changes must go through the audited RPC");
 assert.match(app, /p_shop_id:shopId[\s\S]*p_branch_id:activeBranchId[\s\S]*p_product_id:product\.id/, "RPC must be scoped to the active tenant, branch and product");
 assert.match(app, /p_idempotency_key:key/, "RPC calls must retain an idempotency key");
