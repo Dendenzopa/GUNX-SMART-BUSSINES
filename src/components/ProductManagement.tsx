@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Pressable as NativePressable, ScrollView, StyleSheet, TextInput as NativeTextInput, View, type DimensionValue } from "react-native";
 import LocalizedPressable from "./LocalizedPressable";
 const Pressable = LocalizedPressable;
@@ -20,6 +20,8 @@ type DashboardMetric = { metric_date: string; sales_total: number | null; gross_
 function makeMainStockKey() { return "main-receipt-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); }
 
 export default function ProductManagement({ shopId, branchId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true }: Props) {
+  const scrollRef = useRef<ScrollView | null>(null);
+  const [formTop, setFormTop] = useState(0);
   const [items, setItems] = useState<Product[]>([]);
   const [stockHistory, setStockHistory] = useState<Array<{ id: string; productName: string; quantityChange: number; movementType: string; createdAt: string; reason: string | null }>>([]);
   const [dashboardMetrics, setDashboardMetrics] = useState<DashboardMetric[]>([]);
@@ -293,14 +295,14 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
   const expectedProfit = expectedSales - stockCapital;
   const stockValueVisible = canViewCost;
 
-  return <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: darkMode ? "#081522" : "#F8FAFC" }} contentContainerStyle={s.content}>
+  return <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={{ backgroundColor: darkMode ? "#081522" : "#F8FAFC" }} contentContainerStyle={s.content}>
     <View style={s.intro}>
       <View style={s.introCopy}>
         <Text style={[s.eyebrow, !darkMode && { color: "#087A5A" }]}>GUNX CATALOGUE</Text>
         <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Usimamizi wa bidhaa</Text>
         <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Jenga katalogi safi yenye picha, bei na taarifa sahihi za kila bidhaa.</Text>
       </View>
-      <View style={s.headerActions}><View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View><Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={reset} style={[s.resetButton,(busy||Boolean(pendingReceiptKey))&&{opacity:0.5}]}><Text style={s.resetText}>Reset</Text></Pressable></View>
+      <View style={s.headerActions}><Pressable disabled={busy||!canManage} onPress={()=>scrollRef.current?.scrollTo({y:formTop,animated:true})} style={[s.addTopButton,(busy||!canManage)&&{opacity:0.5}]}><Text style={s.addTopButtonText}>＋ Ongeza</Text></Pressable><View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View><Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={reset} style={[s.resetButton,(busy||Boolean(pendingReceiptKey))&&{opacity:0.5}]}><Text style={s.resetText}>Reset</Text></Pressable></View>
     </View>
     <View style={s.stockMetrics}>
       <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
@@ -394,7 +396,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         </View>;
       }) : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Hakuna historia ya stock kwenye tawi hili bado.</Text>}
     </View>
-    {canManage ? <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
+    {canManage ? <View onLayout={event=>setFormTop(event.nativeEvent.layout.y)} style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <View style={s.sectionTop}>
         <View style={s.sectionMarker} />
         <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{editing ? "Hariri bidhaa" : "Ongeza bidhaa mpya"}</Text>
@@ -456,7 +458,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         </View>
         <View style={s.itemDetails}>
           <Text style={[s.name, !darkMode && { color: "#142D42" }]}>{p.name} {!p.active ? "(Imefichwa)" : ""}</Text>
-          <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{p.sku || "Hakuna SKU"} · {p.unit} · Stock {p.stockQuantity}</Text>
+          <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{p.sku ? `SKU: ${p.sku} · ` : ""}{p.unit} · Stock {p.stockQuantity}</Text>
           <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>{canViewCost ? `Gharama ${formatTZS(p.costPrice)} · ` : ""}Bei {formatTZS(p.sellingPrice)}</Text>
         </View>
         {canManage && <View style={s.actions}>
@@ -508,6 +510,8 @@ const s = StyleSheet.create({
   title: { color: "#F4F7FA", fontSize: 25, fontWeight: "900", letterSpacing: -0.5 },
   copy: { color: "#B8C7D5", fontSize: 12, lineHeight: 19, marginTop: 5 },
   headerActions: { alignItems: "center", gap: 7 },
+  addTopButton: { backgroundColor: "#16785C", borderWidth: 1, borderColor: "#43C99A", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9 },
+  addTopButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
   resetButton: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 9, borderWidth: 1, borderColor: "#D7B56D", backgroundColor: "#173247" },
   resetText: { color: "#F2D99F", fontSize: 10, fontWeight: "900", letterSpacing: 0.6 },
   countBadge: { minWidth: 62, minHeight: 62, borderRadius: 17, backgroundColor: "#173D36", borderWidth: 1, borderColor: "#D7B56D", alignItems: "center", justifyContent: "center", padding: 7 },
