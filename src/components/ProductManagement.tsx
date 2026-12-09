@@ -14,12 +14,12 @@ import type { Product } from "../domain/types";
 import ProductUnitOptionsPanel from "./ProductUnitOptionsPanel";
 import { saveProductUnitOption } from "../services/productUnits";
 
-type Props = { shopId: string | null; branchId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean };
+type Props = { shopId: string | null; branchId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean; canManageOverride?: boolean };
 type SelectedImage = { uri: string; mimeType?: string | null };
 type DashboardMetric = { metric_date: string; sales_total: number | null; gross_profit: number | null; stock_in_quantity: number; stock_out_quantity: number };
 function makeMainStockKey() { return "main-receipt-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); }
 
-export default function ProductManagement({ shopId, branchId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true }: Props) {
+export default function ProductManagement({ shopId, branchId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true, canManageOverride }: Props) {
   const scrollRef = useRef<ScrollView | null>(null);
   const [formTop, setFormTop] = useState(0);
   const [items, setItems] = useState<Product[]>([]);
@@ -65,7 +65,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "reports.profit" }),
     ]);
     const isOwner = !ownerResult.error && ownerResult.data === true;
-    setCanManage(isOwner || (!permissionResult.error && permissionResult.data === true));
+    setCanManage(canManageOverride ?? (isOwner || (!permissionResult.error && permissionResult.data === true)));
     setCanViewCost(isOwner || (!costPermissionResult.error && costPermissionResult.data === true) || (!profitPermissionResult.error && profitPermissionResult.data === true));
     setBusy(false);
     if (error || branchStockResult.error || movementResult.error || dashboardResult.error) {
@@ -184,13 +184,15 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
 
   async function save() {
     if (!supabase || !shopId) { setMessage("Ingia kwenye akaunti ya duka kwanza."); return; }
-    const costValue = cost.trim() ? Number(cost.replace(/,/g, "")) : 0;
+    const packFactor = Number(unitsPerPack.replace(/,/g, ""));
+    const packSellValue = Number(packSellPrice.replace(/,/g, ""));
+    const packBuyValue = packBuyPrice.trim() ? Number(packBuyPrice.replace(/,/g, "")) : 0;
+    const enteredCostValue = cost.trim() ? Number(cost.replace(/,/g, "")) : 0;
+    const costValue = packEnabled && packBuyPrice.trim() && Number.isFinite(packFactor) && packFactor > 0
+      ? packBuyValue / packFactor : enteredCostValue;
     const priceValue = Number(price.replace(/,/g, ""));
     const reorderValue = Number(reorder.replace(/,/g, ""));
     const incomingValue = canReceiveMainStock ? Number(incomingStock.replace(/,/g, "")) : 0;
-    const packFactor = Number(unitsPerPack.replace(/,/g, ""));
-    const packSellValue = Number(packSellPrice.replace(/,/g, ""));
-    const packBuyValue = packBuyPrice.trim() ? Number(packBuyPrice.replace(/,/g, "")) : costValue * packFactor;
     if (name.trim().length < 2 || (canViewCost && (!Number.isFinite(costValue) || costValue < 0)) ||
         !Number.isFinite(priceValue) || priceValue < 0 ||
         !Number.isFinite(reorderValue) || reorderValue < 0 || !unit.trim() ||
@@ -294,13 +296,19 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
   const expectedSales = activeItems.reduce((sum, item) => sum + item.sellingPrice * item.stockQuantity, 0);
   const expectedProfit = expectedSales - stockCapital;
   const stockValueVisible = canViewCost;
+  const previewPackageCount = Math.max(0, Number(incomingStock.replace(/,/g, "")) || 0);
+  const previewPackFactor = Math.max(0, Number(unitsPerPack.replace(/,/g, "")) || 0);
+  const previewPieces = previewPackageCount * (packEnabled ? previewPackFactor : 1);
+  const previewBuyTotal = previewPackageCount * (packEnabled && packBuyPrice.trim() ? (Number(packBuyPrice.replace(/,/g, "")) || 0) : (Number(cost.replace(/,/g, "")) || 0));
+  const previewWholesaleTotal = previewPackageCount * (packEnabled ? (Number(packSellPrice.replace(/,/g, "")) || 0) : (Number(price.replace(/,/g, "")) || 0));
+  const previewRetailTotal = previewPieces * (Number(price.replace(/,/g, "")) || 0);
 
   return <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={{ backgroundColor: darkMode ? "#081522" : "#F8FAFC" }} contentContainerStyle={s.content}>
     <View style={s.intro}>
       <View style={s.introCopy}>
-        <Text style={[s.eyebrow, !darkMode && { color: "#087A5A" }]}>GUNX CATALOGUE</Text>
-        <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Usimamizi wa bidhaa</Text>
-        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Jenga katalogi safi yenye picha, bei na taarifa sahihi za kila bidhaa.</Text>
+        <Text style={[s.eyebrow, !darkMode && { color: "#087A5A" }]}>GUNX SMART BUSINESS · STOCK</Text>
+        <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Stock Dashboard</Text>
+        <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Dhibiti bidhaa, vipimo, bei na salio la stoo sehemu moja.</Text>
       </View>
       <View style={s.headerActions}><Pressable disabled={busy||!canManage} onPress={()=>scrollRef.current?.scrollTo({y:formTop,animated:true})} style={[s.addTopButton,(busy||!canManage)&&{opacity:0.5}]}><Text style={s.addTopButtonText}>＋ Ongeza</Text></Pressable><View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View><Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={reset} style={[s.resetButton,(busy||Boolean(pendingReceiptKey))&&{opacity:0.5}]}><Text style={s.resetText}>Reset</Text></Pressable></View>
     </View>
@@ -401,7 +409,6 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         <View style={s.sectionMarker} />
         <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{editing ? "Hariri bidhaa" : "Ongeza bidhaa mpya"}</Text>
       </View>
-      <Text style={[s.label, !darkMode && { color: "#526477" }]}>PICHA YA BIDHAA</Text>
       <View style={[s.photoEditor, darkMode && s.photoEditorDark]}>
         <View style={[s.photoPreview, darkMode && s.photoPreviewDark]}>
           {selectedImage?.uri || imageUrl
@@ -420,22 +427,19 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
           <Text style={[s.photoHint, darkMode && { color: "#CBD5E1" }]}>JPG, PNG au WEBP · hadi 5 MB</Text>
         </View>
       </View>
-      <Text style={[s.label, !darkMode && { color: "#526477" }]}>TAARIFA ZA BIDHAA</Text>
+      <View style={s.formSectionHeader}><View style={[s.formSectionNumber,{backgroundColor:"#D7B56D"}]}><Text style={s.formSectionNumberText}>01</Text></View><Text style={[s.label,!darkMode&&{color:"#526477"}]}>TAARIFA ZA BIDHAA</Text></View>
       <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Jina la bidhaa</Text><TextInput value={name} onChangeText={setName} placeholder="Jina la bidhaa" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
       <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>SKU / Barcode (hiari)</Text><TextInput value={sku} onChangeText={setSku} placeholder="SKU / Barcode (hiari)" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
-      <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Kipimo cha msingi (mf. chupa, kg, kipande)</Text><TextInput value={unit} onChangeText={setUnit} editable={!pendingReceiptKey} placeholder="Mfano: chupa, kg, kipande" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
-      <Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={()=>setPackEnabled(value=>!value)} style={[s.secondary,{borderWidth:1,borderColor:darkMode?"#397B65":"#B7E4CE"}]}><Text style={s.secondaryText}>{packEnabled?"− Ondoa kipimo cha jumla":"+ Ongeza kipimo cha jumla (kreti / boksi / guni)"}</Text></Pressable>
-      {packEnabled && <View style={[s.panel,{marginTop:10},!darkMode&&{backgroundColor:"#F8FAFC",borderColor:"#DCE5EC"}]}>
-        <Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Bei na ukubwa wa pakiti</Text>
-        <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Jina la kipimo cha jumla</Text><TextInput value={packUnit} onChangeText={setPackUnit} editable={!pendingReceiptKey} placeholder="Kreti / Katoni / Guni" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/><Text style={[s.photoHint,darkMode&&{color:"#CBD5E1"}]}>Mfano: Kreti, Katoni / Boksi, Belo, Guni / Viroba, Dazani, Rimu, Pakiti, Roli, Seti, Jozi au Trei.</Text></View>
-        <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Idadi ya vipimo vya msingi ndani ya pakiti moja</Text><TextInput value={unitsPerPack} onChangeText={setUnitsPerPack} editable={!pendingReceiptKey} placeholder="10" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>
-        <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Bei ya kuuza pakiti moja (TZS)</Text><TextInput value={packSellPrice} onChangeText={setPackSellPrice} editable={!pendingReceiptKey} placeholder="Mfano: 16000" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>
-        {canReceiveMainStock && (canViewCost || !editing) && <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Bei ya kununua pakiti moja (TZS)</Text><TextInput value={packBuyPrice} onChangeText={setPackBuyPrice} editable={!pendingReceiptKey} placeholder="Mfano: 14000" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>}
-        <Text style={[s.copy,!darkMode&&{color:"#526477"}]}>Pakiti 1 = {Number.isFinite(Number(unitsPerPack))?Number(unitsPerPack):"—"} {unit || "kipimo cha msingi"} · Bei ya pakiti: {formatTZS(Number(packSellPrice)||0)}</Text>
-      </View>}
-      {(canViewCost || (canReceiveMainStock && !editing)) && <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Gharama ya kipimo cha msingi (TZS)</Text><TextInput value={cost} onChangeText={setCost} editable={!pendingReceiptKey} placeholder="Gharama kwa chupa / kg / kipande" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>}
-      <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Bei ya kuuza kipimo cha msingi (TZS)</Text><TextInput value={price} onChangeText={setPrice} placeholder="Bei kwa chupa / kg / kipande" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>
-{canReceiveMainStock ? (
+      <View style={s.formSectionHeader}><View style={[s.formSectionNumber,{backgroundColor:"#2878D0"}]}><Text style={s.formSectionNumberText}>02</Text></View><Text style={[s.label,!darkMode&&{color:"#526477"}]}>VIPIMO VYA BIDHAA</Text></View>
+      <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Chagua kipimo cha bidhaa</Text><View style={s.unitPresetGrid}>{[{name:"Piece",color:"#333333"},{name:"Crate",color:"#D94141"},{name:"Dozen",color:"#2878D0"},{name:"Pack",color:"#239653"},{name:"Box",color:"#E58B21"},{name:"Carton",color:"#8755C5"},{name:"Pair",color:"#9A704D"},{name:"Bale",color:"#168C8C"},{name:"Sack",color:"#C52A9D"},{name:"Bundle",color:"#344F91"}].map(option=><Pressable key={option.name} disabled={Boolean(pendingReceiptKey)} onPress={()=>{setUnit("piece");if(option.name==="Piece"){setPackEnabled(false);}else{setPackUnit(option.name);setPackEnabled(true);}}} style={[s.unitPresetButton,{borderColor:(packEnabled?packUnit===option.name:option.name==="Piece")?option.color:"#456178",backgroundColor:(packEnabled?packUnit===option.name:option.name==="Piece")?option.color+"33":"#173247"}]}><View style={[s.unitColorDot,{backgroundColor:option.color}]}/><Text style={[s.unitPresetText,{color:(packEnabled?packUnit===option.name:option.name==="Piece")?"#FFFFFF":"#DCE8F5"}]}>{option.name}{option.name==="Piece"?" (Pc)":option.name==="Dozen"?" (Doz)":option.name==="Pack"?" (Pkt)":option.name==="Carton"?" (Ctn)":""}</Text></Pressable>)}</View><Text style={[s.photoHint,darkMode&&{color:"#CBD5E1"}]}>Piece ndiyo kipimo cha msingi cha hesabu. Vipimo vingine hubadilishwa kwenda Piece.</Text></View>
+      {packEnabled && <View style={{marginTop:2}}><View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Idadi ya Piece ndani ya {packUnit} moja</Text><TextInput value={unitsPerPack} onChangeText={setUnitsPerPack} editable={!pendingReceiptKey} placeholder="Mfano: 12" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View><Text style={[s.copy,!darkMode&&{color:"#526477"}]}>{packUnit} 1 = {Number.isFinite(Number(unitsPerPack))?Number(unitsPerPack):"—"} Piece</Text></View>}
+      <View style={s.formSectionHeader}><View style={[s.formSectionNumber,{backgroundColor:"#E58B21"}]}><Text style={s.formSectionNumberText}>03</Text></View><Text style={[s.label,!darkMode&&{color:"#526477"}]}>BEI ZA BIDHAA</Text></View>
+      {!packEnabled && (canViewCost || (canReceiveMainStock && !editing)) && <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Bei ya kununua kwa Piece moja (TZS)</Text><TextInput value={cost} onChangeText={setCost} editable={!pendingReceiptKey} placeholder="Gharama kwa kipande" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>}
+      {packEnabled && canReceiveMainStock && (canViewCost || !editing) && <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Bei ya kununua kwa {packUnit} moja (TZS)</Text><TextInput value={packBuyPrice} onChangeText={setPackBuyPrice} editable={!pendingReceiptKey} placeholder="Mfano: 14000" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>}
+      {packEnabled && <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Bei ya kuuza jumla kwa {packUnit} moja (TZS)</Text><TextInput value={packSellPrice} onChangeText={setPackSellPrice} editable={!pendingReceiptKey} placeholder="Mfano: 16000" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>}
+      <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Bei ya kuuza reja reja kwa Piece moja (TZS)</Text><TextInput value={price} onChangeText={setPrice} placeholder="Bei kwa chupa / kg / kipande" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>
+<View style={s.formSectionHeader}><View style={[s.formSectionNumber,{backgroundColor:"#8755C5"}]}><Text style={s.formSectionNumberText}>04</Text></View><Text style={[s.label,!darkMode&&{color:"#526477"}]}>JUMLA YA GHARAMA</Text></View>
+      {canReceiveMainStock ? (
         <>
           <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>{packEnabled?"Idadi ya pakiti za kuingiza Stoo Kuu":"Idadi ya kipimo cha msingi cha kuingiza Stoo Kuu"}</Text><TextInput value={incomingStock} onChangeText={setIncomingStock} editable={!pendingReceiptKey} placeholder="0" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>
           <View style={[s.initialStockNote,darkMode&&s.initialStockNoteDark]}><Text style={[s.initialStockLabel,darkMode&&{color:"#DCE8F5"}]}>Muhtasari wa upokeaji</Text><Text style={[s.initialStockValue,darkMode&&{color:"#86EFAC"}]}>{Number.isFinite(Number(incomingStock))?Number(incomingStock)*(packEnabled?(Number(unitsPerPack)||0):1):"—"} {unit}</Text><Text style={[s.initialStockHint,darkMode&&{color:"#B8C7D5"}]}>Kiasi hiki kitaingia Stoo Kuu pekee. Matawi yatapokea baada ya uhamisho.</Text></View>
@@ -444,6 +448,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         <View style={[s.initialStockNote,darkMode&&s.initialStockNoteDark]}><Text style={[s.initialStockHint,darkMode&&{color:"#B8C7D5"}]}>Bidhaa itahifadhiwa bila stock. Mtumiaji mwenye ruhusa ya stock.manage atapokea mzigo Stoo Kuu.</Text></View>
       )}
       <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Tahadhari ya stock ya tawi</Text><TextInput value={reorder} onChangeText={setReorder} placeholder="Tahadhari ya stock" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>
+      <View style={[s.autoSummary,darkMode&&s.autoSummaryDark]}><Text style={[s.autoSummaryTitle,darkMode&&{color:"#FFFFFF"}]}>MUHTASARI WA KIOTOMATIKI</Text><View style={s.autoSummaryRow}><Text style={[s.autoSummaryLabel,darkMode&&{color:"#A9E8CE"}]}>Jumla ya Piece</Text><Text style={[s.autoSummaryValue,darkMode&&{color:"#FFFFFF"}]}>{previewPieces.toLocaleString()} Pc</Text></View><View style={s.autoSummaryRow}><Text style={[s.autoSummaryLabel,darkMode&&{color:"#A9E8CE"}]}>Gharama ya kununua Stock</Text><Text style={[s.autoSummaryValue,darkMode&&{color:"#FFFFFF"}]}>{formatTZS(previewBuyTotal)}</Text></View><View style={s.autoSummaryRow}><Text style={[s.autoSummaryLabel,darkMode&&{color:"#A9E8CE"}]}>Thamani ya kuuza jumla</Text><Text style={[s.autoSummaryValue,darkMode&&{color:"#FFFFFF"}]}>{formatTZS(previewWholesaleTotal)}</Text></View><View style={s.autoSummaryRow}><Text style={[s.autoSummaryLabel,darkMode&&{color:"#A9E8CE"}]}>Thamani ya kuuza Piece</Text><Text style={[s.autoSummaryValue,darkMode&&{color:"#FFFFFF"}]}>{formatTZS(previewRetailTotal)}</Text></View></View>
       <Pressable disabled={busy} onPress={save} style={[s.button, busy && { opacity: 0.6 }]}><Text style={s.buttonText}>{busy ? "Inahifadhi..." : editing ? "Hifadhi mabadiliko" : "＋  Ongeza bidhaa"}</Text></Pressable>
       {editing && <Pressable disabled={busy} onPress={reset} style={s.secondary}><Text style={s.secondaryText}>Ghairi uhariri</Text></Pressable>}
       {!!message && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
@@ -538,6 +543,21 @@ const s = StyleSheet.create({
   photoButtonIcon: { color: "#F2D99F", fontSize: 14, fontWeight: "900" },
   photoButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", flexShrink: 1 },
   photoHint: { color: "#64748B", fontSize: 9, lineHeight: 13, fontWeight: "600" },
+  autoSummary: { marginTop: 14, padding: 13, borderRadius: 13, backgroundColor: "#EAF7F1", borderWidth: 1, borderColor: "#B7E4CE", gap: 10 },
+  autoSummaryDark: { backgroundColor: "#164638", borderColor: "#28634F" },
+  autoSummaryTitle: { color: "#087451", fontSize: 11, fontWeight: "900", letterSpacing: 0.8 },
+  autoSummaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  autoSummaryLabel: { color: "#166534", fontSize: 10, fontWeight: "700", flex: 1 },
+  autoSummaryValue: { color: "#142D42", fontSize: 12, fontWeight: "900", textAlign: "right" },
+  formSectionHeader: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 12, marginBottom: 5 },
+  formSectionNumber: { width: 25, height: 25, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  formSectionNumberText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
+  unitColorDot: { width: 7, height: 7, borderRadius: 4, marginRight: 5 },
+  unitPresetGrid: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 5 },
+  unitPresetButton: { borderWidth: 1.2, borderColor: "#456178", backgroundColor: "#173247", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 7, flexDirection: "row", alignItems: "center", minWidth: "29%", justifyContent: "center" },
+  unitPresetActive: { borderColor: "#43C99A", backgroundColor: "#17634D" },
+  unitPresetText: { color: "#DCE8F5", fontSize: 9, fontWeight: "800" },
+  unitPresetTextActive: { color: "#FFFFFF" },
   fieldGroup: { marginTop: 10, gap: 5 },
   initialStockNote: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 12, padding: 11, borderRadius: 10, backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0" },
   initialStockNoteDark: { backgroundColor: "#173D36", borderColor: "#28634F" },
