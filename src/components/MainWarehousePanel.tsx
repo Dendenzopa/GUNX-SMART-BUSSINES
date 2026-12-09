@@ -132,11 +132,11 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
   return <View style={[s.panel, { backgroundColor: palette.bg, borderColor: palette.border }]}>
     <View style={s.header}>
       <View style={{ flex: 1 }}>
-        <Text style={[s.eyebrow, { color: palette.gold }]}>GUNX · CENTRAL WAREHOUSE</Text>
+        <Text style={[s.eyebrow, { color: palette.gold }]}>GUNX · STOO KUU</Text>
         <Text style={[s.title, { color: palette.text }]}>Stoo Kuu</Text>
         <Text style={[s.muted, { color: palette.muted }]}>Bidhaa hupokelewa hapa kwanza. POS ya tawi haitumii stock hii mpaka uhamisho uthibitishwe.</Text>
       </View>
-      <Pressable onPress={() => void load()} style={[s.refresh, { borderColor: palette.border }]}><Text style={{ color: palette.text, fontWeight: "800" }}>Refresh</Text></Pressable>
+      <Pressable onPress={() => void load()} style={[s.refresh, { borderColor: palette.border }]}><Text style={{ color: palette.text, fontWeight: "800" }}>Onyesha upya</Text></Pressable>
     </View>
     <View style={[s.summary, { backgroundColor: palette.card, borderColor: palette.border }]}>
       <Text style={[s.summaryLabel, { color: palette.muted }]}>BIDHAA ZENYE STOCK STOO KUU</Text>
@@ -160,7 +160,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
           {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={[s.imageWrap, { borderColor: palette.border }]} resizeMode="cover" /> : <View style={[s.imageWrap, { borderColor: palette.border }]}><Text style={{ color: palette.gold, fontSize: 21, fontWeight: "900" }}>{product.name.slice(0, 1).toUpperCase()}</Text></View>}
           <View style={{ flex: 1 }}>
             <Text style={[s.productName, { color: palette.text }]}>{product.name}</Text>
-            <Text style={[s.muted, { color: palette.muted }]}>{product.sku || "Hakuna SKU"} · Kipimo cha msingi: {product.unit}</Text>
+            <Text style={[s.muted, { color: palette.muted }]}>{product.sku ? "SKU " + product.sku + " · " : ""}Kipimo cha msingi: {product.unit}</Text>
             <Text style={[s.muted, { color: palette.muted }]}>Jumla ya stock inayoonekana: {branches.some(branch => branchLoadErrors[branch.id]) ? "Haijapatikana" : balance + branches.reduce((sum, branch) => sum + (branchBalances[branch.id]?.[product.id] ?? 0), 0)} {branches.some(branch => branchLoadErrors[branch.id]) ? "" : product.unit} · Stoo Kuu + matawi yaliyo chini ya ruhusa</Text>
           </View>
           <View style={[s.balanceBadge, { backgroundColor: balance <= 0 ? "#7F1D1D" : isLow ? "#78350F" : "#14532D" }]}>
