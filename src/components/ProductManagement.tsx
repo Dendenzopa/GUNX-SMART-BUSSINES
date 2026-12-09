@@ -14,12 +14,12 @@ import type { Product } from "../domain/types";
 import ProductUnitOptionsPanel from "./ProductUnitOptionsPanel";
 import { saveProductUnitOption } from "../services/productUnits";
 
-type Props = { shopId: string | null; branchId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean };
+type Props = { shopId: string | null; branchId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean; canManageOverride?: boolean };
 type SelectedImage = { uri: string; mimeType?: string | null };
 type DashboardMetric = { metric_date: string; sales_total: number | null; gross_profit: number | null; stock_in_quantity: number; stock_out_quantity: number };
 function makeMainStockKey() { return "main-receipt-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); }
 
-export default function ProductManagement({ shopId, branchId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true }: Props) {
+export default function ProductManagement({ shopId, branchId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true, canManageOverride }: Props) {
   const scrollRef = useRef<ScrollView | null>(null);
   const [formTop, setFormTop] = useState(0);
   const [items, setItems] = useState<Product[]>([]);
@@ -65,7 +65,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       supabase.rpc("has_shop_permission", { p_shop_id: shopId, p_permission: "reports.profit" }),
     ]);
     const isOwner = !ownerResult.error && ownerResult.data === true;
-    setCanManage(isOwner || (!permissionResult.error && permissionResult.data === true));
+    setCanManage(canManageOverride ?? (isOwner || (!permissionResult.error && permissionResult.data === true)));
     setCanViewCost(isOwner || (!costPermissionResult.error && costPermissionResult.data === true) || (!profitPermissionResult.error && profitPermissionResult.data === true));
     setBusy(false);
     if (error || branchStockResult.error || movementResult.error || dashboardResult.error) {
