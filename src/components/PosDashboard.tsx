@@ -47,6 +47,7 @@ const dateKey = (value: string | Date) => (value instanceof Date ? value : new D
 const completed = (sale: Sale) => sale.status === "completed" || sale.status === "partially_paid";
 
 export default function PosDashboard(p: Props) {
+  const [activeTab, setActiveTab] = useState<"overview" | "sell">("overview");
   const [range, setRange] = useState<"week" | "month" | "year">("week");
   const [chartWidth, setChartWidth] = useState(0);
   const [selectedChartIndex, setSelectedChartIndex] = useState<number | null>(null);
@@ -164,6 +165,7 @@ export default function PosDashboard(p: Props) {
   return (
     <View style={s.content}>
       <View style={s.titleRow}>
+        <View style={s.brandMark}><Text style={s.brandMarkText}>G</Text></View>
         <View style={{ flex: 1 }}>
           <Text style={s.eyebrow}>GUNX SMART BUSINESS</Text><Text style={s.title}>{t("Muhtasari wa POS", "POS Overview")}</Text>
           <Text style={s.muted}>{t("Mauzo na shughuli za biashara yako", "Your business sales and activity")}</Text>
@@ -174,12 +176,22 @@ export default function PosDashboard(p: Props) {
         </View>
       </View>
 
+      <View style={s.mainTabs}>
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: activeTab === "overview" }} onPress={() => setActiveTab("overview")} style={[s.mainTab, activeTab === "overview" && s.mainTabActive]}>
+          <Text style={[s.mainTabText, activeTab === "overview" && s.mainTabTextActive]}>{t("Muhtasari", "Overview")}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: activeTab === "sell" }} onPress={() => setActiveTab("sell")} style={[s.mainTab, activeTab === "sell" && s.mainTabActive]}>
+          <Text style={[s.mainTabText, activeTab === "sell" && s.mainTabTextActive]}>{t("Uza", "Sell")}{cartCount ? " · " + cartCount : ""}</Text>
+        </Pressable>
+      </View>
+
       {p.online === false && (
         <View style={s.offline}>
           <Text style={s.offlineText}>● {t("Mtandao umekatika. Mauzo yanayosubiri yatasawazishwa mtandao utakaporejea.", "You are offline. Pending sales will sync when your connection returns.")} {p.pendingSales > 0 ? p.pendingSales + " " + t("mauzo yanasubiri.", "sales pending.") : ""}</Text>
         </View>
       )}
 
+      {activeTab === "overview" && <View style={s.dashboardWorkspace}>
       <View style={s.hero}>
         <Text style={s.eyebrow}>{t("MAUZO YA LEO", "TODAY'S SALES")}</Text>
         <Text style={s.heroValue}>{formatTZS(todayTotal)}</Text>
@@ -329,6 +341,9 @@ export default function PosDashboard(p: Props) {
         </View>
       )}
 
+      </View>}
+
+      {activeTab === "sell" && <View style={s.salesWorkspace}>
       <View style={s.panel}>
         <Text style={s.section}>{t("CHAGUA BIDHAA ZA KUUZA", "SELECT PRODUCTS TO SELL")}</Text>
         <TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta bidhaa...", "Search products...")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.search} />
@@ -473,6 +488,8 @@ export default function PosDashboard(p: Props) {
         </Pressable>
       </View>
 
+      </View>}
+
       {!!p.notice && <Text style={s.notice}>{p.notice}</Text>}
     </View>
   );
@@ -482,7 +499,16 @@ function createStyles(darkMode: boolean) {
   const tone = (dark: string, light: string) => darkMode ? dark : light;
   return StyleSheet.create({
   content: { padding: 16, paddingTop: 8, paddingBottom: 30, maxWidth: 980, width: "100%", alignSelf: "center", backgroundColor: tone("#04163A", "#F3F6FB") },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
+  brandMark: { width: 44, height: 44, borderRadius: 13, backgroundColor: "#0D347C", borderWidth: 1, borderColor: "#F5B800", alignItems: "center", justifyContent: "center" },
+  brandMarkText: { color: "#FFD54A", fontSize: 27, fontWeight: "900" },
+  mainTabs: { flexDirection: "row", gap: 8, marginBottom: 14, padding: 4, borderRadius: 14, backgroundColor: tone("#0A2A66", "#E5EAF2"), borderWidth: 1, borderColor: tone("#29475D", "#D5DCE8") },
+  mainTab: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  mainTabActive: { backgroundColor: "#1E9E6A" },
+  mainTabText: { color: tone("#C5D2DE", "#475569"), fontSize: 14, fontWeight: "900" },
+  mainTabTextActive: { color: "#FFFFFF" },
+  dashboardWorkspace: { width: "100%" },
+  salesWorkspace: { width: "100%" },
   title: { color: tone("#F1F5F9", "#142D42"), fontSize: 24, fontWeight: "900" },
   muted: { color: tone("#B8C7D5", "#475569"), fontSize: 13, fontWeight: "600", marginTop: 6, lineHeight: 20 },
   status: { flexDirection: "row", alignItems: "center", gap: 6, padding: 9, borderRadius: 20, borderWidth: 1, borderColor: tone("#29475D", "#DCE5EC"), backgroundColor: tone("#0A2A66", "#FFFFFF") },
@@ -490,9 +516,9 @@ function createStyles(darkMode: boolean) {
   statusText: { color: tone("#D7E2EA", "#334155"), fontSize: 11, fontWeight: "900" },
   offline: { backgroundColor: tone("#332719", "#FFF7ED"), borderColor: tone("#9A6427", "#C2410C"), borderWidth: 1, borderRadius: 14, padding: 15, marginBottom: 13 },
   offlineText: { color: tone("#FFE0AD", "#7C2D12"), fontSize: 13, fontWeight: "700", lineHeight: 20 },
-  hero: { backgroundColor: "#126C4D", borderRadius: 18, borderWidth: 1, borderColor: "#1E9E6A", padding: 19, marginBottom: 12 },
+  hero: { backgroundColor: "#0A2A66", borderRadius: 20, borderWidth: 1, borderColor: "#1E9E6A", padding: 20, marginBottom: 12, overflow: "hidden" },
   eyebrow: { color: "#D1FAE5", fontSize: 12, fontWeight: "900", letterSpacing: 1.2 },
-  heroValue: { color: "#FFFFFF", fontSize: 30, fontWeight: "900", marginTop: 8 },
+  heroValue: { color: "#FFFFFF", fontSize: 32, fontWeight: "900", marginTop: 8, letterSpacing: 0.2 },
   compare: { color: "#ECFDF5", fontSize: 13, fontWeight: "800", marginTop: 7, lineHeight: 19 },
   spark: { height: 38, flexDirection: "row", alignItems: "flex-end", gap: 5, marginTop: 10 },
   sparkBar: { flex: 1, backgroundColor: tone("#A7F3D0", "#065F46"), borderRadius: 4 },
@@ -556,7 +582,7 @@ function createStyles(darkMode: boolean) {
   alertButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   search: { backgroundColor: tone("#0D347C", "#F8FAFC"), borderWidth: 1, borderColor: tone("rgba(255,255,255,0.18)", "#CBD5E1"), borderRadius: 12, color: tone("#F1F5F9", "#0F172A"), paddingHorizontal: 15, paddingVertical: 13, minHeight: 52, marginVertical: 12, fontSize: 14 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  productCard: { width: "47%", backgroundColor: tone("#0D347C", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), borderRadius: 15, padding: 12, minHeight: 174 },
+  productCard: { width: "47%", backgroundColor: tone("#0D347C", "#FFFFFF"), borderWidth: 1, borderColor: tone("#456176", "#D5DCE8"), borderRadius: 16, padding: 12, minHeight: 174, shadowColor: "#000000", shadowOpacity: darkMode ? 0 : 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: darkMode ? 0 : 1 },
   productImage: { height: 88, backgroundColor: tone("#173247", "#E2E8F0"), borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 8 },
   productMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5, marginTop: 4 },
   skuText: { color: tone("#94A3B8", "#64748B"), fontSize: 9, flex: 1 },
