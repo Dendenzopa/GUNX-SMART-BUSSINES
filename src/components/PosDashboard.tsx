@@ -117,7 +117,6 @@ export default function PosDashboard(p: Props) {
     });
   }, [validSales, range, sw]);
   const chartMax = Math.max(1, ...chart.map(item => item.value));
-  const plotHeight = 96;
   const chartPoints = chart.map((item, index) => ({
     ...item,
     x: chart.length <= 1 ? 0 : 8 + (index / (chart.length - 1)) * Math.max(0, chartWidth - 16),
@@ -502,7 +501,7 @@ function createStyles(darkMode: boolean) {
   metricIcon: { color: "#1E9E6A", fontSize: 18, fontWeight: "900" },
   metricLabel: { color: tone("#C5D2DE", "#475569"), fontSize: 11, fontWeight: "900", marginTop: 7, lineHeight: 16 },
   metricValue: { color: tone("#F2C879", "#14532D"), fontSize: 18, fontWeight: "900", marginTop: 8 },
-  panel: { backgroundColor: tone("#112230", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), borderRadius: 18, padding: 16, marginBottom: 14, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.04, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: darkMode ? 0 : 1 },
+  panel: { backgroundColor: tone("#0A2A66", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), borderRadius: 18, padding: 16, marginBottom: 14, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.04, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: darkMode ? 0 : 1 },
   section: { color: tone("#F1F5F9", "#0F172A"), fontSize: 14, fontWeight: "900", letterSpacing: 0.3, lineHeight: 20 },
   branchList: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 10 },
   branchChip: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: "#456176", backgroundColor: tone("#0D347C", "#F8FAFC") },
@@ -514,7 +513,7 @@ function createStyles(darkMode: boolean) {
   pharmacyTitle: { color: tone("#A7F3D0", "#065F46"), fontSize: 10, fontWeight: "900", letterSpacing: 1 },
   pharmacyText: { color: tone("#E2F8EE", "#14532D"), fontSize: 13, fontWeight: "600", marginTop: 7, lineHeight: 20 },
   quick: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 10, marginBottom: 14 },
-  quickBtn: { flexGrow: 1, flexBasis: "22%", minHeight: 68, borderRadius: 15, borderWidth: 1, borderColor: tone("#29475D", "#DCE5EC"), backgroundColor: tone("#112233", "#FFFFFF"), alignItems: "center", justifyContent: "center" },
+  quickBtn: { flexGrow: 1, flexBasis: "22%", minHeight: 68, borderRadius: 15, borderWidth: 1, borderColor: tone("#29475D", "#DCE5EC"), backgroundColor: tone("#0A2A66", "#FFFFFF"), alignItems: "center", justifyContent: "center" },
   quickIcon: { color: "#1E9E6A", fontSize: 23, fontWeight: "900" },
   quickText: { color: tone("#F1F5F9", "#0F172A"), fontSize: 12, fontWeight: "800", marginTop: 5 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5 },
@@ -542,7 +541,7 @@ function createStyles(darkMode: boolean) {
   rankText: { color: tone("#A7F3D0", "#065F46"), fontSize: 11, fontWeight: "900" },
   topThumb: { width: 34, height: 34, borderRadius: 9, backgroundColor: tone("#173247", "#E2E8F0"), alignItems: "center", justifyContent: "center", overflow: "hidden" },
   productName: { color: tone("#F1F5F9", "#0F172A"), fontSize: 13, fontWeight: "800", lineHeight: 19 },
-  progress: { height: 5, backgroundColor: tone("#0A1622", "#F8FAFC"), borderRadius: 4, marginTop: 6, overflow: "hidden" },
+  progress: { height: 5, backgroundColor: tone("#0D347C", "#F8FAFC"), borderRadius: 4, marginTop: 6, overflow: "hidden" },
   progressFill: { height: 5, backgroundColor: "#1E9E6A" },
   quantity: { color: tone("#F2C879", "#14532D"), fontSize: 13, fontWeight: "900" },
   recent: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: tone("#20384D", "#E2E8F0") },
@@ -570,14 +569,14 @@ function createStyles(darkMode: boolean) {
   packButtonText: { color: tone("#F2C879", "#854D0E"), fontSize: 11, fontWeight: "800" },
   clear: { color: tone("#F08A91", "#BE123C"), fontSize: 10, fontWeight: "900" },
   total: { color: tone("#F2C879", "#14532D"), fontSize: 21, fontWeight: "900", marginTop: 15 },
-  paymentPanel: { marginTop: 14, padding: 13, borderRadius: 14, borderWidth: 1, borderColor: tone("#36556B", "#CBD5E1"), backgroundColor: tone("#0A1622", "#F8FAFC") },
+  paymentPanel: { marginTop: 14, padding: 13, borderRadius: 14, borderWidth: 1, borderColor: tone("#36556B", "#CBD5E1"), backgroundColor: tone("#0D347C", "#F8FAFC") },
   paymentRow: { marginTop: 11, paddingBottom: 11, borderBottomWidth: 1, borderBottomColor: tone("#29475D", "#E2E8F0"), gap: 8 },
   paymentMethodList: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
-  paymentMethod: { borderRadius: 9, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), paddingHorizontal: 10, paddingVertical: 9, backgroundColor: tone("#112233", "#FFFFFF") },
+  paymentMethod: { borderRadius: 9, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), paddingHorizontal: 10, paddingVertical: 9, backgroundColor: tone("#0A2A66", "#FFFFFF") },
   paymentMethodActive: { borderColor: "#1E9E6A", backgroundColor: tone("#174A40", "#D1FAE5") },
   paymentMethodText: { color: tone("#D6E1EA", "#334155"), fontSize: 12, fontWeight: "800" },
   paymentMethodTextActive: { color: tone("#A7F3D0", "#065F46") },
-  providerChip: { borderRadius: 18, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), paddingHorizontal: 10, paddingVertical: 8, backgroundColor: tone("#112233", "#FFFFFF") },
+  providerChip: { borderRadius: 18, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), paddingHorizontal: 10, paddingVertical: 8, backgroundColor: tone("#0A2A66", "#FFFFFF") },
   providerChipActive: { borderColor: "#1E9E6A", backgroundColor: tone("#174A40", "#D1FAE5") },
   providerText: { color: tone("#D6E1EA", "#334155"), fontSize: 11, fontWeight: "800" },
   providerTextActive: { color: tone("#A7F3D0", "#065F46") },
