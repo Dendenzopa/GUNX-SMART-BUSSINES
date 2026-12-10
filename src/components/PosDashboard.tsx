@@ -127,7 +127,8 @@ export default function PosDashboard(p: Props) {
     const next = chartPoints[index + 1];
     const dx = next.x - point.x;
     const dy = next.y - point.y;
-    return { left: point.x, top: (point.y + next.y) / 2, width: Math.sqrt(dx * dx + dy * dy), angle: Math.atan2(dy, dx) };
+    const width = Math.sqrt(dx * dx + dy * dy);
+    return { left: (point.x + next.x) / 2 - width / 2, top: (point.y + next.y) / 2, width, angle: Math.atan2(dy, dx) };
   });
   const visibleProducts = p.products.filter(product => product.active && product.name.toLowerCase().includes(search.trim().toLowerCase()));
   const cartCount = p.cart.reduce((sum, line) => sum + line.quantity, 0);
@@ -525,7 +526,7 @@ function createStyles(darkMode: boolean) {
   lineChartWrap: { marginTop: 12 },
   linePlot: { height: 108, width: "100%", position: "relative", overflow: "hidden" },
   chartGridLine: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: tone("rgba(255,255,255,0.10)", "#E2E8F0") },
-  chartLineSegment: { position: "absolute", height: 3, borderRadius: 3, backgroundColor: "#1FC231", transformOrigin: "left center" },
+  chartLineSegment: { position: "absolute", height: 3, borderRadius: 3, backgroundColor: "#1FC231" },
   chartPointHit: { position: "absolute", width: 26, height: 26, alignItems: "center", justifyContent: "center" },
   chartPoint: { width: 7, height: 7, borderRadius: 5, backgroundColor: "#1FC231", borderWidth: 1, borderColor: tone("#04163A", "#FFFFFF") },
   chartPointSelected: { width: 11, height: 11, borderRadius: 7, borderWidth: 2, borderColor: "#FFFFFF" },
