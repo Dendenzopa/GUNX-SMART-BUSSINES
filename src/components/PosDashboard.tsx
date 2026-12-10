@@ -48,6 +48,8 @@ const completed = (sale: Sale) => sale.status === "completed" || sale.status ===
 
 export default function PosDashboard(p: Props) {
   const [range, setRange] = useState<"week" | "month" | "year">("week");
+  const [chartWidth, setChartWidth] = useState(0);
+  const [selectedChartIndex, setSelectedChartIndex] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([{ id: "payment-1", method: "cash", provider: "", amount: "", reference: "" }]);
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
@@ -115,6 +117,18 @@ export default function PosDashboard(p: Props) {
     });
   }, [validSales, range, sw]);
   const chartMax = Math.max(1, ...chart.map(item => item.value));
+  const chartPoints = chart.map((item, index) => ({
+    ...item,
+    x: chart.length <= 1 ? 0 : 8 + (index / (chart.length - 1)) * Math.max(0, chartWidth - 16),
+    y: 82 - (item.value / chartMax) * 66,
+  }));
+  const chartSegments = chartPoints.slice(0, -1).map((point, index) => {
+    const next = chartPoints[index + 1];
+    const dx = next.x - point.x;
+    const dy = next.y - point.y;
+    const width = Math.sqrt(dx * dx + dy * dy);
+    return { left: (point.x + next.x) / 2 - width / 2, top: (point.y + next.y) / 2, width, angle: Math.atan2(dy, dx) };
+  });
   const visibleProducts = p.products.filter(product => product.active && product.name.toLowerCase().includes(search.trim().toLowerCase()));
   const cartCount = p.cart.reduce((sum, line) => sum + line.quantity, 0);
   const cartTotal = p.cart.reduce((sum, line) => {
@@ -245,13 +259,31 @@ export default function PosDashboard(p: Props) {
             ))}
           </View>
         </View>
-        <View style={s.chart}>
-          {chart.map((item, index) => (
-            <View key={index} style={s.chartCol}>
-              <View style={s.track}><View style={[s.bar, { height: Math.max(3, item.value / chartMax * 108) }]} /></View>
-              <Text style={s.chartLabel}>{item.label}</Text>
+        <View style={s.lineChartWrap}>
+          {selectedChartIndex !== null && chart[selectedChartIndex] && (
+            <View style={s.chartTooltip}>
+              <Text style={s.chartTooltipDate}>{chart[selectedChartIndex].label}</Text>
+              <Text style={s.chartTooltipValue}>{formatTZS(chart[selectedChartIndex].value)}</Text>
             </View>
-          ))}
+          )}
+          <View onLayout={event => setChartWidth(event.nativeEvent.layout.width)} style={s.linePlot}>
+            {[0, 1, 2].map(level => <View key={level} style={[s.chartGridLine, { top: 12 + level * 35 }]} />)}
+            {chartSegments.map((segment, index) => (
+              <View key={index} style={[s.chartLineSegment, { left: segment.left, top: segment.top, width: segment.width, transform: [{ rotate: segment.angle + "rad" }] }]} />
+            ))}
+            {chartPoints.map((point, index) => (
+              <Pressable key={index} accessibilityRole="button" accessibilityLabel={t("Mauzo "+point.label+": "+formatTZS(point.value), "Sales "+point.label+": "+formatTZS(point.value))} onPress={() => setSelectedChartIndex(index)} style={[s.chartPointHit, { left: point.x - 13, top: point.y - 13 }]}>
+                <View style={[s.chartPoint, index === (selectedChartIndex ?? chart.length - 1) && s.chartPointSelected, index === chart.length - 1 && s.chartPointLatest]} />
+              </Pressable>
+            ))}
+          </View>
+          <View style={s.chartLabels}>
+            {chart.map((item, index) => {
+              const showLabel = range === "week" || index === 0 || index === chart.length - 1 || index % (range === "month" ? 5 : 2) === 0;
+              return <Text key={index} numberOfLines={1} style={[s.chartLabel, { flex: 1, textAlign: index === 0 ? "left" : index === chart.length - 1 ? "right" : "center" }]}>{showLabel ? item.label : ""}</Text>;
+            })}
+          </View>
+          <Text style={s.chartHint}>{t("Gusa nukta kuona mauzo ya siku/kipindi", "Tap a point to view sales for that day/period")}</Text>
         </View>
       </View>
 
@@ -449,11 +481,11 @@ export default function PosDashboard(p: Props) {
 function createStyles(darkMode: boolean) {
   const tone = (dark: string, light: string) => darkMode ? dark : light;
   return StyleSheet.create({
-  content: { padding: 16, paddingTop: 8, paddingBottom: 30, maxWidth: 980, width: "100%", alignSelf: "center", backgroundColor: tone("#061018", "#F4F6F9") },
+  content: { padding: 16, paddingTop: 8, paddingBottom: 30, maxWidth: 980, width: "100%", alignSelf: "center", backgroundColor: tone("#04163A", "#F3F6FB") },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
   title: { color: tone("#F1F5F9", "#142D42"), fontSize: 24, fontWeight: "900" },
   muted: { color: tone("#B8C7D5", "#475569"), fontSize: 13, fontWeight: "600", marginTop: 6, lineHeight: 20 },
-  status: { flexDirection: "row", alignItems: "center", gap: 6, padding: 9, borderRadius: 20, borderWidth: 1, borderColor: tone("#29475D", "#DCE5EC"), backgroundColor: tone("#112233", "#FFFFFF") },
+  status: { flexDirection: "row", alignItems: "center", gap: 6, padding: 9, borderRadius: 20, borderWidth: 1, borderColor: tone("#29475D", "#DCE5EC"), backgroundColor: tone("#0A2A66", "#FFFFFF") },
   dot: { width: 7, height: 7, borderRadius: 5 },
   statusText: { color: tone("#D7E2EA", "#334155"), fontSize: 11, fontWeight: "900" },
   offline: { backgroundColor: tone("#332719", "#FFF7ED"), borderColor: tone("#9A6427", "#C2410C"), borderWidth: 1, borderRadius: 14, padding: 15, marginBottom: 13 },
@@ -465,14 +497,14 @@ function createStyles(darkMode: boolean) {
   spark: { height: 38, flexDirection: "row", alignItems: "flex-end", gap: 5, marginTop: 10 },
   sparkBar: { flex: 1, backgroundColor: tone("#A7F3D0", "#065F46"), borderRadius: 4 },
   metrics: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 13 },
-  metric: { width: "47%", minHeight: 108, backgroundColor: tone("#112230", "#FFFFFF"), borderRadius: 17, borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), padding: 15, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.045, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: darkMode ? 0 : 1 },
+  metric: { width: "47%", minHeight: 108, backgroundColor: tone("#0A2A66", "#FFFFFF"), borderRadius: 17, borderWidth: 1, borderColor: tone("rgba(255,255,255,0.10)", "#D5DCE8"), padding: 15, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.045, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: darkMode ? 0 : 1 },
   metricIcon: { color: "#1E9E6A", fontSize: 18, fontWeight: "900" },
   metricLabel: { color: tone("#C5D2DE", "#475569"), fontSize: 11, fontWeight: "900", marginTop: 7, lineHeight: 16 },
   metricValue: { color: tone("#F2C879", "#14532D"), fontSize: 18, fontWeight: "900", marginTop: 8 },
-  panel: { backgroundColor: tone("#112230", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), borderRadius: 18, padding: 16, marginBottom: 14, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.04, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: darkMode ? 0 : 1 },
+  panel: { backgroundColor: tone("#0A2A66", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), borderRadius: 18, padding: 16, marginBottom: 14, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.04, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: darkMode ? 0 : 1 },
   section: { color: tone("#F1F5F9", "#0F172A"), fontSize: 14, fontWeight: "900", letterSpacing: 0.3, lineHeight: 20 },
   branchList: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 10 },
-  branchChip: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: "#456176", backgroundColor: tone("#0A1622", "#F8FAFC") },
+  branchChip: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: "#456176", backgroundColor: tone("#0D347C", "#F8FAFC") },
   branchChipActive: { backgroundColor: tone("#174A40", "#D1FAE5"), borderColor: "#1E9E6A" },
   branchText: { color: tone("#D6E1EA", "#334155"), fontSize: 12, fontWeight: "800" },
   branchTextActive: { color: tone("#A7F3D0", "#065F46") },
@@ -481,7 +513,7 @@ function createStyles(darkMode: boolean) {
   pharmacyTitle: { color: tone("#A7F3D0", "#065F46"), fontSize: 10, fontWeight: "900", letterSpacing: 1 },
   pharmacyText: { color: tone("#E2F8EE", "#14532D"), fontSize: 13, fontWeight: "600", marginTop: 7, lineHeight: 20 },
   quick: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 10, marginBottom: 14 },
-  quickBtn: { flexGrow: 1, flexBasis: "22%", minHeight: 68, borderRadius: 15, borderWidth: 1, borderColor: tone("#29475D", "#DCE5EC"), backgroundColor: tone("#112233", "#FFFFFF"), alignItems: "center", justifyContent: "center" },
+  quickBtn: { flexGrow: 1, flexBasis: "22%", minHeight: 68, borderRadius: 15, borderWidth: 1, borderColor: tone("#29475D", "#DCE5EC"), backgroundColor: tone("#0A2A66", "#FFFFFF"), alignItems: "center", justifyContent: "center" },
   quickIcon: { color: "#1E9E6A", fontSize: 23, fontWeight: "900" },
   quickText: { color: tone("#F1F5F9", "#0F172A"), fontSize: 12, fontWeight: "800", marginTop: 5 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5 },
@@ -490,17 +522,26 @@ function createStyles(darkMode: boolean) {
   tabOn: { backgroundColor: tone("#174A40", "#D1FAE5") },
   tabText: { color: tone("#C5D2DE", "#475569"), fontSize: 11, fontWeight: "800" },
   tabTextOn: { color: tone("#A7F3D0", "#475569") },
-  chart: { height: 142, flexDirection: "row", alignItems: "flex-end", gap: 3, marginTop: 12 },
-  chartCol: { flex: 1, alignItems: "center", justifyContent: "flex-end", height: "100%" },
-  track: { height: 110, width: "72%", backgroundColor: tone("#0A1622", "#F8FAFC"), borderRadius: 5, justifyContent: "flex-end", overflow: "hidden" },
-  bar: { width: "100%", backgroundColor: "#1E9E6A", borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  chartLabel: { color: tone("#C5D2DE", "#475569"), fontSize: 10, fontWeight: "700", marginTop: 6 },
+  lineChartWrap: { marginTop: 12 },
+  linePlot: { height: 108, width: "100%", position: "relative", overflow: "hidden" },
+  chartGridLine: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: tone("rgba(255,255,255,0.10)", "#E2E8F0") },
+  chartLineSegment: { position: "absolute", height: 3, borderRadius: 3, backgroundColor: "#1FC231" },
+  chartPointHit: { position: "absolute", width: 26, height: 26, alignItems: "center", justifyContent: "center" },
+  chartPoint: { width: 7, height: 7, borderRadius: 5, backgroundColor: "#1FC231", borderWidth: 1, borderColor: tone("#04163A", "#FFFFFF") },
+  chartPointSelected: { width: 11, height: 11, borderRadius: 7, borderWidth: 2, borderColor: "#FFFFFF" },
+  chartPointLatest: { backgroundColor: "#F5B800", borderColor: "#FFD54A", width: 10, height: 10, borderRadius: 6 },
+  chartLabels: { flexDirection: "row", alignItems: "center", marginTop: 2, minHeight: 18 },
+  chartLabel: { color: tone("#C5D2DE", "#475569"), fontSize: 10, fontWeight: "700" },
+  chartTooltip: { alignSelf: "flex-start", backgroundColor: tone("#0D347C", "#FFFFFF"), borderWidth: 1, borderColor: tone("#1FC231", "#16A34A"), borderRadius: 9, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 5 },
+  chartTooltipDate: { color: tone("#C5D2DE", "#475569"), fontSize: 10, fontWeight: "700" },
+  chartTooltipValue: { color: tone("#FFD54A", "#14532D"), fontSize: 12, fontWeight: "900", marginTop: 2 },
+  chartHint: { color: tone("#94A3B8", "#64748B"), fontSize: 10, marginTop: 4 },
   topRow: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 12 },
   rank: { width: 24, height: 24, borderRadius: 9, backgroundColor: "#173D36", alignItems: "center", justifyContent: "center" },
   rankText: { color: tone("#A7F3D0", "#065F46"), fontSize: 11, fontWeight: "900" },
   topThumb: { width: 34, height: 34, borderRadius: 9, backgroundColor: tone("#173247", "#E2E8F0"), alignItems: "center", justifyContent: "center", overflow: "hidden" },
   productName: { color: tone("#F1F5F9", "#0F172A"), fontSize: 13, fontWeight: "800", lineHeight: 19 },
-  progress: { height: 5, backgroundColor: tone("#0A1622", "#F8FAFC"), borderRadius: 4, marginTop: 6, overflow: "hidden" },
+  progress: { height: 5, backgroundColor: tone("#0D347C", "#F8FAFC"), borderRadius: 4, marginTop: 6, overflow: "hidden" },
   progressFill: { height: 5, backgroundColor: "#1E9E6A" },
   quantity: { color: tone("#F2C879", "#14532D"), fontSize: 13, fontWeight: "900" },
   recent: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: tone("#20384D", "#E2E8F0") },
@@ -513,9 +554,9 @@ function createStyles(darkMode: boolean) {
   alertTitle: { color: tone("#F8C77B", "#7C2D12"), fontSize: 13, fontWeight: "900" },
   alertButton: { backgroundColor: tone("#9A6427", "#D97706"), borderRadius: 10, paddingHorizontal: 11, paddingVertical: 11, minHeight: 42, justifyContent: "center" },
   alertButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
-  search: { backgroundColor: tone("#061018", "#F8FAFC"), borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), borderRadius: 12, color: tone("#F1F5F9", "#0F172A"), paddingHorizontal: 15, paddingVertical: 13, minHeight: 52, marginVertical: 12, fontSize: 14 },
+  search: { backgroundColor: tone("#0D347C", "#F8FAFC"), borderWidth: 1, borderColor: tone("rgba(255,255,255,0.18)", "#CBD5E1"), borderRadius: 12, color: tone("#F1F5F9", "#0F172A"), paddingHorizontal: 15, paddingVertical: 13, minHeight: 52, marginVertical: 12, fontSize: 14 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  productCard: { width: "47%", backgroundColor: tone("#0D1D2C", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), borderRadius: 15, padding: 12, minHeight: 174 },
+  productCard: { width: "47%", backgroundColor: tone("#0D347C", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), borderRadius: 15, padding: 12, minHeight: 174 },
   productImage: { height: 88, backgroundColor: tone("#173247", "#E2E8F0"), borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 8 },
   productMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5, marginTop: 4 },
   skuText: { color: tone("#94A3B8", "#64748B"), fontSize: 9, flex: 1 },
@@ -528,18 +569,18 @@ function createStyles(darkMode: boolean) {
   packButtonText: { color: tone("#F2C879", "#854D0E"), fontSize: 11, fontWeight: "800" },
   clear: { color: tone("#F08A91", "#BE123C"), fontSize: 10, fontWeight: "900" },
   total: { color: tone("#F2C879", "#14532D"), fontSize: 21, fontWeight: "900", marginTop: 15 },
-  paymentPanel: { marginTop: 14, padding: 13, borderRadius: 14, borderWidth: 1, borderColor: tone("#36556B", "#CBD5E1"), backgroundColor: tone("#0A1622", "#F8FAFC") },
+  paymentPanel: { marginTop: 14, padding: 13, borderRadius: 14, borderWidth: 1, borderColor: tone("#36556B", "#CBD5E1"), backgroundColor: tone("#0D347C", "#F8FAFC") },
   paymentRow: { marginTop: 11, paddingBottom: 11, borderBottomWidth: 1, borderBottomColor: tone("#29475D", "#E2E8F0"), gap: 8 },
   paymentMethodList: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
-  paymentMethod: { borderRadius: 9, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), paddingHorizontal: 10, paddingVertical: 9, backgroundColor: tone("#112233", "#FFFFFF") },
+  paymentMethod: { borderRadius: 9, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), paddingHorizontal: 10, paddingVertical: 9, backgroundColor: tone("#0A2A66", "#FFFFFF") },
   paymentMethodActive: { borderColor: "#1E9E6A", backgroundColor: tone("#174A40", "#D1FAE5") },
   paymentMethodText: { color: tone("#D6E1EA", "#334155"), fontSize: 12, fontWeight: "800" },
   paymentMethodTextActive: { color: tone("#A7F3D0", "#065F46") },
-  providerChip: { borderRadius: 18, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), paddingHorizontal: 10, paddingVertical: 8, backgroundColor: tone("#112233", "#FFFFFF") },
+  providerChip: { borderRadius: 18, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), paddingHorizontal: 10, paddingVertical: 8, backgroundColor: tone("#0A2A66", "#FFFFFF") },
   providerChipActive: { borderColor: "#1E9E6A", backgroundColor: tone("#174A40", "#D1FAE5") },
   providerText: { color: tone("#D6E1EA", "#334155"), fontSize: 11, fontWeight: "800" },
   providerTextActive: { color: tone("#A7F3D0", "#065F46") },
-  paymentInput: { minHeight: 46, borderRadius: 10, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), backgroundColor: tone("#061018", "#FFFFFF"), color: tone("#F1F5F9", "#0F172A"), paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginTop: 7 },
+  paymentInput: { minHeight: 46, borderRadius: 10, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), backgroundColor: tone("#04163A", "#FFFFFF"), color: tone("#F1F5F9", "#0F172A"), paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginTop: 7 },
   paymentRemove: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: tone("#3B1D29", "#FEE2E2"), marginLeft: "auto" },
   paymentRemoveText: { color: tone("#FDA4AF", "#BE123C"), fontSize: 21, fontWeight: "900" },
   paymentActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
