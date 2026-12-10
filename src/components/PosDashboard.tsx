@@ -48,6 +48,8 @@ const completed = (sale: Sale) => sale.status === "completed" || sale.status ===
 
 export default function PosDashboard(p: Props) {
   const [range, setRange] = useState<"week" | "month" | "year">("week");
+  const [chartWidth, setChartWidth] = useState(0);
+  const [selectedChartIndex, setSelectedChartIndex] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([{ id: "payment-1", method: "cash", provider: "", amount: "", reference: "" }]);
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
@@ -115,6 +117,18 @@ export default function PosDashboard(p: Props) {
     });
   }, [validSales, range, sw]);
   const chartMax = Math.max(1, ...chart.map(item => item.value));
+  const plotHeight = 96;
+  const chartPoints = chart.map((item, index) => ({
+    ...item,
+    x: chart.length <= 1 ? 0 : 8 + (index / (chart.length - 1)) * Math.max(0, chartWidth - 16),
+    y: 82 - (item.value / chartMax) * 66,
+  }));
+  const chartSegments = chartPoints.slice(0, -1).map((point, index) => {
+    const next = chartPoints[index + 1];
+    const dx = next.x - point.x;
+    const dy = next.y - point.y;
+    return { left: point.x, top: (point.y + next.y) / 2, width: Math.sqrt(dx * dx + dy * dy), angle: Math.atan2(dy, dx) };
+  });
   const visibleProducts = p.products.filter(product => product.active && product.name.toLowerCase().includes(search.trim().toLowerCase()));
   const cartCount = p.cart.reduce((sum, line) => sum + line.quantity, 0);
   const cartTotal = p.cart.reduce((sum, line) => {
@@ -245,13 +259,31 @@ export default function PosDashboard(p: Props) {
             ))}
           </View>
         </View>
-        <View style={s.chart}>
-          {chart.map((item, index) => (
-            <View key={index} style={s.chartCol}>
-              <View style={s.track}><View style={[s.bar, { height: Math.max(3, item.value / chartMax * 108) }]} /></View>
-              <Text style={s.chartLabel}>{item.label}</Text>
+        <View style={s.lineChartWrap}>
+          {selectedChartIndex !== null && chart[selectedChartIndex] && (
+            <View style={s.chartTooltip}>
+              <Text style={s.chartTooltipDate}>{chart[selectedChartIndex].label}</Text>
+              <Text style={s.chartTooltipValue}>{formatTZS(chart[selectedChartIndex].value)}</Text>
             </View>
-          ))}
+          )}
+          <View onLayout={event => setChartWidth(event.nativeEvent.layout.width)} style={s.linePlot}>
+            {[0, 1, 2].map(level => <View key={level} style={[s.chartGridLine, { top: 12 + level * 35 }]} />)}
+            {chartSegments.map((segment, index) => (
+              <View key={index} style={[s.chartLineSegment, { left: segment.left, top: segment.top, width: segment.width, transform: [{ rotate: segment.angle + "rad" }] }]} />
+            ))}
+            {chartPoints.map((point, index) => (
+              <Pressable key={index} accessibilityRole="button" accessibilityLabel={t("Mauzo "+point.label+": "+formatTZS(point.value), "Sales "+point.label+": "+formatTZS(point.value))} onPress={() => setSelectedChartIndex(index)} style={[s.chartPointHit, { left: point.x - 13, top: point.y - 13 }]}>
+                <View style={[s.chartPoint, index === (selectedChartIndex ?? chart.length - 1) && s.chartPointSelected, index === chart.length - 1 && s.chartPointLatest]} />
+              </Pressable>
+            ))}
+          </View>
+          <View style={s.chartLabels}>
+            {chart.map((item, index) => {
+              const showLabel = range === "week" || index === 0 || index === chart.length - 1 || index % (range === "month" ? 5 : 2) === 0;
+              return <Text key={index} numberOfLines={1} style={[s.chartLabel, { flex: 1, textAlign: index === 0 ? "left" : index === chart.length - 1 ? "right" : "center" }]}>{showLabel ? item.label : ""}</Text>;
+            })}
+          </View>
+          <Text style={s.chartHint}>{t("Gusa nukta kuona mauzo ya siku/kipindi", "Tap a point to view sales for that day/period")}</Text>
         </View>
       </View>
 
@@ -490,11 +522,20 @@ function createStyles(darkMode: boolean) {
   tabOn: { backgroundColor: tone("#174A40", "#D1FAE5") },
   tabText: { color: tone("#C5D2DE", "#475569"), fontSize: 11, fontWeight: "800" },
   tabTextOn: { color: tone("#A7F3D0", "#475569") },
-  chart: { height: 142, flexDirection: "row", alignItems: "flex-end", gap: 3, marginTop: 12 },
-  chartCol: { flex: 1, alignItems: "center", justifyContent: "flex-end", height: "100%" },
-  track: { height: 110, width: "72%", backgroundColor: tone("#0A1622", "#F8FAFC"), borderRadius: 5, justifyContent: "flex-end", overflow: "hidden" },
-  bar: { width: "100%", backgroundColor: "#1E9E6A", borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  chartLabel: { color: tone("#C5D2DE", "#475569"), fontSize: 10, fontWeight: "700", marginTop: 6 },
+  lineChartWrap: { marginTop: 12 },
+  linePlot: { height: 108, width: "100%", position: "relative", overflow: "hidden" },
+  chartGridLine: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: tone("rgba(255,255,255,0.10)", "#E2E8F0") },
+  chartLineSegment: { position: "absolute", height: 3, borderRadius: 3, backgroundColor: "#1FC231", transformOrigin: "left center" },
+  chartPointHit: { position: "absolute", width: 26, height: 26, alignItems: "center", justifyContent: "center" },
+  chartPoint: { width: 7, height: 7, borderRadius: 5, backgroundColor: "#1FC231", borderWidth: 1, borderColor: tone("#04163A", "#FFFFFF") },
+  chartPointSelected: { width: 11, height: 11, borderRadius: 7, borderWidth: 2, borderColor: "#FFFFFF" },
+  chartPointLatest: { backgroundColor: "#F5B800", borderColor: "#FFD54A", width: 10, height: 10, borderRadius: 6 },
+  chartLabels: { flexDirection: "row", alignItems: "center", marginTop: 2, minHeight: 18 },
+  chartLabel: { color: tone("#C5D2DE", "#475569"), fontSize: 10, fontWeight: "700" },
+  chartTooltip: { alignSelf: "flex-start", backgroundColor: tone("#0D347C", "#FFFFFF"), borderWidth: 1, borderColor: tone("#1FC231", "#16A34A"), borderRadius: 9, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 5 },
+  chartTooltipDate: { color: tone("#C5D2DE", "#475569"), fontSize: 10, fontWeight: "700" },
+  chartTooltipValue: { color: tone("#FFD54A", "#14532D"), fontSize: 12, fontWeight: "900", marginTop: 2 },
+  chartHint: { color: tone("#94A3B8", "#64748B"), fontSize: 10, marginTop: 4 },
   topRow: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 12 },
   rank: { width: 24, height: 24, borderRadius: 9, backgroundColor: "#173D36", alignItems: "center", justifyContent: "center" },
   rankText: { color: tone("#A7F3D0", "#065F46"), fontSize: 11, fontWeight: "900" },
