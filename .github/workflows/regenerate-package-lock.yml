@@ -2,8 +2,6 @@ name: Regenerate and verify GUNX npm lockfile
 on:
   push:
     branches: [fix/vercel-package-lock-sync]
-    paths:
-      - .github/workflows/regenerate-package-lock.yml
 permissions:
   contents: write
 jobs:
