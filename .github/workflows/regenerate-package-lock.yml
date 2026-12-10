@@ -1,0 +1,39 @@
+name: Regenerate and verify GUNX npm lockfile
+on:
+  push:
+    branches: [fix/vercel-package-lock-sync]
+    paths:
+      - .github/workflows/regenerate-package-lock.yml
+permissions:
+  contents: write
+jobs:
+  repair-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/vercel-package-lock-sync
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Regenerate package lock
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Verify clean install
+        run: npm ci --no-audit --no-fund
+      - name: TypeScript check
+        run: npm run typecheck
+      - name: Expo Web export
+        run: npm run build:web
+      - name: Commit verified lockfile
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "package-lock.json already synchronized"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "fix: synchronize npm package lock"
+          git pull --rebase origin fix/vercel-package-lock-sync
+          git push origin HEAD:fix/vercel-package-lock-sync
