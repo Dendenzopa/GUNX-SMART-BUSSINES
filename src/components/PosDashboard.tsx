@@ -167,8 +167,8 @@ export default function PosDashboard(p: Props) {
       <View style={s.titleRow}>
         <View style={s.brandMark}><Text style={s.brandMarkText}>G</Text></View>
         <View style={{ flex: 1 }}>
-          <Text style={s.eyebrow}>GUNX SMART BUSINESS</Text><Text style={s.title}>{t("Muhtasari wa POS", "POS Overview")}</Text>
-          <Text style={s.muted}>{t("Mauzo na shughuli za biashara yako", "Your business sales and activity")}</Text>
+          <Text style={s.eyebrow}>GUNX SMART BUSINESS</Text><Text style={s.title}>{activeTab === "sell" ? t("Uza Bidhaa", "Sell Products") : t("Muhtasari", "Overview")}</Text>
+          <Text style={s.muted}>{activeTab === "sell" ? t("Tafuta bidhaa, ongeza kikapuni na kamilisha mauzo", "Find products, add to cart and complete the sale") : t("Mauzo na shughuli za biashara yako", "Your business sales and activity")}</Text>
         </View>
         <View style={s.status}>
           <View style={[s.dot, { backgroundColor: p.online === false ? "#F59E0B" : "#1E9E6A" }]} />
@@ -254,7 +254,7 @@ export default function PosDashboard(p: Props) {
 
       <Text style={s.section}>{t("VITENDO VYA HARAKA", "QUICK ACTIONS")}</Text>
       <View style={s.quick}>
-        <Pressable style={s.quickBtn} onPress={() => setSearch("")}><Text style={s.quickIcon}>＋</Text><Text style={s.quickText}>{t("Uza", "Sell")}</Text></Pressable>
+        <Pressable style={s.quickBtn} onPress={() => { setSearch(""); setActiveTab("sell"); }}><Text style={s.quickIcon}>＋</Text><Text style={s.quickText}>{t("Uza", "Sell")}</Text></Pressable>
         {allowed("Stock") && <Pressable style={s.quickBtn} onPress={() => p.onNavigate("Stock")}><Text style={s.quickIcon}>▣</Text><Text style={s.quickText}>{t("Bidhaa", "Products")}</Text></Pressable>}
         {allowed("Expenses") && <Pressable style={s.quickBtn} onPress={() => p.onNavigate("Expenses")}><Text style={s.quickIcon}>↘</Text><Text style={s.quickText}>{t("Gharama", "Expenses")}</Text></Pressable>}
         {allowed("Reports") && <Pressable style={s.quickBtn} onPress={() => p.onNavigate("Reports")}><Text style={s.quickIcon}>▥</Text><Text style={s.quickText}>{t("Ripoti", "Reports")}</Text></Pressable>}
@@ -344,8 +344,22 @@ export default function PosDashboard(p: Props) {
       </View>}
 
       {activeTab === "sell" && <View style={s.salesWorkspace}>
+      <View style={s.sellIntro}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.sellEyebrow}>{t("SEHEMU YA MAUZO", "SALES WORKSPACE")}</Text>
+          <Text style={s.sellTitle}>{t("Tayari kuuza?", "Ready to sell?")}</Text>
+          <Text style={s.sellCaption}>{t("Chagua bidhaa zilizo kwenye stock ya tawi hili.", "Choose products available in this branch stock.")}</Text>
+        </View>
+        <View style={s.sellCartBadge}>
+          <Text style={s.sellCartCount}>{cartCount}</Text>
+          <Text style={s.sellCartLabel}>{t("KIKAPU", "CART")}</Text>
+        </View>
+      </View>
       <View style={s.panel}>
-        <Text style={s.section}>{t("CHAGUA BIDHAA ZA KUUZA", "SELECT PRODUCTS TO SELL")}</Text>
+        <View style={s.row}>
+          <Text style={s.section}>{t("BIDHAA ZA KUUZA", "PRODUCTS")}</Text>
+          <Text style={s.productCount}>{visibleProducts.length} {t("bidhaa", "items")}</Text>
+        </View>
         <TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta bidhaa...", "Search products...")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.search} />
         <View style={s.grid}>
           {visibleProducts.map(product => {
@@ -384,11 +398,15 @@ export default function PosDashboard(p: Props) {
         {!visibleProducts.length && <Text style={s.muted}>{t("Hakuna bidhaa zinazolingana na utafutaji.", "No matching products.")}</Text>}
       </View>
 
-      <View style={s.panel}>
+      <View style={s.cartPanel}>
         <View style={s.row}>
-          <Text style={s.section}>{t("KIKAPU", "CART")} ({cartCount})</Text>
+          <View>
+            <Text style={s.section}>{t("KIKAPU CHAKO", "YOUR CART")}</Text>
+            <Text style={s.cartSubheading}>{cartCount} {t("vipengee vimechaguliwa", "items selected")}</Text>
+          </View>
           <Pressable disabled={!cartCount} onPress={p.onClearCart}><Text style={s.clear}>{t("Futa kikapu", "Clear cart")}</Text></Pressable>
         </View>
+        {!p.cart.length && <View style={s.emptyCart}><Text style={s.emptyCartIcon}>＋</Text><Text style={s.emptyCartTitle}>{t("Kikapu bado kitupu", "Your cart is empty")}</Text><Text style={s.muted}>{t("Chagua bidhaa hapo juu ili kuanza mauzo.", "Select a product above to start a sale.")}</Text></View>}
         {p.cart.map((line, index) => {
           const product = p.products.find(item => item.id === line.productId);
           if (!product) return null;
@@ -509,6 +527,19 @@ function createStyles(darkMode: boolean) {
   mainTabTextActive: { color: "#FFFFFF" },
   dashboardWorkspace: { width: "100%" },
   salesWorkspace: { width: "100%" },
+  sellIntro: { flexDirection: "row", alignItems: "center", gap: 12, padding: 17, borderRadius: 18, backgroundColor: tone("#0A2A66", "#FFFFFF"), borderWidth: 1, borderColor: tone("#1E9E6A", "#D5DCE8"), marginBottom: 12 },
+  sellEyebrow: { color: "#1FC231", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 },
+  sellTitle: { color: tone("#FFFFFF", "#0B1B3A"), fontSize: 20, fontWeight: "900", marginTop: 4 },
+  sellCaption: { color: tone("#9DB2D6", "#5A6B8C"), fontSize: 12, fontWeight: "600", lineHeight: 18, marginTop: 4 },
+  sellCartBadge: { width: 64, height: 64, borderRadius: 17, backgroundColor: tone("#174A40", "#E8F8EF"), borderWidth: 1, borderColor: "#1E9E6A", alignItems: "center", justifyContent: "center" },
+  sellCartCount: { color: tone("#FFFFFF", "#065F46"), fontSize: 22, fontWeight: "900" },
+  sellCartLabel: { color: tone("#A7F3D0", "#065F46"), fontSize: 9, fontWeight: "900", letterSpacing: 0.7 },
+  productCount: { color: tone("#9DB2D6", "#5A6B8C"), fontSize: 11, fontWeight: "800" },
+  cartPanel: { backgroundColor: tone("#0A2A66", "#FFFFFF"), borderWidth: 1, borderColor: tone("#1E9E6A", "#D5DCE8"), borderRadius: 18, padding: 16, marginBottom: 14 },
+  cartSubheading: { color: tone("#9DB2D6", "#5A6B8C"), fontSize: 11, fontWeight: "700", marginTop: 3 },
+  emptyCart: { alignItems: "center", justifyContent: "center", paddingVertical: 25, borderWidth: 1, borderStyle: "dashed", borderColor: tone("#456176", "#CBD5E1"), borderRadius: 13, marginTop: 12 },
+  emptyCartIcon: { color: "#1FC231", fontSize: 27, fontWeight: "900" },
+  emptyCartTitle: { color: tone("#F1F5F9", "#0B1B3A"), fontSize: 14, fontWeight: "900", marginTop: 7 },
   title: { color: tone("#F1F5F9", "#142D42"), fontSize: 24, fontWeight: "900" },
   muted: { color: tone("#B8C7D5", "#475569"), fontSize: 13, fontWeight: "600", marginTop: 6, lineHeight: 20 },
   status: { flexDirection: "row", alignItems: "center", gap: 6, padding: 9, borderRadius: 20, borderWidth: 1, borderColor: tone("#29475D", "#DCE5EC"), backgroundColor: tone("#0A2A66", "#FFFFFF") },
@@ -516,7 +547,7 @@ function createStyles(darkMode: boolean) {
   statusText: { color: tone("#D7E2EA", "#334155"), fontSize: 11, fontWeight: "900" },
   offline: { backgroundColor: tone("#332719", "#FFF7ED"), borderColor: tone("#9A6427", "#C2410C"), borderWidth: 1, borderRadius: 14, padding: 15, marginBottom: 13 },
   offlineText: { color: tone("#FFE0AD", "#7C2D12"), fontSize: 13, fontWeight: "700", lineHeight: 20 },
-  hero: { backgroundColor: "#0A2A66", borderRadius: 20, borderWidth: 1, borderColor: "#1E9E6A", padding: 20, marginBottom: 12, overflow: "hidden" },
+  hero: { backgroundColor: "#0A2A66", borderRadius: 20, borderWidth: 1.5, borderColor: "#1E9E6A", padding: 20, marginBottom: 12, overflow: "hidden" },
   eyebrow: { color: "#D1FAE5", fontSize: 12, fontWeight: "900", letterSpacing: 1.2 },
   heroValue: { color: "#FFFFFF", fontSize: 32, fontWeight: "900", marginTop: 8, letterSpacing: 0.2 },
   compare: { color: "#ECFDF5", fontSize: 13, fontWeight: "800", marginTop: 7, lineHeight: 19 },
@@ -582,15 +613,15 @@ function createStyles(darkMode: boolean) {
   alertButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   search: { backgroundColor: tone("#0D347C", "#F8FAFC"), borderWidth: 1, borderColor: tone("rgba(255,255,255,0.18)", "#CBD5E1"), borderRadius: 12, color: tone("#F1F5F9", "#0F172A"), paddingHorizontal: 15, paddingVertical: 13, minHeight: 52, marginVertical: 12, fontSize: 14 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  productCard: { width: "47%", backgroundColor: tone("#0D347C", "#FFFFFF"), borderWidth: 1, borderColor: tone("#456176", "#D5DCE8"), borderRadius: 16, padding: 12, minHeight: 174, shadowColor: "#000000", shadowOpacity: darkMode ? 0 : 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: darkMode ? 0 : 1 },
+  productCard: { width: "48%", backgroundColor: tone("#0D347C", "#FFFFFF"), borderWidth: 1.2, borderColor: tone("rgba(255,255,255,0.16)", "#D5DCE8"), borderRadius: 17, padding: 11, minHeight: 188, shadowColor: "#000000", shadowOpacity: darkMode ? 0 : 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: darkMode ? 0 : 1 },
   productImage: { height: 88, backgroundColor: tone("#173247", "#E2E8F0"), borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 8 },
   productMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5, marginTop: 4 },
   skuText: { color: tone("#94A3B8", "#64748B"), fontSize: 9, flex: 1 },
   stockBadge: { paddingHorizontal: 6, paddingVertical: 4, borderRadius: 6 },
   stockBadgeText: { color: "#FFFFFF", fontSize: 8, fontWeight: "900" },
   price: { color: tone("#F2C879", "#14532D"), fontSize: 13, fontWeight: "900", marginTop: 7 },
-  addButton: { minHeight: 36, borderRadius: 9, backgroundColor: tone("#174A40", "#D1FAE5"), alignItems: "center", justifyContent: "center", paddingHorizontal: 7, marginTop: 8 },
-  addButtonText: { color: tone("#A7F3D0", "#064E3B"), fontSize: 12, fontWeight: "900" },
+  addButton: { minHeight: 40, borderRadius: 11, backgroundColor: "#1E9E6A", alignItems: "center", justifyContent: "center", paddingHorizontal: 7, marginTop: 9 },
+  addButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   packButton: { minHeight: 34, borderRadius: 9, borderWidth: 1, borderColor: tone("#9A6427", "#D97706"), alignItems: "center", justifyContent: "center", paddingHorizontal: 6, marginTop: 6 },
   packButtonText: { color: tone("#F2C879", "#854D0E"), fontSize: 11, fontWeight: "800" },
   clear: { color: tone("#F08A91", "#BE123C"), fontSize: 10, fontWeight: "900" },
