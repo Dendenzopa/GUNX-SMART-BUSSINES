@@ -2,6 +2,13 @@
 
 This inventory was prepared from the SQL files on the recovery branch. It is a dependency map, not an execution order. Do not replay the source directory as-is.
 
+## Current live-project checkpoint (read-only verification, 2026-12-10)
+
+The linked Production project's migration ledger currently contains exactly one entry:
+`20261210111832_reset_gunx_app_keep_auth`. This supersedes the older historical checkpoint below, which described 24 applied migrations before the reset. The public application schema is empty; the Auth identity store is intentionally outside this rebuild.
+
+The repository currently contains 78 SQL migration files: 23 legacy numbered files and 55 timestamped files. This count is a source inventory, not proof that all 78 form a valid clean-install sequence. The 24-file recovery checkpoint documents an earlier state and must not be mistaken for the current live ledger.
+
 ## Core tenant and finance foundation
 - `shops`, `shop_members`, `products`, `customers`, `sales`, `sale_items`, `payments`, `expenses`, `stock_movements`, `debt_repayments`.
 - Membership helpers and onboarding: `is_shop_member`, `has_shop_role`, `create_shop`, member administration.
@@ -34,6 +41,14 @@ This inventory was prepared from the SQL files on the recovery branch. It is a d
 - Branch checkout depends on branches and branch inventory. Daily closing depends on branch-aware sales, expenses, debts, refunds, and payments. Pharmacy depends on branch inventory and movement types. Central warehouse extends branch movement references.
 - Historical migration documentation says some timestamped source was recovered from a prior ledger; those files are evidence of historical changes, not permission to replay them into Production.
 - Some early numbered migrations create permissive member policies that later revisions tighten. A baseline must include the final security intent, not merely the earliest policies.
+- The app currently calls `create_shop(p_name, p_business_mode)`; the earliest legacy migration only defines `create_shop(text)`. The canonical baseline must expose the app's two-argument RPC and avoid a bypassing legacy overload.
 
-## Next engineering task
-Create a new canonical baseline in a fresh migration directory with a unique ordered version series. It must be derived from reviewed SQL and tested from an empty disposable database. Preserve the original history untouched. Keep all Auth identities outside the rebuild scope.
+## Canonical rebuild rule
+
+Create a new canonical baseline under a separate, unique version series. Derive its schema from the reviewed final state of the source SQL, not by concatenating historical files. Keep the original `supabase/migrations` history untouched until a disposable PostgreSQL test harness has proven the complete baseline, final RLS/grants, app RPC contracts, and Auth-preservation boundary. Do not apply it to Production as part of this work.
+
+## Current progress
+
+- Rebuild plan, migration inventory, and app/database contract are committed on `rebuild/gunx-clean-database-foundation-2026-12-10`.
+- The CI workflow now includes the rebuild branch for push validation.
+- No canonical SQL baseline has been authored or applied. No production database write has been performed.
