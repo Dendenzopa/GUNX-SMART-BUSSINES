@@ -11,7 +11,18 @@
     "typecheck": "tsc --noEmit",
     "build:web": "expo export --platform web",
     "build": "expo export --platform web --output-dir build",
-    "build:android": "expo export --platform android --output-dir dist-android"
+    "test:refund-allocation": "node scripts/test-refund-allocation.mjs",
+    "test:employee-invitation-migration": "node scripts/test-employee-invitation-migration.mjs",
+    "test:platform-privacy-migration": "node scripts/test-platform-privacy-migration.mjs",
+    "test:product-media-migration": "node scripts/test-product-media-migration.mjs",
+    "test:account-recovery": "node scripts/test-account-recovery.mjs",
+    "test:auth-role-rls": "node scripts/test-auth-role-rls-contract.mjs",
+    "test:business-mode-migration": "node scripts/test-business-mode-migration.mjs",
+    "build:android": "expo export --platform android --output-dir dist-android",
+    "test:employee-auth-client-contract": "node scripts/test-employee-auth-client-contract.mjs",
+    "test:owner-branding-storage-contract": "node scripts/test-owner-branding-storage-contract.mjs",
+    "test:owner-branding-delete-policy": "node scripts/test-owner-branding-delete-policy.mjs",
+    "test:stock-out-client-contract": "node scripts/test-stock-out-client-contract.mjs"
   },
   "dependencies": {
     "expo": "~54.0.0",
@@ -23,8 +34,16 @@
     "@react-native-async-storage/async-storage": "^2.2.0",
     "react-dom": "19.1.0",
     "@react-native-community/netinfo": "11.4.1",
+    "expo-print": "~15.0.7",
+    "expo-sharing": "~14.0.7",
     "expo-file-system": "~19.0.21",
     "expo-splash-screen": "~31.0.10",
+    "expo-image-picker": "~17.0.8",
+    "expo-clipboard": "~8.0.8",
+    "expo-audio": "~1.1.1",
+    "expo-asset": "~12.0.14",
+    "expo-crypto": "~15.0.7",
+    "expo-local-authentication": "~17.0.8",
     "expo-secure-store": "~15.0.8"
   },
   "devDependencies": {
