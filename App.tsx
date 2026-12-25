@@ -15,6 +15,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { GUNX_OFFICIAL_LOGO } from "./src/branding";
 import { supabase, supabaseConfigured } from "./src/lib/supabase";
@@ -33,7 +34,7 @@ const COLORS = {
   muted: "#A8B6C9",
 };
 
-function GradientSurface({ children, style }: React.PropsWithChildren<{ style?: object }>) {
+function GradientSurface({ children, style }: React.PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
   const stops = Array.from({ length: 28 }, (_, index) => {
     const t = index / 27;
     const start = [0, 123, 255];
@@ -319,7 +320,7 @@ const styles = StyleSheet.create({
   roleBanner: { backgroundColor: COLORS.panel, borderRadius: 14, padding: 12, flexDirection: "row", alignItems: "center", gap: 8 },
   roleDescription: { color: "#D6E0EC", fontSize: 12, lineHeight: 17, flex: 1, flexShrink: 1 },
   roleBadge: { color: "#052B20", backgroundColor: COLORS.emerald, borderRadius: 9, overflow: "hidden", paddingHorizontal: 9, paddingVertical: 6, fontSize: 11, fontWeight: "900", flexShrink: 0 },
-  heading: { color: COLORS.white, fontSize: 24, fontWeight: "800", marginTop: 2 },
+  heading: { color: COLORS.white, fontSize: 24, fontWeight: "800", marginTop: 2, textShadowColor: "rgba(217,180,91,0.22)", textShadowRadius: 8 },
   subtitle: { color: "#A8B6C9", fontSize: 14, marginTop: -10 },
   fieldBlock: { gap: 7 },
   fieldHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
