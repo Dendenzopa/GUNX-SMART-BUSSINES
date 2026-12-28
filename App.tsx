@@ -217,10 +217,17 @@ export default function App() {
                   disabled={busy || !supabaseConfigured}
                 >
                   {busy ? <ActivityIndicator color="#FFFFFF" /> : (
-                    <View style={styles.buttonContent}>
-                      <Text style={styles.primaryText}>Login to Dashboard</Text>
-                      <Text style={styles.arrow}>➜</Text>
-                    </View>
+                    <>
+                      <View pointerEvents="none" style={styles.gradientBackground}>
+                        <View style={styles.gradientBlue} />
+                        <View style={styles.gradientGreen} />
+                        <View style={styles.gradientGold} />
+                      </View>
+                      <View style={styles.buttonContent}>
+                        <Text style={styles.primaryText}>Login to Dashboard</Text>
+                        <Text style={styles.arrow}>➜</Text>
+                      </View>
+                    </>
                   )}
                 </Pressable>
 
@@ -321,7 +328,12 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 0 },
     elevation: 5,
+    overflow: "hidden",
   },
+  gradientBackground: { ...StyleSheet.absoluteFillObject, flexDirection: "row" },
+  gradientBlue: { flex: 1, backgroundColor: "#2563EB" },
+  gradientGreen: { flex: 1, backgroundColor: "#18A878" },
+  gradientGold: { flex: 1, backgroundColor: "#E8B52A" },
   buttonContent: { width: "100%", flexDirection: "row", alignItems: "center", justifyContent: "center" },
   primaryText: { color: "#FFFFFF", fontSize: 17, fontWeight: "800" },
   arrow: { color: "#FFFFFF", fontSize: 24, position: "absolute", right: 2 },
