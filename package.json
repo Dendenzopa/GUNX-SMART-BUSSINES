@@ -10,10 +10,12 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "build:web": "expo export --platform web",
-    "build": "expo export --platform web --output-dir build",
+    "build": "npm run test:product-units && npm run test:branch-access && expo export --platform web --output-dir build",
     "test:refund-allocation": "node scripts/test-refund-allocation.mjs",
     "test:employee-invitation-migration": "node scripts/test-employee-invitation-migration.mjs",
-    "test:platform-privacy-migration": "node scripts/test-platform-privacy-migration.mjs"
+    "test:platform-privacy-migration": "node scripts/test-platform-privacy-migration.mjs",
+    "test:product-units": "node scripts/test-product-units.mjs",
+    "test:branch-access": "node scripts/test-branch-access.mjs"
   },
   "dependencies": {
     "expo": "~54.0.0",
