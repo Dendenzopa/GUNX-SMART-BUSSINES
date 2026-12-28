@@ -61,6 +61,28 @@ export default function App() {
     }
   }
 
+  async function signInWithGoogle() {
+    if (!supabase) {
+      setMessage("Google Sign In haijaunganishwa na Supabase.");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: typeof window !== "undefined" ? window.location.origin : undefined,
+        },
+      });
+      if (error) setMessage("Google Sign In imeshindikana. Hakiki mipangilio ya OAuth.");
+    } catch {
+      setMessage("Imeshindikana kuanzisha Google Sign In. Jaribu tena.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function signOut() {
     if (!supabase) return;
     setBusy(true);
@@ -168,4 +190,10 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
   message: { color: "#B42318", textAlign: "center", fontSize: 13 },
   status: { color: "#17834D", textAlign: "center", fontSize: 14, marginBottom: 8 },
+  dividerRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 7, marginBottom: 2 },
+  divider: { flex: 1, height: 1, backgroundColor: "#D7DFEA" },
+  dividerText: { color: "#8190A5", fontSize: 12, fontWeight: "600" },
+  googleButton: { minHeight: 54, borderRadius: 13, borderWidth: 1, borderColor: "#D7DFEA", backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
+  googleG: { color: "#4285F4", fontSize: 24, fontWeight: "900" },
+  googleText: { color: "#10264B", fontSize: 16, fontWeight: "700" },
 });
