@@ -145,6 +145,20 @@ export default function App() {
               >
                 {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Sign In</Text>}
               </Pressable>
+              <View style={styles.dividerRow}>
+                <View style={styles.divider} />
+                <Text style={styles.dividerText}>AU ENDELEA KWA</Text>
+                <View style={styles.divider} />
+              </View>
+              <Pressable
+                style={[styles.googleButton, (busy || !supabaseConfigured) && styles.disabled]}
+                onPress={signInWithGoogle}
+                disabled={busy || !supabaseConfigured}
+              >
+                {busy ? <ActivityIndicator color="#10264B" /> : (
+                  <><Text style={styles.googleG}>G</Text><Text style={styles.googleText}>Continue with Google</Text></>
+                )}
+              </Pressable>
             </View>
           )}
         </View>
