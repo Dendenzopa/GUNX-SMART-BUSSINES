@@ -493,7 +493,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         <View style={s.actions}>
           {p.active && onRequestStockOut && <Pressable onPress={() => onRequestStockOut(p)} style={s.small}><Text style={s.buttonText}>− Stock out</Text></Pressable>}
           {canManage && (p.active ? <>
-            <Pressable onPress={() => startEdit(p)} style={s.small}><Text style={s.buttonText}>Hariri</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={"Hariri bidhaa " + p.name} onPress={() => startEdit(p)} style={s.small}><Text style={s.buttonText}>✎ Hariri</Text></Pressable>
             <Pressable onPress={() => archive(p)} style={s.small}><Text style={s.buttonText}>Ficha</Text></Pressable>
           </> : <Pressable onPress={() => restore(p)} style={s.small}><Text style={s.buttonText}>Rejesha</Text></Pressable>)}
         </View>
