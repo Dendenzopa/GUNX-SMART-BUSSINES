@@ -323,11 +323,11 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       </View>
       <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
         <Text style={s.stockMetricLabel}>FAIDA INAYOTARAJIWA</Text>
-        <Text style={[s.stockMetricValue, { color: "#75E0B8" }]}>{stockValueVisible ? formatTZS(expectedProfit) : "—"}</Text>
+        <Text style={[s.stockMetricValue, { color: "#8CE8C4" }]}>{stockValueVisible ? formatTZS(expectedProfit) : "—"}</Text>
       </View>
       <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
         <Text style={s.stockMetricLabel}>STOCK NDOGO</Text>
-        <Text style={[s.stockMetricValue, { color: lowStockItems.length ? "#F2C879" : "#75E0B8" }]}>{lowStockItems.length} bidhaa</Text>
+        <Text style={[s.stockMetricValue, { color: lowStockItems.length ? "#F2C879" : "#8CE8C4" }]}>{lowStockItems.length} bidhaa</Text>
       </View>
     </View>
     <View style={s.stockSection}>
@@ -339,8 +339,8 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
           <Text style={[s.chartDay, !darkMode && { color: "#526477" }]}>{day}</Text>
           <View style={s.chartMetricBody}>
             <View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Mauzo</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{row.sales_total === null ? "—" : formatTZS(row.sales_total)}</Text></View>
-            <View style={s.chartTrack}><View style={[s.chartFill, { width: (Math.max(0, Math.min(100, Number(row.sales_total ?? 0) / maxSales * 100)) + "%") as DimensionValue, backgroundColor: "#43C99A" }]} /></View>
-            {row.gross_profit !== null && <><View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Faida</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{formatTZS(row.gross_profit)}</Text></View><View style={s.chartTrack}><View style={[s.chartFill, { width: (Math.max(0, Math.min(100, row.gross_profit / maxSales * 100)) + "%") as DimensionValue, backgroundColor: "#D7B56D" }]} /></View></>}
+            <View style={s.chartTrack}><View style={[s.chartFill, { width: (Math.max(0, Math.min(100, Number(row.sales_total ?? 0) / maxSales * 100)) + "%") as DimensionValue, backgroundColor: "#16C79A" }]} /></View>
+            {row.gross_profit !== null && <><View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Faida</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{formatTZS(row.gross_profit)}</Text></View><View style={s.chartTrack}><View style={[s.chartFill, { width: (Math.max(0, Math.min(100, row.gross_profit / maxSales * 100)) + "%") as DimensionValue, backgroundColor: "#F5C542" }]} /></View></>}
           </View>
         </View>;
       }) : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Hakuna mauzo ya kuonyesha katika siku 7 zilizopita.</Text>}
@@ -355,7 +355,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
           <Text style={[s.chartDay, !darkMode && { color: "#526477" }]}>{day}</Text>
           <View style={s.chartMetricBody}>
             <View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Imeingia</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{row.stock_in_quantity}</Text></View>
-            <View style={s.chartTrack}><View style={[s.chartFill, { width: (Math.max(0, Math.min(100, row.stock_in_quantity / maxMovement * 100)) + "%") as DimensionValue, backgroundColor: "#43C99A" }]} /></View>
+            <View style={s.chartTrack}><View style={[s.chartFill, { width: (Math.max(0, Math.min(100, row.stock_in_quantity / maxMovement * 100)) + "%") as DimensionValue, backgroundColor: "#16C79A" }]} /></View>
             <View style={s.chartLegendRow}><Text style={[s.chartLegend, !darkMode && { color: "#526477" }]}>Imetoka</Text><Text style={[s.chartValue, !darkMode && { color: "#142D42" }]}>{row.stock_out_quantity}</Text></View>
             <View style={s.chartTrack}><View style={[s.chartFill, { width: (Math.max(0, Math.min(100, row.stock_out_quantity / maxMovement * 100)) + "%") as DimensionValue, backgroundColor: "#F2C879" }]} /></View>
           </View>
@@ -400,7 +400,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
             <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{label} · {new Date(entry.createdAt).toLocaleString()}</Text>
             {!!entry.reason && <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Sababu: {entry.reason}</Text>}
           </View>
-          <Text style={[s.historyQuantity, { color: entry.quantityChange >= 0 ? "#75E0B8" : "#F2C879" }]}>{entry.quantityChange > 0 ? "+" : ""}{entry.quantityChange}</Text>
+          <Text style={[s.historyQuantity, { color: entry.quantityChange >= 0 ? "#8CE8C4" : "#F2C879" }]}>{entry.quantityChange > 0 ? "+" : ""}{entry.quantityChange}</Text>
         </View>;
       }) : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Hakuna historia ya stock kwenye tawi hili bado.</Text>}
     </View>
@@ -427,11 +427,11 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
           <Text style={[s.photoHint, darkMode && { color: "#CBD5E1" }]}>JPG, PNG au WEBP · hadi 5 MB</Text>
         </View>
       </View>
-      <View style={s.formSectionHeader}><View style={[s.formSectionNumber,{backgroundColor:"#D7B56D"}]}><Text style={s.formSectionNumberText}>01</Text></View><Text style={[s.label,!darkMode&&{color:"#526477"}]}>TAARIFA ZA BIDHAA</Text></View>
+      <View style={s.formSectionHeader}><View style={[s.formSectionNumber,{backgroundColor:"#F5C542"}]}><Text style={s.formSectionNumberText}>01</Text></View><Text style={[s.label,!darkMode&&{color:"#526477"}]}>TAARIFA ZA BIDHAA</Text></View>
       <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>Jina la bidhaa</Text><TextInput value={name} onChangeText={setName} placeholder="Jina la bidhaa" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
       <View style={s.fieldGroup}><Text style={[s.fieldLabel, darkMode && s.fieldLabelDark]}>SKU / Barcode (hiari)</Text><TextInput value={sku} onChangeText={setSku} placeholder="SKU / Barcode (hiari)" placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.input, !darkMode && s.inputLight]}/></View>
       <View style={s.formSectionHeader}><View style={[s.formSectionNumber,{backgroundColor:"#2878D0"}]}><Text style={s.formSectionNumberText}>02</Text></View><Text style={[s.label,!darkMode&&{color:"#526477"}]}>VIPIMO VYA BIDHAA</Text></View>
-      <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Chagua kipimo cha bidhaa</Text><View style={s.unitPresetGrid}>{[{name:"Piece",color:"#333333"},{name:"Crate",color:"#D94141"},{name:"Dozen",color:"#2878D0"},{name:"Pack",color:"#239653"},{name:"Box",color:"#E58B21"},{name:"Carton",color:"#8755C5"},{name:"Pair",color:"#9A704D"},{name:"Bale",color:"#168C8C"},{name:"Sack",color:"#C52A9D"},{name:"Bundle",color:"#344F91"}].map(option=><Pressable key={option.name} disabled={Boolean(pendingReceiptKey)} onPress={()=>{setUnit("piece");if(option.name==="Piece"){setPackEnabled(false);}else{setPackUnit(option.name);setPackEnabled(true);}}} style={[s.unitPresetButton,{borderColor:(packEnabled?packUnit===option.name:option.name==="Piece")?option.color:"#456178",backgroundColor:(packEnabled?packUnit===option.name:option.name==="Piece")?option.color+"33":"#173247"}]}><View style={[s.unitColorDot,{backgroundColor:option.color}]}/><Text style={[s.unitPresetText,{color:(packEnabled?packUnit===option.name:option.name==="Piece")?"#FFFFFF":"#DCE8F5"}]}>{option.name}{option.name==="Piece"?" (Pc)":option.name==="Dozen"?" (Doz)":option.name==="Pack"?" (Pkt)":option.name==="Carton"?" (Ctn)":""}</Text></Pressable>)}</View><Text style={[s.photoHint,darkMode&&{color:"#CBD5E1"}]}>Piece ndiyo kipimo cha msingi cha hesabu. Vipimo vingine hubadilishwa kwenda Piece.</Text></View>
+      <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Chagua kipimo cha bidhaa</Text><View style={s.unitPresetGrid}>{[{name:"Piece",color:"#333333"},{name:"Crate",color:"#D94141"},{name:"Dozen",color:"#2878D0"},{name:"Pack",color:"#239653"},{name:"Box",color:"#E58B21"},{name:"Carton",color:"#8755C5"},{name:"Pair",color:"#9A704D"},{name:"Bale",color:"#168C8C"},{name:"Sack",color:"#C52A9D"},{name:"Bundle",color:"#344F91"}].map(option=><Pressable key={option.name} disabled={Boolean(pendingReceiptKey)} onPress={()=>{setUnit("piece");if(option.name==="Piece"){setPackEnabled(false);}else{setPackUnit(option.name);setPackEnabled(true);}}} style={[s.unitPresetButton,{borderColor:(packEnabled?packUnit===option.name:option.name==="Piece")?option.color:"#456178",backgroundColor:(packEnabled?packUnit===option.name:option.name==="Piece")?option.color+"33":"#132B40"}]}><View style={[s.unitColorDot,{backgroundColor:option.color}]}/><Text style={[s.unitPresetText,{color:(packEnabled?packUnit===option.name:option.name==="Piece")?"#FFFFFF":"#DCE8F5"}]}>{option.name}{option.name==="Piece"?" (Pc)":option.name==="Dozen"?" (Doz)":option.name==="Pack"?" (Pkt)":option.name==="Carton"?" (Ctn)":""}</Text></Pressable>)}</View><Text style={[s.photoHint,darkMode&&{color:"#CBD5E1"}]}>Piece ndiyo kipimo cha msingi cha hesabu. Vipimo vingine hubadilishwa kwenda Piece.</Text></View>
       {packEnabled && <View style={{marginTop:2}}><View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Idadi ya Piece ndani ya {packUnit} moja</Text><TextInput value={unitsPerPack} onChangeText={setUnitsPerPack} editable={!pendingReceiptKey} placeholder="Mfano: 12" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View><Text style={[s.copy,!darkMode&&{color:"#526477"}]}>{packUnit} 1 = {Number.isFinite(Number(unitsPerPack))?Number(unitsPerPack):"—"} Piece</Text></View>}
       <View style={s.formSectionHeader}><View style={[s.formSectionNumber,{backgroundColor:"#E58B21"}]}><Text style={s.formSectionNumberText}>03</Text></View><Text style={[s.label,!darkMode&&{color:"#526477"}]}>BEI ZA BIDHAA</Text></View>
       {!packEnabled && (canViewCost || (canReceiveMainStock && !editing)) && <View style={s.fieldGroup}><Text style={[s.fieldLabel,darkMode&&s.fieldLabelDark]}>Bei ya kununua kwa Piece moja (TZS)</Text><TextInput value={cost} onChangeText={setCost} editable={!pendingReceiptKey} placeholder="Gharama kwa kipande" keyboardType="decimal-pad" placeholderTextColor={darkMode?"#9FB0C0":"#64748B"} style={[s.input,!darkMode&&s.inputLight]}/></View>}
@@ -455,7 +455,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
     </View> : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Kubadilisha katalogi, picha, kuficha au kurejesha bidhaa kunaruhusiwa kwa Owner na Manager mwenye ruhusa ya products.manage.</Text>}
     {!!message && !canManage && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
     <View style={s.row}><Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Katalogi ya bidhaa ({items.filter(p => p.active).length})</Text><Pressable onPress={load}><Text style={[s.refresh, !darkMode && { color: "#087A5A" }]}>Refresh</Text></Pressable></View>
-    {busy && <ActivityIndicator color="#43C99A"/>}
+    {busy && <ActivityIndicator color="#16C79A"/>}
     {items.map(p => <View key={p.id} style={{ marginTop: 9 }}>
       <View style={[s.item, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC", marginTop: 0 }]}>
         <View style={s.itemPhoto}>
@@ -489,16 +489,16 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
 const s = StyleSheet.create({
   content: { paddingBottom: 28 },
   stockMetrics: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginBottom: 12 },
-  stockMetric: { width: "48%", flexGrow: 1, minHeight: 90, backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 14, padding: 12, justifyContent: "space-between" },
+  stockMetric: { width: "48%", flexGrow: 1, minHeight: 90, backgroundColor: "#10213D", borderColor: "#29466F", borderWidth: 1, borderRadius: 14, padding: 12, justifyContent: "space-between" },
   stockMetricLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" },
   stockMetricLabel: { color: "#B8C7D5", fontSize: 9, fontWeight: "900", letterSpacing: 0.65 },
   stockMetricValue: { color: "#F4F7FA", fontSize: 17, fontWeight: "900", marginTop: 8 },
-  stockSection: { backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 16, padding: 13, marginBottom: 12 },
-  reorderItem: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#132B40", borderColor: "#35546B", borderWidth: 1, borderRadius: 11, padding: 11, marginTop: 8 },
+  stockSection: { backgroundColor: "#10213D", borderColor: "#29466F", borderWidth: 1, borderRadius: 16, padding: 13, marginBottom: 12 },
+  reorderItem: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#132B40", borderColor: "#29466F", borderWidth: 1, borderRadius: 11, padding: 11, marginTop: 8 },
   reorderItemLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" },
   reorderBadge: { color: "#F2C879", backgroundColor: "#3A2F12", overflow: "hidden", borderRadius: 20, paddingHorizontal: 9, paddingVertical: 6, fontSize: 10, fontWeight: "900" },
   reorderEmpty: { backgroundColor: "#173D36", borderColor: "#28634F", borderWidth: 1, borderRadius: 10, padding: 10, marginTop: 8 },
-  historyItem: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#132B40", borderColor: "#35546B", borderWidth: 1, borderRadius: 11, padding: 11, marginTop: 8 },
+  historyItem: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#132B40", borderColor: "#29466F", borderWidth: 1, borderRadius: 11, padding: 11, marginTop: 8 },
   historyQuantity: { fontSize: 13, fontWeight: "900" },
   chartMetricRow: { flexDirection: "row", alignItems: "flex-start", gap: 9, marginTop: 12 },
   chartDay: { color: "#B8C7D5", width: 35, fontSize: 10, fontWeight: "900", paddingTop: 2 },
@@ -506,29 +506,29 @@ const s = StyleSheet.create({
   chartLegendRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   chartLegend: { color: "#B8C7D5", fontSize: 9, fontWeight: "700" },
   chartValue: { color: "#F4F7FA", fontSize: 9, fontWeight: "900" },
-  chartTrack: { height: 6, borderRadius: 8, backgroundColor: "#29475D", overflow: "hidden" },
+  chartTrack: { height: 6, borderRadius: 8, backgroundColor: "#29466F", overflow: "hidden" },
   chartFill: { height: "100%", borderRadius: 8 },
 
   intro: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 },
   introCopy: { flex: 1 },
-  eyebrow: { color: "#75E0B8", fontSize: 10, fontWeight: "900", letterSpacing: 1.8, marginBottom: 5 },
+  eyebrow: { color: "#8CE8C4", fontSize: 10, fontWeight: "900", letterSpacing: 1.8, marginBottom: 5 },
   title: { color: "#F4F7FA", fontSize: 25, fontWeight: "900", letterSpacing: -0.5 },
   copy: { color: "#B8C7D5", fontSize: 12, lineHeight: 19, marginTop: 5 },
   headerActions: { alignItems: "center", gap: 7 },
-  addTopButton: { backgroundColor: "#16785C", borderWidth: 1, borderColor: "#43C99A", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9 },
+  addTopButton: { backgroundColor: "#0B9872", borderWidth: 1, borderColor: "#16C79A", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9 },
   addTopButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
-  resetButton: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 9, borderWidth: 1, borderColor: "#D7B56D", backgroundColor: "#173247" },
-  resetText: { color: "#F2D99F", fontSize: 10, fontWeight: "900", letterSpacing: 0.6 },
-  countBadge: { minWidth: 62, minHeight: 62, borderRadius: 17, backgroundColor: "#173D36", borderWidth: 1, borderColor: "#D7B56D", alignItems: "center", justifyContent: "center", padding: 7 },
-  countValue: { color: "#F2D99F", fontSize: 22, fontWeight: "900" },
-  countLabel: { color: "#75E0B8", fontSize: 8, fontWeight: "900", letterSpacing: 1 },
-  panel: { backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 17, padding: 17, marginTop: 10 },
+  resetButton: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 9, borderWidth: 1, borderColor: "#F5C542", backgroundColor: "#132B40" },
+  resetText: { color: "#F8D66D", fontSize: 10, fontWeight: "900", letterSpacing: 0.6 },
+  countBadge: { minWidth: 62, minHeight: 62, borderRadius: 17, backgroundColor: "#173D36", borderWidth: 1, borderColor: "#F5C542", alignItems: "center", justifyContent: "center", padding: 7 },
+  countValue: { color: "#F8D66D", fontSize: 22, fontWeight: "900" },
+  countLabel: { color: "#8CE8C4", fontSize: 8, fontWeight: "900", letterSpacing: 1 },
+  panel: { backgroundColor: "#10213D", borderColor: "#29466F", borderWidth: 1, borderRadius: 17, padding: 17, marginTop: 10 },
   sectionTop: { flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 14 },
-  sectionMarker: { width: 4, height: 21, borderRadius: 4, backgroundColor: "#D7B56D" },
+  sectionMarker: { width: 4, height: 21, borderRadius: 4, backgroundColor: "#F5C542" },
   heading: { color: "#FFF", fontSize: 16, fontWeight: "900" },
   label: { color: "#CBD5E1", fontSize: 10, fontWeight: "900", letterSpacing: 1.1, marginTop: 12, marginBottom: 8 },
   photoEditor: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, backgroundColor: "#F8FAFC", borderWidth: 1, borderColor: "#DCE5EC", marginBottom: 10 },
-  photoEditorDark: { backgroundColor: "#13283B", borderColor: "#35546B" },
+  photoEditorDark: { backgroundColor: "#13283B", borderColor: "#29466F" },
   photoPreview: { width: 92, height: 92, flexShrink: 0, borderRadius: 12, overflow: "hidden", backgroundColor: "#EEF2F7", borderWidth: 1, borderColor: "#D6DEE8" },
   photoPreviewDark: { backgroundColor: "#1D354A", borderColor: "#456178" },
   photoImage: { width: "100%", height: "100%" },
@@ -537,10 +537,10 @@ const s = StyleSheet.create({
   photoEmptyText: { color: "#64748B", fontSize: 8, fontWeight: "900", letterSpacing: 1.1, marginTop: 3 },
   photoActions: { flex: 1, minWidth: 0, gap: 8 },
   photoActionRow: { flexDirection: "row", alignItems: "stretch", gap: 8 },
-  photoButton: { flex: 1, minWidth: 0, minHeight: 42, backgroundColor: "#16785C", borderRadius: 9, paddingHorizontal: 7, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
+  photoButton: { flex: 1, minWidth: 0, minHeight: 42, backgroundColor: "#0B9872", borderRadius: 9, paddingHorizontal: 7, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
   photoButtonSecondary: { flex: 1, minWidth: 0, minHeight: 42, backgroundColor: "#EAF7F1", borderWidth: 1, borderColor: "#B7E4CE", borderRadius: 9, paddingHorizontal: 7, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
   photoButtonSecondaryDark: { backgroundColor: "#1B3D3A", borderColor: "#397B65" },
-  photoButtonIcon: { color: "#F2D99F", fontSize: 14, fontWeight: "900" },
+  photoButtonIcon: { color: "#F8D66D", fontSize: 14, fontWeight: "900" },
   photoButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", flexShrink: 1 },
   photoHint: { color: "#64748B", fontSize: 9, lineHeight: 13, fontWeight: "600" },
   autoSummary: { marginTop: 14, padding: 13, borderRadius: 13, backgroundColor: "#EAF7F1", borderWidth: 1, borderColor: "#B7E4CE", gap: 10 },
@@ -554,8 +554,8 @@ const s = StyleSheet.create({
   formSectionNumberText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   unitColorDot: { width: 7, height: 7, borderRadius: 4, marginRight: 5 },
   unitPresetGrid: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 5 },
-  unitPresetButton: { borderWidth: 1.2, borderColor: "#456178", backgroundColor: "#173247", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 7, flexDirection: "row", alignItems: "center", minWidth: "29%", justifyContent: "center" },
-  unitPresetActive: { borderColor: "#43C99A", backgroundColor: "#17634D" },
+  unitPresetButton: { borderWidth: 1.2, borderColor: "#456178", backgroundColor: "#132B40", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 7, flexDirection: "row", alignItems: "center", minWidth: "29%", justifyContent: "center" },
+  unitPresetActive: { borderColor: "#16C79A", backgroundColor: "#17634D" },
   unitPresetText: { color: "#DCE8F5", fontSize: 9, fontWeight: "800" },
   unitPresetTextActive: { color: "#FFFFFF" },
   fieldGroup: { marginTop: 10, gap: 5 },
@@ -566,23 +566,23 @@ const s = StyleSheet.create({
   initialStockHint: { color: "#475569", fontSize: 10, fontWeight: "600" },
   fieldLabel: { color: "#475569", fontSize: 11, fontWeight: "800", letterSpacing: 0.1 },
   fieldLabelDark: { color: "#DCE8F5" },
-  input: { backgroundColor: "#0B1B2A", borderColor: "#35546B", borderWidth: 1, borderRadius: 10, color: "#F4F7FA", paddingHorizontal: 13, paddingVertical: 12, marginTop: 0, fontSize: 13 },
+  input: { backgroundColor: "#061127", borderColor: "#29466F", borderWidth: 1, borderRadius: 10, color: "#F4F7FA", paddingHorizontal: 13, paddingVertical: 12, marginTop: 0, fontSize: 13 },
   inputLight: { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" },
-  button: { backgroundColor: "#16785C", padding: 15, borderRadius: 13, alignItems: "center", marginTop: 13, borderWidth: 1, borderColor: "#43C99A" },
-  secondary: { backgroundColor: "#173247", padding: 12, borderRadius: 11, alignItems: "center", marginTop: 8 },
+  button: { backgroundColor: "#0B9872", padding: 15, borderRadius: 13, alignItems: "center", marginTop: 13, borderWidth: 1, borderColor: "#16C79A" },
+  secondary: { backgroundColor: "#132B40", padding: 12, borderRadius: 11, alignItems: "center", marginTop: 8 },
   buttonText: { color: "#F5FFFA", fontWeight: "900", fontSize: 11 },
   secondaryText: { color: "#F4F7FA", fontWeight: "800", fontSize: 11 },
   message: { color: "#86EFAC", fontSize: 11, fontWeight: "700", marginTop: 10, lineHeight: 18 },
   messageLight: { color: "#166534" },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 19, marginBottom: 3 },
   refresh: { color: "#86EFAC", fontWeight: "900", fontSize: 11 },
-  item: { backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 15, padding: 11, marginTop: 9, flexDirection: "row", alignItems: "center", gap: 10 },
-  itemPhoto: { width: 60, height: 60, borderRadius: 11, overflow: "hidden", backgroundColor: "#173247", borderWidth: 1, borderColor: "#29475D", alignItems: "center", justifyContent: "center" },
+  item: { backgroundColor: "#10213D", borderColor: "#29466F", borderWidth: 1, borderRadius: 15, padding: 11, marginTop: 9, flexDirection: "row", alignItems: "center", gap: 10 },
+  itemPhoto: { width: 60, height: 60, borderRadius: 11, overflow: "hidden", backgroundColor: "#132B40", borderWidth: 1, borderColor: "#29466F", alignItems: "center", justifyContent: "center" },
   itemPhotoImage: { width: "100%", height: "100%" },
-  itemPhotoPlaceholder: { color: "#D7B56D", fontSize: 24 },
+  itemPhotoPlaceholder: { color: "#F5C542", fontSize: 24 },
   itemDetails: { flex: 1, minWidth: 0 },
   name: { color: "#F4F7FA", fontWeight: "900", fontSize: 13 },
-  price: { color: "#D7B56D", fontSize: 10, marginTop: 5, fontWeight: "800" },
+  price: { color: "#F5C542", fontSize: 10, marginTop: 5, fontWeight: "800" },
   actions: { gap: 6 },
   small: { backgroundColor: "#173D36", paddingHorizontal: 11, paddingVertical: 9, borderRadius: 9, borderWidth: 1, borderColor: "#28634F" },
 });

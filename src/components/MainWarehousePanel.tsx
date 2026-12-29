@@ -33,14 +33,14 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
   const [notice, setNotice] = useState("");
 
   const palette = useMemo(() => ({
-    bg: darkMode ? "#102438" : "#FFFFFF",
+    bg: darkMode ? "#10213D" : "#FFFFFF",
     card: darkMode ? "#132B40" : "#F8FAFC",
-    border: darkMode ? "#35546B" : "#DCE5EC",
+    border: darkMode ? "#29466F" : "#DCE5EC",
     text: darkMode ? "#F4F7FA" : "#142D42",
     muted: darkMode ? "#B8C7D5" : "#526477",
-    green: "#16785C",
-    gold: "#D7B56D",
-    input: darkMode ? "#0B1B2A" : "#FFFFFF",
+    green: "#0B9872",
+    gold: "#F5C542",
+    input: darkMode ? "#061127" : "#FFFFFF",
   }), [darkMode]);
 
   const load = useCallback(async () => {
@@ -144,7 +144,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
     </View>
     <Text style={[s.section, { color: palette.text }]}>Hamisha kwenda tawi</Text>
     <View style={s.branchRow}>
-      {branches.map(branch => <Pressable key={branch.id} disabled={hasPendingTransfer} onPress={() => { setDestinationBranchId(branch.id); setTransferDrafts({}); }} style={[s.chip, { borderColor: destinationBranchId === branch.id ? palette.green : palette.border, backgroundColor: destinationBranchId === branch.id ? (darkMode ? "#173D36" : "#DCFCE7") : palette.card }]}><Text style={{ color: destinationBranchId === branch.id ? (darkMode ? "#86EFAC" : "#166534") : palette.text, fontSize: 11, fontWeight: "800" }}>{branch.name}</Text></Pressable>)}
+      {branches.map(branch => <Pressable key={branch.id} disabled={hasPendingTransfer} onPress={() => { setDestinationBranchId(branch.id); setTransferDrafts({}); }} style={[s.chip, { borderColor: destinationBranchId === branch.id ? palette.green : palette.border, backgroundColor: destinationBranchId === branch.id ? (darkMode ? "#173D36" : "#DCFCE7") : palette.card }]}><Text style={{ color: destinationBranchId === branch.id ? (darkMode ? "#8CE8C4" : "#166534") : palette.text, fontSize: 11, fontWeight: "800" }}>{branch.name}</Text></Pressable>)}
     </View>
     {loading && <ActivityIndicator color={palette.green} />}
     {activeProducts.map(product => {
