@@ -8,7 +8,7 @@
     "backgroundColor": "#FFFFFF",
     "newArchEnabled": true,
     "scheme": "gunxsmartbusiness",
-    "icon": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
+    "icon": "./assets/gunx-smart-business.png",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.gunx.smartbusiness"
@@ -16,7 +16,7 @@
     "android": {
       "package": "com.gunx.smartbusiness",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
+        "foregroundImage": "./assets/gunx-smart-business.png",
         "backgroundColor": "#FFFFFF"
       }
     },
@@ -29,7 +29,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
+          "image": "./assets/gunx-smart-business.png",
           "imageWidth": 400,
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF"
