@@ -457,16 +457,6 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           </>}
       </View>
 
-      <View style={[s.bottomNavNew,darkMode&&s.bottomNavDark]}>
-        <View style={[s.bottomNavNewItem,s.bottomNavNewActive]}><Text style={s.bottomNavNewIcon}>⌂</Text><Text style={s.bottomNavNewLabel}>Nyumbani</Text></View>
-        <Pressable onPress={() => onNavigate("POS")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>🛒</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>POS</Text></Pressable>
-        <Pressable onPress={() => onNavigate("Stock")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>▣</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Stock</Text></Pressable>
-        <Pressable onPress={() => onNavigate("Reports")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>▤</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Ripoti</Text></Pressable>
-        <Pressable onPress={() => onNavigate("Settings")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>⚙</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Zaidi</Text></Pressable>
-      </View>
-      <Text style={[s.footerPrivacyNew,darkMode&&s.dashboardMuted]}>Your Business, Your Data, Your Privacy.</Text>
-    </View>
-
     <Modal visible={notificationsOpen} transparent animationType="fade" onRequestClose={() => setNotificationsOpen(false)}>
       <Pressable style={s.modalBackdrop} onPress={() => setNotificationsOpen(false)}>
         <Pressable style={[s.notificationPanel,darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}]} onPress={() => {}}>
@@ -734,10 +724,5 @@ const s = StyleSheet.create({
   bottomNavNew: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", borderWidth:1, borderColor:"#DDE4EC", borderRadius:14, padding:5, backgroundColor:"#F8FAFC", marginTop:2 },
   bottomNavNewItem: { flex:1, minWidth:0, minHeight:48, alignItems:"center", justifyContent:"center", gap:2, borderRadius:10 },
   bottomNavNewActive: { backgroundColor:"#DCFCE7" },
-  bottomNavNewIcon: { color:"#15803D", fontSize:19, fontWeight:"900" },
-  bottomNavNewIconDark: { color:"#F1F5F9" },
-  bottomNavNewLabel: { color:"#15803D", fontSize:9, fontWeight:"900" },
-  bottomNavNewLabelDark: { color:"#F1F5F9" },
-  footerPrivacyNew: { color:"#64748B", fontSize:9, textAlign:"center", marginTop:10 },
 
 });
