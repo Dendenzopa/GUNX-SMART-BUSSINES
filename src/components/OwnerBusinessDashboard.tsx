@@ -44,7 +44,7 @@ function profileFromUser(user: any) {
 }
 
 
-export default function OwnerBusinessDashboard({ darkMode, shopId, sales, products, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
+export default function OwnerBusinessDashboard({ darkMode, shopId, sales, products, expenses, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
   const [businessName, setBusinessName] = useState("Biashara Yangu");
   const [ownerName, setOwnerName] = useState("Mmiliki wa Biashara");
   const [ownerEmail, setOwnerEmail] = useState("");
