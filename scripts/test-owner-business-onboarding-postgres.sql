@@ -2,16 +2,16 @@
 -- Run with: psql -v ON_ERROR_STOP=1 -f scripts/test-owner-business-onboarding-postgres.sql
 
 create extension if not exists pgcrypto;
+select 'create role anon nologin' where not exists (select 1 from pg_roles where rolname='anon') \gexec
+select 'create role authenticated nologin' where not exists (select 1 from pg_roles where rolname='authenticated') \gexec
+
 create schema auth;
 create table auth.users(id uuid primary key);
 create or replace function auth.uid()
 returns uuid language sql stable
-as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+as $ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
 grant usage on schema auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
-
-select 'create role anon nologin' where not exists (select 1 from pg_roles where rolname='anon') \gexec
-select 'create role authenticated nologin' where not exists (select 1 from pg_roles where rolname='authenticated') \gexec
 
 insert into auth.users(id) values
  ('11111111-1111-4111-8111-111111111111'),
