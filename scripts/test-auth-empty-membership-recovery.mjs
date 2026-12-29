@@ -3,14 +3,15 @@ import { readFileSync } from "node:fs";
 
 const authGate = readFileSync("src/components/AuthGate.tsx", "utf8");
 const emptyMembershipGuard = authGate.indexOf("if (!admin && !membership) {");
-const onboardingAssignment = authGate.indexOf("setNeedsShop(false);", emptyMembershipGuard);
-const unsafeOnboardingAssignment = authGate.indexOf("setNeedsShop(!hasMembership && !admin)");
+const ownershipCheck = authGate.indexOf('supabase.rpc("can_start_shop_onboarding")', emptyMembershipGuard);
+const failClosed = authGate.indexOf("onboardingCheck.error || typeof onboardingCheck.data !== \"boolean\"", ownershipCheck);
+const safeOnboarding = authGate.indexOf("setNeedsShop(true);", ownershipCheck);
 
 assert.ok(emptyMembershipGuard >= 0, "AuthGate must explicitly handle an empty membership result");
-assert.ok(onboardingAssignment > emptyMembershipGuard, "Empty membership must clear onboarding state before returning");
-assert.ok(authGate.includes("haijaonekana kwenye orodha ya wanachama"), "User must receive a clear membership recovery message");
-assert.ok(authGate.includes("usifungue biashara mpya"), "Existing owners must be warned not to create a duplicate shop");
-assert.ok(authGate.includes("return;"), "Empty membership guard must stop dashboard/onboarding resolution");
-assert.equal(unsafeOnboardingAssignment, -1, "An empty membership result must not automatically enter new-shop onboarding");
+assert.ok(ownershipCheck > emptyMembershipGuard, "Empty membership must be checked by the auth-bound ownership RPC");
+assert.ok(failClosed > ownershipCheck, "RPC errors and unexpected values must fail closed");
+assert.ok(safeOnboarding > failClosed, "Only a successful positive RPC result may enter first-time onboarding");
+assert.ok(authGate.includes("Akaunti hii ina historia ya biashara au uanachama"), "Existing accounts must be warned not to create a duplicate shop");
+assert.equal(authGate.includes("setNeedsShop(!hasMembership && !admin)"), false, "An empty membership result must not automatically enter onboarding");
 
-console.log("Empty-membership recovery guard passed. This test does not verify live Supabase ownership or restore onboarding for new users.");
+console.log("Empty-membership recovery guard passed. Live Supabase RPC deployment is not verified by this static test.");
