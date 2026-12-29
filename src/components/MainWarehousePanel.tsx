@@ -31,6 +31,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [warehouseTab, setWarehouseTab] = useState<"receive" | "transfer">("transfer");
 
   const palette = useMemo(() => ({
     bg: darkMode ? "#102438" : "#FFFFFF",
@@ -142,10 +143,14 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
       <Text style={[s.summaryLabel, { color: palette.muted }]}>BIDHAA ZENYE STOCK STOO KUU</Text>
       <Text style={[s.summaryValue, { color: palette.text }]}>{Object.values(balances).filter(value => value.quantity > 0).length}</Text>
     </View>
-    <Text style={[s.section, { color: palette.text }]}>Hamisha kwenda tawi</Text>
-    <View style={s.branchRow}>
-      {branches.map(branch => <Pressable key={branch.id} disabled={hasPendingTransfer} onPress={() => { setDestinationBranchId(branch.id); setTransferDrafts({}); }} style={[s.chip, { borderColor: destinationBranchId === branch.id ? palette.green : palette.border, backgroundColor: destinationBranchId === branch.id ? (darkMode ? "#173D36" : "#DCFCE7") : palette.card }]}><Text style={{ color: destinationBranchId === branch.id ? (darkMode ? "#86EFAC" : "#166534") : palette.text, fontSize: 11, fontWeight: "800" }}>{branch.name}</Text></Pressable>)}
+    <View style={s.warehouseTabs} accessibilityRole="tablist">
+      <Pressable accessibilityRole="tab" accessibilityState={{selected:warehouseTab==="receive"}} onPress={()=>setWarehouseTab("receive")} style={[s.warehouseTab,warehouseTab==="receive"&&s.warehouseTabActive]}><Text style={[s.warehouseTabText,warehouseTab==="receive"&&s.warehouseTabTextActive]}>Pokea Stock</Text></Pressable>
+      <Pressable accessibilityRole="tab" accessibilityState={{selected:warehouseTab==="transfer"}} onPress={()=>setWarehouseTab("transfer")} style={[s.warehouseTab,warehouseTab==="transfer"&&s.warehouseTabActive]}><Text style={[s.warehouseTabText,warehouseTab==="transfer"&&s.warehouseTabTextActive]}>Hamisha Stock</Text></Pressable>
     </View>
+    {warehouseTab === "transfer" && (
+      <>
+    )}
+    {warehouseTab === "receive" && <Text style={[s.section, { color: palette.text }]}>Pokea bidhaa kwenye Stoo Kuu</Text>}
     {loading && <ActivityIndicator color={palette.green} />}
     {activeProducts.map(product => {
       const balance = balances[product.id]?.quantity ?? 0;
@@ -169,6 +174,8 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
           </View>
         </View>
         {branches.map(branch => <Text key={branch.id} style={[s.muted, { color: palette.muted }]}>• {branch.name}: {branchLoadErrors[branch.id] ? "Haijapatikana" : (branchBalances[branch.id]?.[product.id] ?? 0) + " " + product.unit}</Text>)}
+        {warehouseTab === "receive" && (
+          <>
         <Text style={[s.section, { color: palette.text }]}>Pokea mzigo</Text>
         <View style={s.fieldRow}>
           <TextInput value={receiveDraft.quantity} editable={!receiveDraft.key} onChangeText={value => updateDraft(setReceiveDrafts, product.id, { quantity: value })} keyboardType="decimal-pad" placeholder="Idadi" placeholderTextColor={palette.muted} style={[s.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.input }]} />
@@ -180,6 +187,10 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
         </View>
         <Text style={[s.muted, { color: palette.muted }]}>Bei ya kununua ni kwa kipimo ulichochagua. {receiveUnit ? "Jumla ya base units: " + (Number(receiveDraft.quantity || 0) * receiveUnit.conversionFactor).toLocaleString("en-US") : "Stock itahifadhiwa kwa kipimo cha msingi."}</Text>
         <Pressable disabled={busyId === product.id + ":receive"} onPress={() => void receive(product)} style={[s.action, { backgroundColor: palette.green }, busyId === product.id + ":receive" && { opacity: 0.55 }]}><Text style={s.actionText}>{busyId === product.id + ":receive" ? "Inapokea..." : "Pokea Stoo Kuu"}</Text></Pressable>
+          </>
+        )}
+        {warehouseTab === "transfer" && (
+          <>
         <Text style={[s.section, { color: palette.text }]}>Hamisha kwenda tawi</Text>
         <View style={s.fieldRow}>
           <TextInput value={transferDraft.quantity} editable={!transferDraft.key} onChangeText={value => updateDraft(setTransferDrafts, product.id, { quantity: value })} keyboardType="decimal-pad" placeholder="Idadi" placeholderTextColor={palette.muted} style={[s.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.input }]} />
@@ -190,6 +201,8 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
           {options.map(option => <Pressable key={option.id} disabled={Boolean(transferDraft.key)} onPress={() => updateDraft(setTransferDrafts, product.id, { unitOptionId: option.id })} style={[s.chip, { borderColor: transferDraft.unitOptionId === option.id ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 10 }}>{option.unitName} × {option.conversionFactor}</Text></Pressable>)}
         </View>
         <Pressable disabled={busyId === product.id + ":transfer" || !destinationBranchId} onPress={() => void transfer(product)} style={[s.action, { backgroundColor: "#A87519" }, busyId === product.id + ":transfer" && { opacity: 0.55 }]}><Text style={s.actionText}>{busyId === product.id + ":transfer" ? "Inahamisha..." : "Thibitisha uhamisho"}</Text></Pressable>
+          </>
+        )}
       </View>;
     })}
     {!loading && !activeProducts.length && <Text style={[s.muted, { color: palette.muted }]}>Hakuna bidhaa bado. Ongeza bidhaa kwenye katalogi kwanza.</Text>}
@@ -199,6 +212,11 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
 
 const s = StyleSheet.create({
   panel: { marginTop: 14, padding: 15, borderRadius: 18, borderWidth: 1 },
+  warehouseTabs: { flexDirection: "row", gap: 7, padding: 5, marginTop: 12, borderRadius: 13, borderWidth: 1, borderColor: "#35546B", backgroundColor: "#0A2A66" },
+  warehouseTab: { flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", borderRadius: 9, paddingHorizontal: 6 },
+  warehouseTabActive: { backgroundColor: "#F5B800", borderWidth: 1, borderColor: "#E0A700" },
+  warehouseTabText: { color: "#D6E1EA", fontSize: 12, fontWeight: "900" },
+  warehouseTabTextActive: { color: "#17233A" },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },
   eyebrow: { fontSize: 9, fontWeight: "900", letterSpacing: 1.4 },
   title: { fontSize: 22, fontWeight: "900", marginTop: 3 },
