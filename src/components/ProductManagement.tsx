@@ -14,12 +14,12 @@ import type { Product } from "../domain/types";
 import ProductUnitOptionsPanel from "./ProductUnitOptionsPanel";
 import { saveProductUnitOption } from "../services/productUnits";
 
-type Props = { shopId: string | null; branchId: string | null; onProductsChanged: () => void; onRequestStockOut?: (product: Pick<Product, "id" | "name" | "stockQuantity" | "unit">) => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean; canManageOverride?: boolean };
+type Props = { shopId: string | null; branchId: string | null; onProductsChanged: () => void; onRequestStockOut?: (product: Pick<Product, "id" | "name" | "stockQuantity" | "unit">) => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean; canManageOverride?: boolean; transferPanel?: React.ReactNode };
 type SelectedImage = { uri: string; mimeType?: string | null };
 type DashboardMetric = { metric_date: string; sales_total: number | null; gross_profit: number | null; stock_in_quantity: number; stock_out_quantity: number };
 function makeMainStockKey() { return "main-receipt-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); }
 
-export default function ProductManagement({ shopId, branchId, onProductsChanged, onRequestStockOut, darkMode = true, language = "sw", canReceiveMainStock = true, canManageOverride }: Props) {
+export default function ProductManagement({ shopId, branchId, onProductsChanged, onRequestStockOut, darkMode = true, language = "sw", canReceiveMainStock = true, canManageOverride, transferPanel }: Props) {
   const scrollRef = useRef<ScrollView | null>(null);
   const [formTop, setFormTop] = useState(0);
   const [items, setItems] = useState<Product[]>([]);
@@ -315,8 +315,9 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       <View style={s.headerActions}><Pressable disabled={busy||!canManage} onPress={()=>{setActiveStockTab("add");scrollRef.current?.scrollTo({y:0,animated:true});}} style={[s.addTopButton,(busy||!canManage)&&{opacity:0.5}]}><Text style={s.addTopButtonText}>＋ Ongeza</Text></Pressable><View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View><Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={reset} style={[s.resetButton,(busy||Boolean(pendingReceiptKey))&&{opacity:0.5}]}><Text style={s.resetText}>Reset</Text></Pressable></View>
     </View>
     <View style={s.stockTabs}>
-      {([{id:"products",label:"Bidhaa"},{id:"add",label:"Ongeza"},{id:"summary",label:"Muhtasari"}] as const).map(tab=><Pressable key={tab.id} onPress={()=>setActiveStockTab(tab.id)} style={[s.stockTab,activeStockTab===tab.id&&s.stockTabActive]}><Text style={[s.stockTabText,activeStockTab===tab.id&&s.stockTabTextActive]}>{tab.label}</Text></Pressable>)}
+      {([{id:"products",label:"Bidhaa"},{id:"add",label:"Ongeza"},{id:"transfer",label:"Hamisha"},{id:"summary",label:"Muhtasari"}] as const).map(tab=><Pressable key={tab.id} onPress={()=>setActiveStockTab(tab.id)} style={[s.stockTab,activeStockTab===tab.id&&s.stockTabActive]}><Text style={[s.stockTabText,activeStockTab===tab.id&&s.stockTabTextActive]}>{tab.label}</Text></Pressable>)}
     </View>
+    {activeStockTab === "transfer" && <View style={{ gap: 8 }}>{transferPanel ?? <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Sehemu ya kuhamisha stock haipatikani kwa sasa.</Text>}</View>}
     {activeStockTab === "summary" && <>
     <View style={s.stockMetrics}>
       <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
