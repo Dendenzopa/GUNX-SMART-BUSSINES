@@ -162,6 +162,15 @@ jobs:
         run: |
           createdb gunx_branch_daily_close_test
           PGDATABASE=gunx_branch_daily_close_test psql -v ON_ERROR_STOP=1 -f scripts/test-branch-daily-close-postgres.sql
+      - name: Verify safe shop onboarding ownership RPC against disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          createdb gunx_safe_onboarding_test
+          PGDATABASE=gunx_safe_onboarding_test psql -v ON_ERROR_STOP=1 -f scripts/test-safe-shop-onboarding-postgres.sql
       - name: Run Pharmacy batch and FEFO migrations against disposable PostgreSQL
         env:
           PGHOST: 127.0.0.1
