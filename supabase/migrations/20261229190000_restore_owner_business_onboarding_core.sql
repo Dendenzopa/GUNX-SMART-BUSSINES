@@ -451,6 +451,11 @@ create trigger shops_business_mode_immutable
 before update of business_mode on public.shops
 for each row execute function public.prevent_shop_business_mode_change();
 
+-- Enforce one shop ownership and one shop membership per account at the database level,
+-- closing concurrent duplicate-onboarding races as well as direct RPC bypasses.
+create unique index if not exists shops_one_owner_per_account_idx on public.shops(owner_id);
+create unique index if not exists shop_members_one_shop_per_account_idx on public.shop_members(user_id);
+
 -- Harden both onboarding RPC overloads: a user can own/join only one shop and
 -- cannot create another shop by calling the RPC directly after bypassing the UI.
 create or replace function public.create_shop(p_name text)
