@@ -77,7 +77,7 @@ assert.match(app, /if\(effectiveRole!=="owner"\|\|isPlatformAdmin\)return/,
 assert.match(types, /imageUrl\?: string \| null/);
 assert.ok((app.match(/imageUrl:p\.image_url\?\?null/g) ?? []).length >= 3,
   "All product loading paths must retain image_url in the product model");
-assert.match(app, /p\.imageUrl\?<Image source=\{\{uri:p\.imageUrl\}\}/);
+assert.match(products, /p\.imageUrl\s*\?\s*<Image source=\{\{\s*uri:\s*p\.imageUrl\s*\}\}/,\n  "Product images must render in the single ProductManagement catalogue, not a duplicate App.tsx list");
 assert.match(app, /productThumb:/);
 assert.match(app, /bottomIcon:\{fontSize:27/);
 assert.match(app, /pageTitle:\{color:"#FFF",fontSize:26/);
