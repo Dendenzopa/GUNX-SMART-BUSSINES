@@ -47,6 +47,7 @@ const dateKey = (value: string | Date) => (value instanceof Date ? value : new D
 const completed = (sale: Sale) => sale.status === "completed" || sale.status === "partially_paid";
 
 export default function PosDashboard(p: Props) {
+  const [activeTab, setActiveTab] = useState<"overview" | "sell">("overview");
   const [range, setRange] = useState<"week" | "month" | "year">("week");
   const [chartWidth, setChartWidth] = useState(0);
   const [selectedChartIndex, setSelectedChartIndex] = useState<number | null>(null);
@@ -164,14 +165,24 @@ export default function PosDashboard(p: Props) {
   return (
     <View style={s.content}>
       <View style={s.titleRow}>
+        <View style={s.brandMark}><Text style={s.brandMarkText}>G</Text></View>
         <View style={{ flex: 1 }}>
-          <Text style={s.eyebrow}>GUNX SMART BUSINESS</Text><Text style={s.title}>{t("Muhtasari wa POS", "POS Overview")}</Text>
-          <Text style={s.muted}>{t("Mauzo na shughuli za biashara yako", "Your business sales and activity")}</Text>
+          <Text style={s.eyebrow}>GUNX SMART BUSINESS</Text><Text style={s.title}>{activeTab === "sell" ? t("Uza Bidhaa", "Sell Products") : t("Muhtasari", "Overview")}</Text>
+          <Text style={s.muted}>{activeTab === "sell" ? t("Tafuta bidhaa, ongeza kikapuni na kamilisha mauzo", "Find products, add to cart and complete the sale") : t("Mauzo na shughuli za biashara yako", "Your business sales and activity")}</Text>
         </View>
         <View style={s.status}>
           <View style={[s.dot, { backgroundColor: p.online === false ? "#F59E0B" : "#1E9E6A" }]} />
           <Text style={s.statusText}>{p.online === false ? "OFFLINE" : "ONLINE"}</Text>
         </View>
+      </View>
+
+      <View style={s.mainTabs}>
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: activeTab === "overview" }} onPress={() => setActiveTab("overview")} style={[s.mainTab, activeTab === "overview" && s.mainTabActive]}>
+          <Text style={[s.mainTabText, activeTab === "overview" && s.mainTabTextActive]}>{t("Muhtasari", "Overview")}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: activeTab === "sell" }} onPress={() => setActiveTab("sell")} style={[s.mainTab, activeTab === "sell" && s.mainTabActive]}>
+          <Text style={[s.mainTabText, activeTab === "sell" && s.mainTabTextActive]}>{t("Uza", "Sell")}{cartCount ? " · " + cartCount : ""}</Text>
+        </Pressable>
       </View>
 
       {p.online === false && (
@@ -180,6 +191,7 @@ export default function PosDashboard(p: Props) {
         </View>
       )}
 
+      {activeTab === "overview" && <View style={s.dashboardWorkspace}>
       <View style={s.hero}>
         <Text style={s.eyebrow}>{t("MAUZO YA LEO", "TODAY'S SALES")}</Text>
         <Text style={s.heroValue}>{formatTZS(todayTotal)}</Text>
@@ -242,7 +254,7 @@ export default function PosDashboard(p: Props) {
 
       <Text style={s.section}>{t("VITENDO VYA HARAKA", "QUICK ACTIONS")}</Text>
       <View style={s.quick}>
-        <Pressable style={s.quickBtn} onPress={() => setSearch("")}><Text style={s.quickIcon}>＋</Text><Text style={s.quickText}>{t("Uza", "Sell")}</Text></Pressable>
+        <Pressable style={s.quickBtn} onPress={() => { setSearch(""); setActiveTab("sell"); }}><Text style={s.quickIcon}>＋</Text><Text style={s.quickText}>{t("Uza", "Sell")}</Text></Pressable>
         {allowed("Stock") && <Pressable style={s.quickBtn} onPress={() => p.onNavigate("Stock")}><Text style={s.quickIcon}>▣</Text><Text style={s.quickText}>{t("Bidhaa", "Products")}</Text></Pressable>}
         {allowed("Expenses") && <Pressable style={s.quickBtn} onPress={() => p.onNavigate("Expenses")}><Text style={s.quickIcon}>↘</Text><Text style={s.quickText}>{t("Gharama", "Expenses")}</Text></Pressable>}
         {allowed("Reports") && <Pressable style={s.quickBtn} onPress={() => p.onNavigate("Reports")}><Text style={s.quickIcon}>▥</Text><Text style={s.quickText}>{t("Ripoti", "Reports")}</Text></Pressable>}
@@ -329,8 +341,25 @@ export default function PosDashboard(p: Props) {
         </View>
       )}
 
+      </View>}
+
+      {activeTab === "sell" && <View style={s.salesWorkspace}>
+      <View style={s.sellIntro}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.sellEyebrow}>{t("SEHEMU YA MAUZO", "SALES WORKSPACE")}</Text>
+          <Text style={s.sellTitle}>{t("Tayari kuuza?", "Ready to sell?")}</Text>
+          <Text style={s.sellCaption}>{t("Chagua bidhaa zilizo kwenye stock ya tawi hili.", "Choose products available in this branch stock.")}</Text>
+        </View>
+        <View style={s.sellCartBadge}>
+          <Text style={s.sellCartCount}>{cartCount}</Text>
+          <Text style={s.sellCartLabel}>{t("KIKAPU", "CART")}</Text>
+        </View>
+      </View>
       <View style={s.panel}>
-        <Text style={s.section}>{t("CHAGUA BIDHAA ZA KUUZA", "SELECT PRODUCTS TO SELL")}</Text>
+        <View style={s.row}>
+          <Text style={s.section}>{t("BIDHAA ZA KUUZA", "PRODUCTS")}</Text>
+          <Text style={s.productCount}>{visibleProducts.length} {t("bidhaa", "items")}</Text>
+        </View>
         <TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta bidhaa...", "Search products...")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.search} />
         <View style={s.grid}>
           {visibleProducts.map(product => {
@@ -369,11 +398,15 @@ export default function PosDashboard(p: Props) {
         {!visibleProducts.length && <Text style={s.muted}>{t("Hakuna bidhaa zinazolingana na utafutaji.", "No matching products.")}</Text>}
       </View>
 
-      <View style={s.panel}>
+      <View style={s.cartPanel}>
         <View style={s.row}>
-          <Text style={s.section}>{t("KIKAPU", "CART")} ({cartCount})</Text>
+          <View>
+            <Text style={s.section}>{t("KIKAPU CHAKO", "YOUR CART")}</Text>
+            <Text style={s.cartSubheading}>{cartCount} {t("vipengee vimechaguliwa", "items selected")}</Text>
+          </View>
           <Pressable disabled={!cartCount} onPress={p.onClearCart}><Text style={s.clear}>{t("Futa kikapu", "Clear cart")}</Text></Pressable>
         </View>
+        {!p.cart.length && <View style={s.emptyCart}><Text style={s.emptyCartIcon}>＋</Text><Text style={s.emptyCartTitle}>{t("Kikapu bado kitupu", "Your cart is empty")}</Text><Text style={s.muted}>{t("Chagua bidhaa hapo juu ili kuanza mauzo.", "Select a product above to start a sale.")}</Text></View>}
         {p.cart.map((line, index) => {
           const product = p.products.find(item => item.id === line.productId);
           if (!product) return null;
@@ -473,6 +506,8 @@ export default function PosDashboard(p: Props) {
         </Pressable>
       </View>
 
+      </View>}
+
       {!!p.notice && <Text style={s.notice}>{p.notice}</Text>}
     </View>
   );
@@ -481,8 +516,30 @@ export default function PosDashboard(p: Props) {
 function createStyles(darkMode: boolean) {
   const tone = (dark: string, light: string) => darkMode ? dark : light;
   return StyleSheet.create({
-  content: { padding: 16, paddingTop: 8, paddingBottom: 30, maxWidth: 980, width: "100%", alignSelf: "center", backgroundColor: tone("#04163A", "#F3F6FB") },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
+  content: { padding: 14, paddingTop: 10, paddingBottom: 34, maxWidth: 980, width: "100%", alignSelf: "center", backgroundColor: tone("#04163A", "#F3F6FB") },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 11, marginBottom: 14, padding: 13, borderRadius: 20, backgroundColor: tone("#08234F", "#FFFFFF"), borderWidth: 1, borderColor: tone("#1D477B", "#D8E1EE") },
+  brandMark: { width: 50, height: 50, borderRadius: 15, backgroundColor: "#0D347C", borderWidth: 1.5, borderColor: "#F5B800", alignItems: "center", justifyContent: "center" },
+  brandMarkText: { color: "#FFD54A", fontSize: 30, fontWeight: "900" },
+  mainTabs: { flexDirection: "row", gap: 7, marginBottom: 15, padding: 5, borderRadius: 16, backgroundColor: tone("#08234F", "#E6ECF5"), borderWidth: 1, borderColor: tone("#24518A", "#D5DCE8") },
+  mainTab: { flex: 1, minHeight: 48, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  mainTabActive: { backgroundColor: "#1E9E6A", shadowColor: "#1E9E6A", shadowOpacity: 0.22, shadowRadius: 8, elevation: 2 },
+  mainTabText: { color: tone("#C5D2DE", "#475569"), fontSize: 14, fontWeight: "900" },
+  mainTabTextActive: { color: "#FFFFFF" },
+  dashboardWorkspace: { width: "100%", gap: 2 },
+  salesWorkspace: { width: "100%", gap: 3 },
+  sellIntro: { flexDirection: "row", alignItems: "center", gap: 12, padding: 18, borderRadius: 20, backgroundColor: tone("#0A3476", "#FFFFFF"), borderWidth: 1.5, borderColor: tone("#1E9E6A", "#D5DCE8"), marginBottom: 13, shadowColor: "#000000", shadowOpacity: darkMode ? 0 : 0.06, shadowRadius: 10, elevation: darkMode ? 0 : 2 },
+  sellEyebrow: { color: "#1FC231", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 },
+  sellTitle: { color: tone("#FFFFFF", "#0B1B3A"), fontSize: 22, fontWeight: "900", marginTop: 5 },
+  sellCaption: { color: tone("#9DB2D6", "#5A6B8C"), fontSize: 12, fontWeight: "600", lineHeight: 18, marginTop: 4 },
+  sellCartBadge: { width: 64, height: 64, borderRadius: 17, backgroundColor: tone("#174A40", "#E8F8EF"), borderWidth: 1, borderColor: "#1E9E6A", alignItems: "center", justifyContent: "center" },
+  sellCartCount: { color: tone("#FFFFFF", "#065F46"), fontSize: 22, fontWeight: "900" },
+  sellCartLabel: { color: tone("#A7F3D0", "#065F46"), fontSize: 9, fontWeight: "900", letterSpacing: 0.7 },
+  productCount: { color: tone("#9DB2D6", "#5A6B8C"), fontSize: 11, fontWeight: "800" },
+  cartPanel: { backgroundColor: tone("#08234F", "#FFFFFF"), borderWidth: 1.5, borderColor: tone("#1E9E6A", "#C9D8D2"), borderRadius: 21, padding: 17, marginBottom: 15, shadowColor: "#000000", shadowOpacity: darkMode ? 0 : 0.06, shadowRadius: 10, elevation: darkMode ? 0 : 2 },
+  cartSubheading: { color: tone("#9DB2D6", "#5A6B8C"), fontSize: 11, fontWeight: "700", marginTop: 3 },
+  emptyCart: { alignItems: "center", justifyContent: "center", paddingVertical: 25, borderWidth: 1, borderStyle: "dashed", borderColor: tone("#456176", "#CBD5E1"), borderRadius: 13, marginTop: 12 },
+  emptyCartIcon: { color: "#1FC231", fontSize: 27, fontWeight: "900" },
+  emptyCartTitle: { color: tone("#F1F5F9", "#0B1B3A"), fontSize: 14, fontWeight: "900", marginTop: 7 },
   title: { color: tone("#F1F5F9", "#142D42"), fontSize: 24, fontWeight: "900" },
   muted: { color: tone("#B8C7D5", "#475569"), fontSize: 13, fontWeight: "600", marginTop: 6, lineHeight: 20 },
   status: { flexDirection: "row", alignItems: "center", gap: 6, padding: 9, borderRadius: 20, borderWidth: 1, borderColor: tone("#29475D", "#DCE5EC"), backgroundColor: tone("#0A2A66", "#FFFFFF") },
@@ -490,18 +547,18 @@ function createStyles(darkMode: boolean) {
   statusText: { color: tone("#D7E2EA", "#334155"), fontSize: 11, fontWeight: "900" },
   offline: { backgroundColor: tone("#332719", "#FFF7ED"), borderColor: tone("#9A6427", "#C2410C"), borderWidth: 1, borderRadius: 14, padding: 15, marginBottom: 13 },
   offlineText: { color: tone("#FFE0AD", "#7C2D12"), fontSize: 13, fontWeight: "700", lineHeight: 20 },
-  hero: { backgroundColor: "#126C4D", borderRadius: 18, borderWidth: 1, borderColor: "#1E9E6A", padding: 19, marginBottom: 12 },
+  hero: { backgroundColor: "#0A3476", borderRadius: 23, borderWidth: 1.5, borderColor: "#1E9E6A", padding: 22, marginBottom: 14, minHeight: 176, overflow: "hidden", shadowColor: "#000000", shadowOpacity: 0.12, shadowRadius: 12, elevation: 3 },
   eyebrow: { color: "#D1FAE5", fontSize: 12, fontWeight: "900", letterSpacing: 1.2 },
-  heroValue: { color: "#FFFFFF", fontSize: 30, fontWeight: "900", marginTop: 8 },
+  heroValue: { color: "#FFFFFF", fontSize: 35, fontWeight: "900", marginTop: 10, letterSpacing: 0.2 },
   compare: { color: "#ECFDF5", fontSize: 13, fontWeight: "800", marginTop: 7, lineHeight: 19 },
   spark: { height: 38, flexDirection: "row", alignItems: "flex-end", gap: 5, marginTop: 10 },
   sparkBar: { flex: 1, backgroundColor: tone("#A7F3D0", "#065F46"), borderRadius: 4 },
-  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 13 },
-  metric: { width: "47%", minHeight: 108, backgroundColor: tone("#0A2A66", "#FFFFFF"), borderRadius: 17, borderWidth: 1, borderColor: tone("rgba(255,255,255,0.10)", "#D5DCE8"), padding: 15, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.045, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: darkMode ? 0 : 1 },
+  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 15 },
+  metric: { width: "48%", minHeight: 122, backgroundColor: tone("#0B2B60", "#FFFFFF"), borderRadius: 19, borderWidth: 1.4, borderColor: tone("#244B80", "#D5DCE8"), padding: 15, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.06, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: darkMode ? 0 : 2 },
   metricIcon: { color: "#1E9E6A", fontSize: 18, fontWeight: "900" },
   metricLabel: { color: tone("#C5D2DE", "#475569"), fontSize: 11, fontWeight: "900", marginTop: 7, lineHeight: 16 },
   metricValue: { color: tone("#F2C879", "#14532D"), fontSize: 18, fontWeight: "900", marginTop: 8 },
-  panel: { backgroundColor: tone("#0A2A66", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), borderRadius: 18, padding: 16, marginBottom: 14, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.04, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: darkMode ? 0 : 1 },
+  panel: { backgroundColor: tone("#0A2859", "#FFFFFF"), borderWidth: 1, borderColor: tone("#244B80", "#DCE3ED"), borderRadius: 20, padding: 16, marginBottom: 14, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.055, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: darkMode ? 0 : 2 },
   section: { color: tone("#F1F5F9", "#0F172A"), fontSize: 14, fontWeight: "900", letterSpacing: 0.3, lineHeight: 20 },
   branchList: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 10 },
   branchChip: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: "#456176", backgroundColor: tone("#0D347C", "#F8FAFC") },
@@ -554,22 +611,22 @@ function createStyles(darkMode: boolean) {
   alertTitle: { color: tone("#F8C77B", "#7C2D12"), fontSize: 13, fontWeight: "900" },
   alertButton: { backgroundColor: tone("#9A6427", "#D97706"), borderRadius: 10, paddingHorizontal: 11, paddingVertical: 11, minHeight: 42, justifyContent: "center" },
   alertButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
-  search: { backgroundColor: tone("#0D347C", "#F8FAFC"), borderWidth: 1, borderColor: tone("rgba(255,255,255,0.18)", "#CBD5E1"), borderRadius: 12, color: tone("#F1F5F9", "#0F172A"), paddingHorizontal: 15, paddingVertical: 13, minHeight: 52, marginVertical: 12, fontSize: 14 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  productCard: { width: "47%", backgroundColor: tone("#0D347C", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), borderRadius: 15, padding: 12, minHeight: 174 },
-  productImage: { height: 88, backgroundColor: tone("#173247", "#E2E8F0"), borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 8 },
+  search: { backgroundColor: tone("#061B3E", "#F8FAFC"), borderWidth: 1.4, borderColor: tone("#315D91", "#CBD5E1"), borderRadius: 15, color: tone("#F1F5F9", "#0F172A"), paddingHorizontal: 16, paddingVertical: 14, minHeight: 54, marginVertical: 13, fontSize: 15 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  productCard: { width: "48%", backgroundColor: tone("#0B2B60", "#FFFFFF"), borderWidth: 1.3, borderColor: tone("#315B91", "#D5DCE8"), borderRadius: 19, padding: 11, minHeight: 205, shadowColor: "#000000", shadowOpacity: darkMode ? 0 : 0.07, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: darkMode ? 0 : 2 },
+  productImage: { height: 104, backgroundColor: tone("#061B3E", "#E8EEF6"), borderRadius: 13, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 10 },
   productMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5, marginTop: 4 },
   skuText: { color: tone("#94A3B8", "#64748B"), fontSize: 9, flex: 1 },
   stockBadge: { paddingHorizontal: 6, paddingVertical: 4, borderRadius: 6 },
   stockBadgeText: { color: "#FFFFFF", fontSize: 8, fontWeight: "900" },
   price: { color: tone("#F2C879", "#14532D"), fontSize: 13, fontWeight: "900", marginTop: 7 },
-  addButton: { minHeight: 36, borderRadius: 9, backgroundColor: tone("#174A40", "#D1FAE5"), alignItems: "center", justifyContent: "center", paddingHorizontal: 7, marginTop: 8 },
-  addButtonText: { color: tone("#A7F3D0", "#064E3B"), fontSize: 12, fontWeight: "900" },
+  addButton: { minHeight: 44, borderRadius: 12, backgroundColor: "#1E9E6A", alignItems: "center", justifyContent: "center", paddingHorizontal: 7, marginTop: 10, shadowColor: "#1E9E6A", shadowOpacity: 0.2, shadowRadius: 5, elevation: 1 },
+  addButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   packButton: { minHeight: 34, borderRadius: 9, borderWidth: 1, borderColor: tone("#9A6427", "#D97706"), alignItems: "center", justifyContent: "center", paddingHorizontal: 6, marginTop: 6 },
   packButtonText: { color: tone("#F2C879", "#854D0E"), fontSize: 11, fontWeight: "800" },
   clear: { color: tone("#F08A91", "#BE123C"), fontSize: 10, fontWeight: "900" },
   total: { color: tone("#F2C879", "#14532D"), fontSize: 21, fontWeight: "900", marginTop: 15 },
-  paymentPanel: { marginTop: 14, padding: 13, borderRadius: 14, borderWidth: 1, borderColor: tone("#36556B", "#CBD5E1"), backgroundColor: tone("#0D347C", "#F8FAFC") },
+  paymentPanel: { marginTop: 15, padding: 15, borderRadius: 17, borderWidth: 1.2, borderColor: tone("#315B91", "#CBD5E1"), backgroundColor: tone("#061B3E", "#F8FAFC") },
   paymentRow: { marginTop: 11, paddingBottom: 11, borderBottomWidth: 1, borderBottomColor: tone("#29475D", "#E2E8F0"), gap: 8 },
   paymentMethodList: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
   paymentMethod: { borderRadius: 9, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), paddingHorizontal: 10, paddingVertical: 9, backgroundColor: tone("#0A2A66", "#FFFFFF") },
@@ -592,7 +649,7 @@ function createStyles(darkMode: boolean) {
   paymentBalance: { color: tone("#F1F5F9", "#142D42"), fontSize: 15, fontWeight: "900", marginTop: 5 },
   customerPanel: { marginTop: 12, padding: 11, borderRadius: 12, borderWidth: 1, borderColor: tone("#36556B", "#CBD5E1") },
   customerSelected: { color: tone("#A7F3D0", "#065F46"), fontSize: 12, fontWeight: "900", marginTop: 8 },
-  checkout: { minHeight: 50, backgroundColor: "#1E9E6A", borderRadius: 13, alignItems: "center", justifyContent: "center", marginTop: 10 },
+  checkout: { minHeight: 56, backgroundColor: "#1E9E6A", borderRadius: 15, alignItems: "center", justifyContent: "center", marginTop: 13, shadowColor: "#1E9E6A", shadowOpacity: 0.2, shadowRadius: 7, elevation: 2 },
   checkoutText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" },
   checkoutDisabled: { backgroundColor: tone("#174A40", "#DCFCE7") },
   checkoutDisabledText: { color: tone("#A7F3D0", "#166534") },
