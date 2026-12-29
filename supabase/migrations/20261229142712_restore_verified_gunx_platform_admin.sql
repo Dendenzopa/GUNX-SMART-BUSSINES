@@ -1,6 +1,6 @@
 -- Restore the trusted GUNX platform administrator gate after the production
--- database recovery. Only the verified application-owner Auth account is seeded.
--- Business owners remain separate from platform administrators.
+-- database recovery. The platform Super Admin is the separately verified
+-- platform-owner Auth account; business-owner accounts remain separate.
 
 create table if not exists public.platform_admins (
   user_id uuid primary key references auth.users(id) on delete restrict,
@@ -28,11 +28,19 @@ $function$;
 revoke all on function public.is_platform_admin() from public, anon;
 grant execute on function public.is_platform_admin() to authenticated;
 
+-- Remove the previously misassigned business-owner account from the platform
+-- administrator allowlist, then provision the confirmed Super Admin account.
+delete from public.platform_admins pa
+using auth.users u
+where pa.user_id = u.id
+  and lower(u.email) = lower('mopalimo01@gmail.com');
+
 insert into public.platform_admins (user_id, note)
-select id, 'Verified GUNX application owner account; provisioned during database recovery'
+select id, 'Confirmed GUNX platform Super Admin account'
 from auth.users
-where lower(email) = lower('mopalimo01@gmail.com')
-on conflict (user_id) do nothing;
+where lower(email) = lower('eliaspaulmarwa505@gmail.com')
+on conflict (user_id) do update
+set note = excluded.note;
 
 do $verify$
 begin
@@ -40,9 +48,18 @@ begin
     select 1
     from public.platform_admins pa
     join auth.users u on u.id = pa.user_id
+    where lower(u.email) = lower('eliaspaulmarwa505@gmail.com')
+  ) then
+    raise exception 'Confirmed GUNX platform Super Admin account was not provisioned';
+  end if;
+
+  if exists (
+    select 1
+    from public.platform_admins pa
+    join auth.users u on u.id = pa.user_id
     where lower(u.email) = lower('mopalimo01@gmail.com')
   ) then
-    raise exception 'Expected GUNX app owner Auth account was not provisioned';
+    raise exception 'Business-owner account must not remain a platform Super Admin';
   end if;
 end;
 $verify$;
