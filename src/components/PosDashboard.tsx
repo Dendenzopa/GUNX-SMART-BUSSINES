@@ -45,6 +45,19 @@ type Props = {
 const TZ = "Africa/Dar_es_Salaam";
 const dateKey = (value: string | Date) => (value instanceof Date ? value : new Date(value)).toLocaleDateString("en-CA", { timeZone: TZ });
 const completed = (sale: Sale) => sale.status === "completed" || sale.status === "partially_paid";
+const PRODUCT_UNIT_COLORS: Record<string, string> = {
+  piece: "#333333", pc: "#333333", kipande: "#333333",
+  crate: "#D94141", kreti: "#D94141",
+  dozen: "#2878D0", dazeni: "#2878D0", doz: "#2878D0",
+  pack: "#239653", pakiti: "#239653", pkt: "#239653",
+  box: "#E58B21", sanduku: "#E58B21",
+  carton: "#8755C5", katoni: "#8755C5", ctn: "#8755C5",
+  pair: "#9A704D", jozi: "#9A704D",
+  bale: "#168C8C", bala: "#168C8C",
+  sack: "#C52A9D", gunia: "#C52A9D",
+  bundle: "#344F91", fungu: "#344F91",
+};
+const productUnitColor = (name: string) => PRODUCT_UNIT_COLORS[name.trim().toLowerCase()] ?? "#344F91";
 
 export default function PosDashboard(p: Props) {
     const [activeTab, setActiveTab] = useState<"overview" | "sell">("overview");
@@ -373,8 +386,8 @@ export default function PosDashboard(p: Props) {
                   <Text style={s.addButtonText}>{p.pharmacyMode ? t("Ongeza", "Add") + " " + (detail?.base_unit ?? product.unit) : t("Ongeza kipimo 1", "Add 1 unit")}</Text>
                 </Pressable>
                 {!p.pharmacyMode && p.productUnitOptions.filter(option => option.productId === product.id && option.active).map(option => (
-                  <Pressable key={option.id} disabled={product.stockQuantity<option.conversionFactor} style={[s.packButton,product.stockQuantity<option.conversionFactor&&{opacity:0.4}]} onPress={() => p.onAdd(product, option.unitName, option.conversionFactor, option.id, option.sellingPrice)}>
-                    <Text style={s.packButtonText}>{t("Uza ", "Sell ")}{option.unitName} · {formatTZS(option.sellingPrice)} ({option.conversionFactor} {product.unit})</Text>
+                  <Pressable key={option.id} disabled={product.stockQuantity<option.conversionFactor} style={[s.packButton,{borderColor:productUnitColor(option.unitName),backgroundColor:productUnitColor(option.unitName)+"22"},product.stockQuantity<option.conversionFactor&&{opacity:0.4}]} onPress={() => p.onAdd(product, option.unitName, option.conversionFactor, option.id, option.sellingPrice)}>
+                    <Text style={[s.packButtonText,{color:productUnitColor(option.unitName)}]}>{t("Uza ", "Sell ")}{option.unitName} · {formatTZS(option.sellingPrice)} ({option.conversionFactor} {product.unit})</Text>
                   </Pressable>
                 ))}
                 {p.pharmacyMode && detail?.pack_unit && (
