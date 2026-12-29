@@ -147,9 +147,10 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
       <Pressable accessibilityRole="tab" accessibilityState={{selected:warehouseTab==="receive"}} onPress={()=>setWarehouseTab("receive")} style={[s.warehouseTab,warehouseTab==="receive"&&s.warehouseTabActive]}><Text style={[s.warehouseTabText,warehouseTab==="receive"&&s.warehouseTabTextActive]}>Pokea Stock</Text></Pressable>
       <Pressable accessibilityRole="tab" accessibilityState={{selected:warehouseTab==="transfer"}} onPress={()=>setWarehouseTab("transfer")} style={[s.warehouseTab,warehouseTab==="transfer"&&s.warehouseTabActive]}><Text style={[s.warehouseTabText,warehouseTab==="transfer"&&s.warehouseTabTextActive]}>Hamisha Stock</Text></Pressable>
     </View>
-    {warehouseTab === "transfer" && (
-      <>
-    )}
+    <Text style={[s.section, { color: palette.text }]}>Chagua duka la kupokea</Text>
+    <View style={s.branchRow}>
+      {branches.map(branch => <Pressable key={branch.id} disabled={hasPendingTransfer} onPress={() => { setDestinationBranchId(branch.id); setTransferDrafts({}); }} style={[s.chip, { borderColor: destinationBranchId === branch.id ? palette.green : palette.border, backgroundColor: destinationBranchId === branch.id ? (darkMode ? "#173D36" : "#DCFCE7") : palette.card }]}><Text style={{ color: destinationBranchId === branch.id ? (darkMode ? "#86EFAC" : "#166534") : palette.text, fontSize: 11, fontWeight: "800" }}>{branch.name}</Text></Pressable>)}
+    </View>
     {warehouseTab === "receive" && <Text style={[s.section, { color: palette.text }]}>Pokea bidhaa kwenye Stoo Kuu</Text>}
     {loading && <ActivityIndicator color={palette.green} />}
     {activeProducts.map(product => {
