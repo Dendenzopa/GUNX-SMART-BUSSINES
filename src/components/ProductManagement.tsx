@@ -46,6 +46,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
   const [message, setMessage] = useState("");
   const [canManage, setCanManage] = useState(false);
   const [canViewCost, setCanViewCost] = useState(false);
+  const [stockTab, setStockTab] = useState<"summary" | "products" | "add">("summary");
 
   async function load() {
     if (!supabase || !shopId || !branchId) { setItems([]); setStockHistory([]); setDashboardMetrics([]); setDashboardLoaded(false); return; }
@@ -310,8 +311,13 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Stock Dashboard</Text>
         <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Dhibiti bidhaa, vipimo, bei na salio la stoo sehemu moja.</Text>
       </View>
-      <View style={s.headerActions}><Pressable disabled={busy||!canManage} onPress={()=>scrollRef.current?.scrollTo({y:formTop,animated:true})} style={[s.addTopButton,(busy||!canManage)&&{opacity:0.5}]}><Text style={s.addTopButtonText}>＋ Ongeza</Text></Pressable><View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View><Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={reset} style={[s.resetButton,(busy||Boolean(pendingReceiptKey))&&{opacity:0.5}]}><Text style={s.resetText}>Reset</Text></Pressable></View>
+      <View style={s.headerActions}><Pressable disabled={busy||!canManage} onPress={()=>setStockTab("add")} style={[s.addTopButton,(busy||!canManage)&&{opacity:0.5}]}><Text style={s.addTopButtonText}>＋ Ongeza</Text></Pressable><View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View><Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={reset} style={[s.resetButton,(busy||Boolean(pendingReceiptKey))&&{opacity:0.5}]}><Text style={s.resetText}>Reset</Text></Pressable></View>
     </View>
+    <View style={s.stockTabs} accessibilityRole="tablist">
+      {([{id:"summary",label:"Muhtasari"},{id:"products",label:"Bidhaa"},{id:"add",label:"Ongeza"}] as const).map(tab=><Pressable key={tab.id} accessibilityRole="tab" accessibilityState={{selected:stockTab===tab.id}} onPress={()=>setStockTab(tab.id)} style={[s.stockTab,stockTab===tab.id&&s.stockTabActive]}><Text style={[s.stockTabText,stockTab===tab.id&&s.stockTabTextActive]}>{tab.label}</Text></Pressable>)}
+    </View>
+    {stockTab === "summary" && (
+      <>
     <View style={s.stockMetrics}>
       <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
         <Text style={s.stockMetricLabel}>MTAJI WA STOCK</Text>
@@ -404,6 +410,10 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         </View>;
       }) : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Hakuna historia ya stock kwenye tawi hili bado.</Text>}
     </View>
+      </>
+    )}
+    {stockTab === "add" && (
+      <>
     {canManage ? <View onLayout={event=>setFormTop(event.nativeEvent.layout.y)} style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <View style={s.sectionTop}>
         <View style={s.sectionMarker} />
@@ -454,6 +464,10 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       {!!message && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
     </View> : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Kubadilisha katalogi, picha, kuficha au kurejesha bidhaa kunaruhusiwa kwa Owner na Manager mwenye ruhusa ya products.manage.</Text>}
     {!!message && !canManage && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
+      </>
+    )}
+    {stockTab === "products" && (
+      <>
     <View style={s.row}><Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Katalogi ya bidhaa ({items.filter(p => p.active).length})</Text><Pressable onPress={load}><Text style={[s.refresh, !darkMode && { color: "#087A5A" }]}>Refresh</Text></Pressable></View>
     {busy && <ActivityIndicator color="#43C99A"/>}
     {items.map(p => <View key={p.id} style={{ marginTop: 9 }}>
@@ -483,11 +497,18 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       />
     </View>)}
     {!busy && items.length === 0 && <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Bado hakuna bidhaa. Ongeza bidhaa ya kwanza hapo juu.</Text>}
+      </>
+    )}
   </ScrollView>;
 }
 
 const s = StyleSheet.create({
   content: { paddingBottom: 28 },
+  stockTabs: { flexDirection: "row", gap: 7, padding: 5, marginTop: 8, marginBottom: 9, borderRadius: 13, borderWidth: 1, borderColor: "#35546B", backgroundColor: "#0A2A66" },
+  stockTab: { flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", borderRadius: 9, paddingHorizontal: 5 },
+  stockTabActive: { backgroundColor: "#F5B800", borderWidth: 1, borderColor: "#E0A700" },
+  stockTabText: { color: "#D6E1EA", fontSize: 12, fontWeight: "900" },
+  stockTabTextActive: { color: "#17233A" },
   stockMetrics: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginBottom: 12 },
   stockMetric: { width: "48%", flexGrow: 1, minHeight: 90, backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 14, padding: 12, justifyContent: "space-between" },
   stockMetricLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" },
@@ -498,91 +519,3 @@ const s = StyleSheet.create({
   reorderItemLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" },
   reorderBadge: { color: "#F2C879", backgroundColor: "#3A2F12", overflow: "hidden", borderRadius: 20, paddingHorizontal: 9, paddingVertical: 6, fontSize: 10, fontWeight: "900" },
   reorderEmpty: { backgroundColor: "#173D36", borderColor: "#28634F", borderWidth: 1, borderRadius: 10, padding: 10, marginTop: 8 },
-  historyItem: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#132B40", borderColor: "#35546B", borderWidth: 1, borderRadius: 11, padding: 11, marginTop: 8 },
-  historyQuantity: { fontSize: 13, fontWeight: "900" },
-  chartMetricRow: { flexDirection: "row", alignItems: "flex-start", gap: 9, marginTop: 12 },
-  chartDay: { color: "#B8C7D5", width: 35, fontSize: 10, fontWeight: "900", paddingTop: 2 },
-  chartMetricBody: { flex: 1, gap: 4 },
-  chartLegendRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  chartLegend: { color: "#B8C7D5", fontSize: 9, fontWeight: "700" },
-  chartValue: { color: "#F4F7FA", fontSize: 9, fontWeight: "900" },
-  chartTrack: { height: 6, borderRadius: 8, backgroundColor: "#29475D", overflow: "hidden" },
-  chartFill: { height: "100%", borderRadius: 8 },
-
-  intro: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 },
-  introCopy: { flex: 1 },
-  eyebrow: { color: "#75E0B8", fontSize: 10, fontWeight: "900", letterSpacing: 1.8, marginBottom: 5 },
-  title: { color: "#F4F7FA", fontSize: 25, fontWeight: "900", letterSpacing: -0.5 },
-  copy: { color: "#B8C7D5", fontSize: 12, lineHeight: 19, marginTop: 5 },
-  headerActions: { alignItems: "center", gap: 7 },
-  addTopButton: { backgroundColor: "#16785C", borderWidth: 1, borderColor: "#43C99A", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9 },
-  addTopButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
-  resetButton: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 9, borderWidth: 1, borderColor: "#D7B56D", backgroundColor: "#173247" },
-  resetText: { color: "#F2D99F", fontSize: 10, fontWeight: "900", letterSpacing: 0.6 },
-  countBadge: { minWidth: 62, minHeight: 62, borderRadius: 17, backgroundColor: "#173D36", borderWidth: 1, borderColor: "#D7B56D", alignItems: "center", justifyContent: "center", padding: 7 },
-  countValue: { color: "#F2D99F", fontSize: 22, fontWeight: "900" },
-  countLabel: { color: "#75E0B8", fontSize: 8, fontWeight: "900", letterSpacing: 1 },
-  panel: { backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 17, padding: 17, marginTop: 10 },
-  sectionTop: { flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 14 },
-  sectionMarker: { width: 4, height: 21, borderRadius: 4, backgroundColor: "#D7B56D" },
-  heading: { color: "#FFF", fontSize: 16, fontWeight: "900" },
-  label: { color: "#CBD5E1", fontSize: 10, fontWeight: "900", letterSpacing: 1.1, marginTop: 12, marginBottom: 8 },
-  photoEditor: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, backgroundColor: "#F8FAFC", borderWidth: 1, borderColor: "#DCE5EC", marginBottom: 10 },
-  photoEditorDark: { backgroundColor: "#13283B", borderColor: "#35546B" },
-  photoPreview: { width: 92, height: 92, flexShrink: 0, borderRadius: 12, overflow: "hidden", backgroundColor: "#EEF2F7", borderWidth: 1, borderColor: "#D6DEE8" },
-  photoPreviewDark: { backgroundColor: "#1D354A", borderColor: "#456178" },
-  photoImage: { width: "100%", height: "100%" },
-  photoEmpty: { flex: 1, alignItems: "center", justifyContent: "center" },
-  photoGlyph: { color: "#64748B", fontSize: 30, fontWeight: "900" },
-  photoEmptyText: { color: "#64748B", fontSize: 8, fontWeight: "900", letterSpacing: 1.1, marginTop: 3 },
-  photoActions: { flex: 1, minWidth: 0, gap: 8 },
-  photoActionRow: { flexDirection: "row", alignItems: "stretch", gap: 8 },
-  photoButton: { flex: 1, minWidth: 0, minHeight: 42, backgroundColor: "#16785C", borderRadius: 9, paddingHorizontal: 7, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
-  photoButtonSecondary: { flex: 1, minWidth: 0, minHeight: 42, backgroundColor: "#EAF7F1", borderWidth: 1, borderColor: "#B7E4CE", borderRadius: 9, paddingHorizontal: 7, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
-  photoButtonSecondaryDark: { backgroundColor: "#1B3D3A", borderColor: "#397B65" },
-  photoButtonIcon: { color: "#F2D99F", fontSize: 14, fontWeight: "900" },
-  photoButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", flexShrink: 1 },
-  photoHint: { color: "#64748B", fontSize: 9, lineHeight: 13, fontWeight: "600" },
-  autoSummary: { marginTop: 14, padding: 13, borderRadius: 13, backgroundColor: "#EAF7F1", borderWidth: 1, borderColor: "#B7E4CE", gap: 10 },
-  autoSummaryDark: { backgroundColor: "#164638", borderColor: "#28634F" },
-  autoSummaryTitle: { color: "#087451", fontSize: 11, fontWeight: "900", letterSpacing: 0.8 },
-  autoSummaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  autoSummaryLabel: { color: "#166534", fontSize: 10, fontWeight: "700", flex: 1 },
-  autoSummaryValue: { color: "#142D42", fontSize: 12, fontWeight: "900", textAlign: "right" },
-  formSectionHeader: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 12, marginBottom: 5 },
-  formSectionNumber: { width: 25, height: 25, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  formSectionNumberText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
-  unitColorDot: { width: 7, height: 7, borderRadius: 4, marginRight: 5 },
-  unitPresetGrid: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 5 },
-  unitPresetButton: { borderWidth: 1.2, borderColor: "#456178", backgroundColor: "#173247", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 7, flexDirection: "row", alignItems: "center", minWidth: "29%", justifyContent: "center" },
-  unitPresetActive: { borderColor: "#43C99A", backgroundColor: "#17634D" },
-  unitPresetText: { color: "#DCE8F5", fontSize: 9, fontWeight: "800" },
-  unitPresetTextActive: { color: "#FFFFFF" },
-  fieldGroup: { marginTop: 10, gap: 5 },
-  initialStockNote: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 12, padding: 11, borderRadius: 10, backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0" },
-  initialStockNoteDark: { backgroundColor: "#173D36", borderColor: "#28634F" },
-  initialStockLabel: { color: "#166534", fontSize: 11, fontWeight: "800" },
-  initialStockValue: { color: "#166534", fontSize: 14, fontWeight: "900" },
-  initialStockHint: { color: "#475569", fontSize: 10, fontWeight: "600" },
-  fieldLabel: { color: "#475569", fontSize: 11, fontWeight: "800", letterSpacing: 0.1 },
-  fieldLabelDark: { color: "#DCE8F5" },
-  input: { backgroundColor: "#0B1B2A", borderColor: "#35546B", borderWidth: 1, borderRadius: 10, color: "#F4F7FA", paddingHorizontal: 13, paddingVertical: 12, marginTop: 0, fontSize: 13 },
-  inputLight: { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" },
-  button: { backgroundColor: "#16785C", padding: 15, borderRadius: 13, alignItems: "center", marginTop: 13, borderWidth: 1, borderColor: "#43C99A" },
-  secondary: { backgroundColor: "#173247", padding: 12, borderRadius: 11, alignItems: "center", marginTop: 8 },
-  buttonText: { color: "#F5FFFA", fontWeight: "900", fontSize: 11 },
-  secondaryText: { color: "#F4F7FA", fontWeight: "800", fontSize: 11 },
-  message: { color: "#86EFAC", fontSize: 11, fontWeight: "700", marginTop: 10, lineHeight: 18 },
-  messageLight: { color: "#166534" },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 19, marginBottom: 3 },
-  refresh: { color: "#86EFAC", fontWeight: "900", fontSize: 11 },
-  item: { backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 15, padding: 11, marginTop: 9, flexDirection: "row", alignItems: "center", gap: 10 },
-  itemPhoto: { width: 60, height: 60, borderRadius: 11, overflow: "hidden", backgroundColor: "#173247", borderWidth: 1, borderColor: "#29475D", alignItems: "center", justifyContent: "center" },
-  itemPhotoImage: { width: "100%", height: "100%" },
-  itemPhotoPlaceholder: { color: "#D7B56D", fontSize: 24 },
-  itemDetails: { flex: 1, minWidth: 0 },
-  name: { color: "#F4F7FA", fontWeight: "900", fontSize: 13 },
-  price: { color: "#D7B56D", fontSize: 10, marginTop: 5, fontWeight: "800" },
-  actions: { gap: 6 },
-  small: { backgroundColor: "#173D36", paddingHorizontal: 11, paddingVertical: 9, borderRadius: 9, borderWidth: 1, borderColor: "#28634F" },
-});
