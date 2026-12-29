@@ -219,6 +219,8 @@ jobs:
         run: npm run test:account-membership-verification
       - name: Account recovery security checks
         run: npm run test:account-recovery
+      - name: Google OAuth redirect, PKCE and build configuration checks
+        run: npm run test:google-oauth-config
       - name: Platform privacy and refund migration security checks
         run: npm run test:platform-privacy-migration
       - name: Product photo and premium UI security checks
