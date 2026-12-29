@@ -24,7 +24,8 @@
     "test:owner-branding-storage-contract": "node scripts/test-owner-branding-storage-contract.mjs",
     "test:owner-branding-delete-policy": "node scripts/test-owner-branding-delete-policy.mjs",
     "test:stock-out-client-contract": "node scripts/test-stock-out-client-contract.mjs",
-    "test:google-oauth-config": "node scripts/test-google-oauth-config.mjs"
+    "test:google-oauth-config": "node scripts/test-google-oauth-config.mjs",
+    "test:auth-empty-membership-recovery": "node scripts/test-auth-empty-membership-recovery.mjs"
   },
   "dependencies": {
     "expo": "~54.0.0",
