@@ -21,7 +21,6 @@ function makeMainStockKey() { return "main-receipt-" + Date.now().toString(36) +
 
 export default function ProductManagement({ shopId, branchId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true, canManageOverride }: Props) {
   const scrollRef = useRef<ScrollView | null>(null);
-  const [formTop, setFormTop] = useState(0);
   const [items, setItems] = useState<Product[]>([]);
   const [stockHistory, setStockHistory] = useState<Array<{ id: string; productName: string; quantityChange: number; movementType: string; createdAt: string; reason: string | null }>>([]);
   const [dashboardMetrics, setDashboardMetrics] = useState<DashboardMetric[]>([]);
@@ -414,7 +413,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
     )}
     {stockTab === "add" && (
       <>
-    {canManage ? <View onLayout={event=>setFormTop(event.nativeEvent.layout.y)} style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
+    {canManage ? <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <View style={s.sectionTop}>
         <View style={s.sectionMarker} />
         <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{editing ? "Hariri bidhaa" : "Ongeza bidhaa mpya"}</Text>
