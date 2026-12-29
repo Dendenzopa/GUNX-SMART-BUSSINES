@@ -324,18 +324,33 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      // An empty, successful membership query is not proof that this user has
-      // never owned a shop. The shops SELECT policy is membership-scoped, so a
-      // direct client query cannot safely distinguish a new user from an
-      // existing owner whose membership is missing. Do not send either case to
-      // create_shop: that could create a duplicate business for an existing owner.
-      // A narrowly scoped, auth.uid()-bound ownership-verification RPC is required
-      // before safely restoring automatic new-owner onboarding.
+      // Empty membership is ambiguous under membership-scoped RLS. Ask a
+      // narrow SECURITY DEFINER RPC that uses auth.uid() internally and returns
+      // only whether this account has ever been linked to a shop (as owner or
+      // member). Never query auth.users or bypass RLS from the client.
       if (!admin && !membership) {
-        setNeedsShop(false);
-        setMembershipCheckError(
-          "Akaunti imeingia, lakini haijaonekana kwenye orodha ya wanachama wa biashara. Ikiwa tayari una biashara ya GUNX, usifungue biashara mpya. Data yako haijafutwa; dashboard imefungwa hadi umiliki uthibitishwe. Wasiliana na msaada au jaribu tena baada ya marekebisho ya uthibitishaji."
-        );
+        const onboardingCheck = await supabase.rpc("can_start_shop_onboarding");
+        if (!active) return;
+        if (onboardingCheck.error || typeof onboardingCheck.data !== "boolean") {
+          setNeedsShop(false);
+          setMembershipCheckError(
+            "Imeshindikana kuthibitisha historia ya biashara ya akaunti hii. Kwa usalama, usifungue biashara mpya. Hakuna data iliyofutwa; dashboard imefungwa hadi uthibitishaji ukamilike."
+          );
+          setShopLoading(false);
+          return;
+        }
+        if (!onboardingCheck.data) {
+          setNeedsShop(false);
+          setMembershipCheckError(
+            "Akaunti hii ina historia ya biashara au uanachama, lakini membership haionekani. Usifungue biashara mpya. Data yako haijafutwa; dashboard imefungwa hadi uanachama urejeshwe kwa usalama."
+          );
+          setShopLoading(false);
+          return;
+        }
+        // Only an account with no existing shop ownership or membership may
+        // proceed to the normal owner onboarding flow.
+        setNeedsShop(true);
+        setMembershipCheckError(null);
         setShopLoading(false);
         return;
       }
