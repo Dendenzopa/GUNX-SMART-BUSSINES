@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "GUNX",
+    "name": "GUNX SMART BUSINESS",
     "slug": "gunx-smart-business",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#FFFFFF",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#04163A",
     "newArchEnabled": true,
     "scheme": "gunxsmartbusiness",
-    "icon": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
+    "icon": "./assets/gunx-smart-business.png",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.gunx.smartbusiness"
@@ -16,23 +16,38 @@
     "android": {
       "package": "com.gunx.smartbusiness",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
-        "backgroundColor": "#FFFFFF"
+        "foregroundImage": "./assets/gunx-smart-business.png",
+        "backgroundColor": "#04163A"
       }
     },
     "web": {
       "bundler": "metro",
-      "backgroundColor": "#FFFFFF",
-      "themeColor": "#FFFFFF"
+      "backgroundColor": "#04163A",
+      "themeColor": "#04163A"
     },
     "plugins": [
       [
         "expo-splash-screen",
         {
-          "image": "./assets/file_0000000053fc820e80926a65f6d512e7.png",
+          "image": "./assets/gunx-smart-business.png",
           "imageWidth": 400,
           "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF"
+          "backgroundColor": "#04163A"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "recordAudioAndroid": false,
+          "microphonePermission": false,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow GUNX SMART BUSINESS to use Face ID."
         }
       ],
       "expo-secure-store"
