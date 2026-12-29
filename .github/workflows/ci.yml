@@ -171,6 +171,15 @@ jobs:
         run: |
           createdb gunx_safe_onboarding_test
           PGDATABASE=gunx_safe_onboarding_test psql -v ON_ERROR_STOP=1 -f scripts/test-safe-shop-onboarding-postgres.sql
+      - name: Verify trusted platform admin owner bootstrap and deny self-promotion
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          createdb gunx_platform_admin_test
+          PGDATABASE=gunx_platform_admin_test psql -v ON_ERROR_STOP=1 -f scripts/test-platform-admin-bootstrap-postgres.sql
       - name: Run Pharmacy batch and FEFO migrations against disposable PostgreSQL
         env:
           PGHOST: 127.0.0.1
