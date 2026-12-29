@@ -46,13 +46,13 @@ select public.add_shop_member(
   '33333333-3333-4333-8333-333333333333',
   'cashier'
 );
-do $
+do $staff$
 begin
   if not exists (
     select 1 from public.shop_members
     where user_id='33333333-3333-4333-8333-333333333333' and role='cashier'
   ) then raise exception 'Owner could not add a cashier with the permitted role'; end if;
-end $;
+end $staff$;
 
 -- Owner A cannot see Owner B's shop or membership.
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
