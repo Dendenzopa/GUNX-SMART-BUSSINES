@@ -358,15 +358,16 @@ export default function PosDashboard(p: Props) {
                 <View style={s.productImage}>
                   {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : <Text style={{ color: "#F2C879", fontSize: 25 }}>▣</Text>}
                 </View>
-                <Text numberOfLines={2} style={s.productName}>{product.name}</Text>
+                <Text numberOfLines={2} style={s.productCardName}>{product.name}</Text>
+                <Text style={s.productUnit}>{t("Kipimo", "Unit")}: {product.unit}</Text>
                 <View style={s.productMetaRow}>
                   <Text numberOfLines={1} style={s.skuText}>{product.sku || "SKU —"}</Text>
                   <View style={[s.stockBadge,{backgroundColor:product.stockQuantity<=0?"#7F1D1D":product.stockQuantity<=product.reorderLevel?"#78350F":"#14532D"}]}>
                     <Text style={s.stockBadgeText}>{product.stockQuantity<=0?t("IMEISHA","OUT"):product.stockQuantity<=product.reorderLevel?t("CHINI","LOW"):t("IPO","IN STOCK")}</Text>
                   </View>
                 </View>
-                <Text style={s.price}>{formatTZS(product.sellingPrice)} / {product.unit}</Text>
-                <Text style={s.muted}>{t("Salio la tawi", "Branch balance")}: {product.stockQuantity} {product.unit}</Text>
+                <Text style={s.productRetail}>{t("Rejareja", "Retail")}: {formatTZS(product.sellingPrice)} / {product.unit}</Text>
+                <Text style={s.productStock}>{t("Stock", "Stock")}: {product.stockQuantity} {product.unit}</Text>
                 <Pressable disabled={product.stockQuantity<1} style={[s.addButton,product.stockQuantity<1&&{opacity:0.45}]} onPress={() => p.onAdd(product, p.pharmacyMode ? (detail?.base_unit ?? product.unit) : undefined, 1, undefined, p.pharmacyMode ? undefined : product.sellingPrice)}>
                   <Text style={s.addButtonText}>{p.pharmacyMode ? t("Ongeza", "Add") + " " + (detail?.base_unit ?? product.unit) : t("Ongeza kipimo 1", "Add 1 unit")}</Text>
                 </Pressable>
@@ -585,6 +586,11 @@ function createStyles(darkMode: boolean) {
   productCard: { width: "47%", backgroundColor: tone("#0D347C", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), borderRadius: 15, padding: 12, minHeight: 174 },
   productImage: { height: 88, backgroundColor: tone("#173247", "#E2E8F0"), borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 8 },
   productMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5, marginTop: 4 },
+  productCardName: { color: tone("#F7F9FF", "#1557B7"), fontSize: 15, fontWeight: "900", letterSpacing: 0.2, lineHeight: 20, textShadowColor: tone("#75C9FF", "#1557B7"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 5 },
+  productUnit: { color: tone("#75C9FF", "#087FD1"), fontSize: 13, fontWeight: "850", lineHeight: 18, textShadowColor: tone("#267BB0", "#087FD1"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
+  productStock: { color: tone("#54E39A", "#00834D"), fontSize: 14, fontWeight: "900", lineHeight: 19, textShadowColor: tone("#168A5A", "#00834D"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
+  productRetail: { color: tone("#F5CA58", "#B56A00"), fontSize: 14, fontWeight: "900", lineHeight: 19, textShadowColor: tone("#A87916", "#B56A00"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
+  productWholesale: { color: tone("#50DED1", "#008B83"), fontSize: 14, fontWeight: "900", lineHeight: 19, textShadowColor: tone("#128D84", "#008B83"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
   skuText: { color: tone("#B8C7D5", "#475569"), fontSize: 11, fontWeight: "600", flex: 1 },
   stockBadge: { paddingHorizontal: 6, paddingVertical: 4, borderRadius: 6 },
   stockBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
