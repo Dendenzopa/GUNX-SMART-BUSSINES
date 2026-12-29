@@ -14,12 +14,12 @@ import type { Product } from "../domain/types";
 import ProductUnitOptionsPanel from "./ProductUnitOptionsPanel";
 import { saveProductUnitOption } from "../services/productUnits";
 
-type Props = { shopId: string | null; branchId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean; canManageOverride?: boolean };
+type Props = { shopId: string | null; branchId: string | null; onProductsChanged: () => void; onRequestStockOut?: (product: Pick<Product, "id" | "name" | "stockQuantity" | "unit">) => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean; canManageOverride?: boolean };
 type SelectedImage = { uri: string; mimeType?: string | null };
 type DashboardMetric = { metric_date: string; sales_total: number | null; gross_profit: number | null; stock_in_quantity: number; stock_out_quantity: number };
 function makeMainStockKey() { return "main-receipt-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); }
 
-export default function ProductManagement({ shopId, branchId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true, canManageOverride }: Props) {
+export default function ProductManagement({ shopId, branchId, onProductsChanged, onRequestStockOut, darkMode = true, language = "sw", canReceiveMainStock = true, canManageOverride }: Props) {
   const scrollRef = useRef<ScrollView | null>(null);
   const [formTop, setFormTop] = useState(0);
   const [items, setItems] = useState<Product[]>([]);
@@ -475,12 +475,13 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
           <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{p.sku ? `SKU: ${p.sku} · ` : ""}{p.unit} · Stock {p.stockQuantity}</Text>
           <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>{canViewCost ? `Gharama ${formatTZS(p.costPrice)} · ` : ""}Bei {formatTZS(p.sellingPrice)}</Text>
         </View>
-        {canManage && <View style={s.actions}>
-          {p.active ? <>
+        <View style={s.actions}>
+          {p.active && onRequestStockOut && <Pressable onPress={() => onRequestStockOut(p)} style={s.small}><Text style={s.buttonText}>− Stock out</Text></Pressable>}
+          {canManage && (p.active ? <>
             <Pressable onPress={() => startEdit(p)} style={s.small}><Text style={s.buttonText}>Hariri</Text></Pressable>
             <Pressable onPress={() => archive(p)} style={s.small}><Text style={s.buttonText}>Ficha</Text></Pressable>
-          </> : <Pressable onPress={() => restore(p)} style={s.small}><Text style={s.buttonText}>Rejesha</Text></Pressable>}
-        </View>}
+          </> : <Pressable onPress={() => restore(p)} style={s.small}><Text style={s.buttonText}>Rejesha</Text></Pressable>)}
+        </View>
       </View>
       <ProductUnitOptionsPanel
         shopId={shopId}
