@@ -51,6 +51,7 @@ export default function PosDashboard(p: Props) {
   const [chartWidth, setChartWidth] = useState(0);
   const [selectedChartIndex, setSelectedChartIndex] = useState<number | null>(null);
   const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useState<"overview" | "sell">("overview");
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([{ id: "payment-1", method: "cash", provider: "", amount: "", reference: "" }]);
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [quantityDrafts, setQuantityDrafts] = useState<Record<string, string>>({});
@@ -180,6 +181,16 @@ export default function PosDashboard(p: Props) {
         </View>
       )}
 
+      <View style={s.posTabs} accessibilityRole="tablist">
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: activeTab === "overview" }} onPress={() => setActiveTab("overview")} style={[s.posTab, activeTab === "overview" && s.posTabActive]}>
+          <Text style={[s.posTabText, activeTab === "overview" && s.posTabTextActive]}>{t("Muhtasari", "Overview")}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: activeTab === "sell" }} onPress={() => setActiveTab("sell")} style={[s.posTab, activeTab === "sell" && s.posTabActive]}>
+          <Text style={[s.posTabText, activeTab === "sell" && s.posTabTextActive]}>{t("Uza", "Sell")}{cartCount > 0 ? " · " + cartCount : ""}</Text>
+        </Pressable>
+      </View>
+      {activeTab === "overview" ? (
+        <>
       <View style={s.hero}>
         <Text style={s.eyebrow}>{t("MAUZO YA LEO", "TODAY'S SALES")}</Text>
         <Text style={s.heroValue}>{formatTZS(todayTotal)}</Text>
@@ -329,6 +340,9 @@ export default function PosDashboard(p: Props) {
         </View>
       )}
 
+        </>
+      ) : (
+        <>
       <View style={s.panel}>
         <Text style={s.section}>{t("CHAGUA BIDHAA ZA KUUZA", "SELECT PRODUCTS TO SELL")}</Text>
         <TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta bidhaa...", "Search products...")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.search} />
@@ -474,6 +488,8 @@ export default function PosDashboard(p: Props) {
       </View>
 
       {!!p.notice && <Text style={s.notice}>{p.notice}</Text>}
+        </>
+      )}
     </View>
   );
 }
@@ -482,6 +498,11 @@ function createStyles(darkMode: boolean) {
   const tone = (dark: string, light: string) => darkMode ? dark : light;
   return StyleSheet.create({
   content: { padding: 16, paddingTop: 8, paddingBottom: 30, maxWidth: 980, width: "100%", alignSelf: "center", backgroundColor: tone("#04163A", "#F3F6FB") },
+  posTabs: { flexDirection: "row", gap: 7, padding: 5, marginBottom: 12, borderRadius: 13, borderWidth: 1, borderColor: tone("#29475D", "#DCE5EC"), backgroundColor: tone("#0A2A66", "#E8EEF5") },
+  posTab: { flex: 1, minHeight: 43, alignItems: "center", justifyContent: "center", borderRadius: 9, paddingHorizontal: 10 },
+  posTabActive: { backgroundColor: "#F5B800", borderWidth: 1, borderColor: "#E0A700" },
+  posTabText: { color: tone("#D6E1EA", "#475569"), fontSize: 13, fontWeight: "900" },
+  posTabTextActive: { color: "#17233A" },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
   title: { color: tone("#F1F5F9", "#142D42"), fontSize: 24, fontWeight: "900" },
   muted: { color: tone("#B8C7D5", "#475569"), fontSize: 13, fontWeight: "600", marginTop: 6, lineHeight: 20 },
@@ -599,4 +620,3 @@ function createStyles(darkMode: boolean) {
   notice: { color: tone("#D1FAE5", "#7C2D12"), backgroundColor: tone("#173D36", "#FFF7ED"), borderWidth: 1, borderColor: tone("#2B6A56", "#FDBA74"), padding: 15, borderRadius: 12, fontSize: 13, fontWeight: "700", lineHeight: 20, marginTop: 14 },
   });
 }
-

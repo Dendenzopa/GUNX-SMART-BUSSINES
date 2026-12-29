@@ -21,7 +21,6 @@ function makeMainStockKey() { return "main-receipt-" + Date.now().toString(36) +
 
 export default function ProductManagement({ shopId, branchId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true, canManageOverride }: Props) {
   const scrollRef = useRef<ScrollView | null>(null);
-  const [formTop, setFormTop] = useState(0);
   const [items, setItems] = useState<Product[]>([]);
   const [stockHistory, setStockHistory] = useState<Array<{ id: string; productName: string; quantityChange: number; movementType: string; createdAt: string; reason: string | null }>>([]);
   const [dashboardMetrics, setDashboardMetrics] = useState<DashboardMetric[]>([]);
@@ -46,6 +45,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
   const [message, setMessage] = useState("");
   const [canManage, setCanManage] = useState(false);
   const [canViewCost, setCanViewCost] = useState(false);
+  const [stockTab, setStockTab] = useState<"summary" | "products" | "add">("summary");
 
   async function load() {
     if (!supabase || !shopId || !branchId) { setItems([]); setStockHistory([]); setDashboardMetrics([]); setDashboardLoaded(false); return; }
@@ -310,8 +310,13 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Stock Dashboard</Text>
         <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Dhibiti bidhaa, vipimo, bei na salio la stoo sehemu moja.</Text>
       </View>
-      <View style={s.headerActions}><Pressable disabled={busy||!canManage} onPress={()=>scrollRef.current?.scrollTo({y:formTop,animated:true})} style={[s.addTopButton,(busy||!canManage)&&{opacity:0.5}]}><Text style={s.addTopButtonText}>＋ Ongeza</Text></Pressable><View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View><Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={reset} style={[s.resetButton,(busy||Boolean(pendingReceiptKey))&&{opacity:0.5}]}><Text style={s.resetText}>Reset</Text></Pressable></View>
+      <View style={s.headerActions}><Pressable disabled={busy||!canManage} onPress={()=>setStockTab("add")} style={[s.addTopButton,(busy||!canManage)&&{opacity:0.5}]}><Text style={s.addTopButtonText}>＋ Ongeza</Text></Pressable><View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View><Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={reset} style={[s.resetButton,(busy||Boolean(pendingReceiptKey))&&{opacity:0.5}]}><Text style={s.resetText}>Reset</Text></Pressable></View>
     </View>
+    <View style={s.stockTabs} accessibilityRole="tablist">
+      {([{id:"summary",label:"Muhtasari"},{id:"products",label:"Bidhaa"},{id:"add",label:"Ongeza"}] as const).map(tab=><Pressable key={tab.id} accessibilityRole="tab" accessibilityState={{selected:stockTab===tab.id}} onPress={()=>setStockTab(tab.id)} style={[s.stockTab,stockTab===tab.id&&s.stockTabActive]}><Text style={[s.stockTabText,stockTab===tab.id&&s.stockTabTextActive]}>{tab.label}</Text></Pressable>)}
+    </View>
+    {stockTab === "summary" && (
+      <>
     <View style={s.stockMetrics}>
       <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
         <Text style={s.stockMetricLabel}>MTAJI WA STOCK</Text>
@@ -404,7 +409,11 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         </View>;
       }) : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Hakuna historia ya stock kwenye tawi hili bado.</Text>}
     </View>
-    {canManage ? <View onLayout={event=>setFormTop(event.nativeEvent.layout.y)} style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
+      </>
+    )}
+    {stockTab === "add" && (
+      <>
+    {canManage ? <View style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <View style={s.sectionTop}>
         <View style={s.sectionMarker} />
         <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{editing ? "Hariri bidhaa" : "Ongeza bidhaa mpya"}</Text>
@@ -454,6 +463,10 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       {!!message && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
     </View> : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Kubadilisha katalogi, picha, kuficha au kurejesha bidhaa kunaruhusiwa kwa Owner na Manager mwenye ruhusa ya products.manage.</Text>}
     {!!message && !canManage && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
+      </>
+    )}
+    {stockTab === "products" && (
+      <>
     <View style={s.row}><Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Katalogi ya bidhaa ({items.filter(p => p.active).length})</Text><Pressable onPress={load}><Text style={[s.refresh, !darkMode && { color: "#087A5A" }]}>Refresh</Text></Pressable></View>
     {busy && <ActivityIndicator color="#43C99A"/>}
     {items.map(p => <View key={p.id} style={{ marginTop: 9 }}>
@@ -483,10 +496,13 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       />
     </View>)}
     {!busy && items.length === 0 && <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Bado hakuna bidhaa. Ongeza bidhaa ya kwanza hapo juu.</Text>}
+      </>
+    )}
   </ScrollView>;
 }
 
 const s = StyleSheet.create({
+
   content: { paddingBottom: 28 },
   stockMetrics: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginBottom: 12 },
   stockMetric: { width: "48%", flexGrow: 1, minHeight: 90, backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 14, padding: 12, justifyContent: "space-between" },
@@ -585,4 +601,19 @@ const s = StyleSheet.create({
   price: { color: "#D7B56D", fontSize: 10, marginTop: 5, fontWeight: "800" },
   actions: { gap: 6 },
   small: { backgroundColor: "#173D36", paddingHorizontal: 11, paddingVertical: 9, borderRadius: 9, borderWidth: 1, borderColor: "#28634F" },
+  stockTabs: { flexDirection: "row", gap: 7, padding: 5, marginTop: 8, marginBottom: 9, borderRadius: 13, borderWidth: 1, borderColor: "#35546B", backgroundColor: "#0A2A66" },
+  stockTab: { flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", borderRadius: 9, paddingHorizontal: 5 },
+  stockTabActive: { backgroundColor: "#F5B800", borderWidth: 1, borderColor: "#E0A700" },
+  stockTabText: { color: "#D6E1EA", fontSize: 12, fontWeight: "900" },
+  stockTabTextActive: { color: "#17233A" },
+  stockMetrics: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginBottom: 12 },
+  stockMetric: { width: "48%", flexGrow: 1, minHeight: 90, backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 14, padding: 12, justifyContent: "space-between" },
+  stockMetricLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" },
+  stockMetricLabel: { color: "#B8C7D5", fontSize: 9, fontWeight: "900", letterSpacing: 0.65 },
+  stockMetricValue: { color: "#F4F7FA", fontSize: 17, fontWeight: "900", marginTop: 8 },
+  stockSection: { backgroundColor: "#102438", borderColor: "#29475D", borderWidth: 1, borderRadius: 16, padding: 13, marginBottom: 12 },
+  reorderItem: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#132B40", borderColor: "#35546B", borderWidth: 1, borderRadius: 11, padding: 11, marginTop: 8 },
+  reorderItemLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" },
+  reorderBadge: { color: "#F2C879", backgroundColor: "#3A2F12", overflow: "hidden", borderRadius: 20, paddingHorizontal: 9, paddingVertical: 6, fontSize: 10, fontWeight: "900" },
+  reorderEmpty: { backgroundColor: "#173D36", borderColor: "#28634F", borderWidth: 1, borderRadius: 10, padding: 10, marginTop: 8 },
 });
