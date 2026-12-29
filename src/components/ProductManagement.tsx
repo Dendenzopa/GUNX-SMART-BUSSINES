@@ -46,6 +46,8 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
   const [message, setMessage] = useState("");
   const [canManage, setCanManage] = useState(false);
   const [canViewCost, setCanViewCost] = useState(false);
+  const [activeStockTab, setActiveStockTab] = useState<"products" | "add" | "summary">("products");
+  const [stockSearch, setStockSearch] = useState("");
 
   async function load() {
     if (!supabase || !shopId || !branchId) { setItems([]); setStockHistory([]); setDashboardMetrics([]); setDashboardLoaded(false); return; }
@@ -310,8 +312,12 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         <Text style={[s.title, !darkMode && { color: "#142D42" }]}>Stock Dashboard</Text>
         <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Dhibiti bidhaa, vipimo, bei na salio la stoo sehemu moja.</Text>
       </View>
-      <View style={s.headerActions}><Pressable disabled={busy||!canManage} onPress={()=>scrollRef.current?.scrollTo({y:formTop,animated:true})} style={[s.addTopButton,(busy||!canManage)&&{opacity:0.5}]}><Text style={s.addTopButtonText}>＋ Ongeza</Text></Pressable><View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View><Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={reset} style={[s.resetButton,(busy||Boolean(pendingReceiptKey))&&{opacity:0.5}]}><Text style={s.resetText}>Reset</Text></Pressable></View>
+      <View style={s.headerActions}><Pressable disabled={busy||!canManage} onPress={()=>{setActiveStockTab("add");scrollRef.current?.scrollTo({y:0,animated:true});}} style={[s.addTopButton,(busy||!canManage)&&{opacity:0.5}]}><Text style={s.addTopButtonText}>＋ Ongeza</Text></Pressable><View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View><Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={reset} style={[s.resetButton,(busy||Boolean(pendingReceiptKey))&&{opacity:0.5}]}><Text style={s.resetText}>Reset</Text></Pressable></View>
     </View>
+    <View style={s.stockTabs}>
+      {([{id:"products",label:"Bidhaa"},{id:"add",label:"Ongeza"},{id:"summary",label:"Muhtasari"}] as const).map(tab=><Pressable key={tab.id} onPress={()=>setActiveStockTab(tab.id)} style={[s.stockTab,activeStockTab===tab.id&&s.stockTabActive]}><Text style={[s.stockTabText,activeStockTab===tab.id&&s.stockTabTextActive]}>{tab.label}</Text></Pressable>)}
+    </View>
+    {activeStockTab === "summary" && <>
     <View style={s.stockMetrics}>
       <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
         <Text style={s.stockMetricLabel}>MTAJI WA STOCK</Text>
@@ -404,7 +410,8 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         </View>;
       }) : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Hakuna historia ya stock kwenye tawi hili bado.</Text>}
     </View>
-    {canManage ? <View onLayout={event=>setFormTop(event.nativeEvent.layout.y)} style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
+    </>}
+    {activeStockTab === "add" && (canManage ? <View onLayout={event=>setFormTop(event.nativeEvent.layout.y)} style={[s.panel, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" }]}>
       <View style={s.sectionTop}>
         <View style={s.sectionMarker} />
         <Text style={[s.heading, !darkMode && { color: "#142D42" }]}>{editing ? "Hariri bidhaa" : "Ongeza bidhaa mpya"}</Text>
@@ -452,11 +459,13 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       <Pressable disabled={busy} onPress={save} style={[s.button, busy && { opacity: 0.6 }]}><Text style={s.buttonText}>{busy ? "Inahifadhi..." : editing ? "Hifadhi mabadiliko" : "＋  Ongeza bidhaa"}</Text></Pressable>
       {editing && <Pressable disabled={busy} onPress={reset} style={s.secondary}><Text style={s.secondaryText}>Ghairi uhariri</Text></Pressable>}
       {!!message && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
-    </View> : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Kubadilisha katalogi, picha, kuficha au kurejesha bidhaa kunaruhusiwa kwa Owner na Manager mwenye ruhusa ya products.manage.</Text>}
+    </View> : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Kubadilisha katalogi, picha, kuficha au kurejesha bidhaa kunaruhusiwa kwa Owner na Manager mwenye ruhusa ya products.manage.</Text>)}
     {!!message && !canManage && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
-    <View style={s.row}><Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Katalogi ya bidhaa ({items.filter(p => p.active).length})</Text><Pressable onPress={load}><Text style={[s.refresh, !darkMode && { color: "#087A5A" }]}>Refresh</Text></Pressable></View>
+    {activeStockTab === "products" && <>
+    <View style={s.row}><Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Bidhaa ({items.filter(p => p.active).length})</Text><Pressable onPress={load}><Text style={[s.refresh, !darkMode && { color: "#087A5A" }]}>Refresh</Text></Pressable></View>
+    <NativeTextInput value={stockSearch} onChangeText={setStockSearch} placeholder="Tafuta bidhaa au SKU..." placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.stockSearch,!darkMode&&s.stockSearchLight]}/>
     {busy && <ActivityIndicator color="#16C79A"/>}
-    {items.map(p => <View key={p.id} style={{ marginTop: 9 }}>
+    {items.filter(p=>(p.name+" "+(p.sku??"")).toLowerCase().includes(stockSearch.trim().toLowerCase())).map(p => <View key={p.id} style={{ marginTop: 9 }}>
       <View style={[s.item, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC", marginTop: 0 }]}>
         <View style={s.itemPhoto}>
           {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={s.itemPhotoImage} resizeMode="cover"/> : <Text style={s.itemPhotoPlaceholder}>▣</Text>}
@@ -482,12 +491,20 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         onChanged={onProductsChanged}
       />
     </View>)}
-    {!busy && items.length === 0 && <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Bado hakuna bidhaa. Ongeza bidhaa ya kwanza hapo juu.</Text>}
+    {!busy && items.filter(p=>p.active&&p.name.toLowerCase().includes(stockSearch.trim().toLowerCase())).length === 0 && <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{stockSearch.trim() ? "Hakuna bidhaa inayolingana na utafutaji." : "Bado hakuna bidhaa. Ongeza bidhaa ya kwanza hapo juu."}</Text>}
+    </>}
   </ScrollView>;
 }
 
 const s = StyleSheet.create({
   content: { paddingBottom: 28 },
+  stockTabs: { flexDirection: "row", gap: 6, padding: 5, borderRadius: 13, backgroundColor: "#061127", borderWidth: 1, borderColor: "#29466F", marginBottom: 12 },
+  stockTab: { flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", borderRadius: 10, paddingHorizontal: 5 },
+  stockTabActive: { backgroundColor: "#0B9872", borderWidth: 1, borderColor: "#16C79A" },
+  stockTabText: { color: "#B8C7D5", fontSize: 11, fontWeight: "900" },
+  stockTabTextActive: { color: "#FFFFFF" },
+  stockSearch: { minHeight: 46, borderRadius: 11, borderWidth: 1, borderColor: "#29466F", backgroundColor: "#061127", color: "#F4F7FA", paddingHorizontal: 13, marginTop: 5, marginBottom: 10, fontSize: 13 },
+  stockSearchLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC", color: "#142D42" },
   stockMetrics: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginBottom: 12 },
   stockMetric: { width: "48%", flexGrow: 1, minHeight: 90, backgroundColor: "#10213D", borderColor: "#29466F", borderWidth: 1, borderRadius: 14, padding: 12, justifyContent: "space-between" },
   stockMetricLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" },
