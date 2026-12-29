@@ -10,7 +10,8 @@ const environment = read(".env.example");
 
 assert.equal(appConfig.scheme, "gunxsmartbusiness");
 assert.match(authGate, /const AUTH_REDIRECT_URL = "gunxsmartbusiness:\/\/auth\/callback"/);
-assert.match(authGate, /const WEB_AUTH_REDIRECT_URL = "https:\/\/gunx-smart-business-2j2qj0knd-dendenzopa\.vercel\.app"/);
+assert.match(authGate, /window\.location\.origin/);
+assert.doesNotMatch(authGate, /gunx-smart-business-2j2qj0knd-dendenzopa/);
 assert.match(authGate, /exchangeCodeForSession\(authCode\)/);
 assert.match(authGate, /provider: "google"/);
 assert.match(supabaseClient, /flowType: "pkce"/);
@@ -22,7 +23,7 @@ assert.match(workflow, /"\$EXPO_PUBLIC_SUPABASE_URL" != "https:\/\/qejfhjpopsgae
 assert.match(workflow, /\[ -z "\$EXPO_PUBLIC_SUPABASE_ANON_KEY" \]/);
 
 for (const path of ["App.tsx", "src/components/StaffManagement.tsx"]) {
-  assert.match(read(path), /https:\/\/gunx-smart-business-2j2qj0knd-dendenzopa\.vercel\.app/);
+  assert.doesNotMatch(read(path), /gunx-smart-business-2j2qj0knd-dendenzopa/);
 }
 
 console.log("Google OAuth redirect, PKCE, and build configuration checks passed.");
