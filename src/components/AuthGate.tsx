@@ -324,6 +324,22 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      // An empty, successful membership query is not proof that this user has
+      // never owned a shop. The shops SELECT policy is membership-scoped, so a
+      // direct client query cannot safely distinguish a new user from an
+      // existing owner whose membership is missing. Do not send either case to
+      // create_shop: that could create a duplicate business for an existing owner.
+      // A narrowly scoped, auth.uid()-bound ownership-verification RPC is required
+      // before safely restoring automatic new-owner onboarding.
+      if (!admin && !membership) {
+        setNeedsShop(false);
+        setMembershipCheckError(
+          "Akaunti imeingia, lakini haijaonekana kwenye orodha ya wanachama wa biashara. Ikiwa tayari una biashara ya GUNX, usifungue biashara mpya. Data yako haijafutwa; dashboard imefungwa hadi umiliki uthibitishwe. Wasiliana na msaada au jaribu tena baada ya marekebisho ya uthibitishaji."
+        );
+        setShopLoading(false);
+        return;
+      }
+
       let resolvedBusinessMode: BusinessMode = "general_business";
       if (!admin && membership?.shop_id) {
         let shopModeResult = await supabase.from("shops").select("business_mode").eq("id", membership.shop_id).maybeSingle();
@@ -348,8 +364,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       setBusinessMode(resolvedBusinessMode);
       setBusinessModeSelected(Boolean(membership) || admin);
       setIsPlatformAdmin(admin);
-      const hasMembership = Boolean(membership);
-      setNeedsShop(!hasMembership && !admin);
+      setNeedsShop(false);
       setInviteMembershipPending(false);
       setMembershipCheckError(null);
       const metadata = session.user.user_metadata ?? {};
