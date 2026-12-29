@@ -459,13 +459,13 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       <Pressable disabled={busy} onPress={save} style={[s.button, busy && { opacity: 0.6 }]}><Text style={s.buttonText}>{busy ? "Inahifadhi..." : editing ? "Hifadhi mabadiliko" : "＋  Ongeza bidhaa"}</Text></Pressable>
       {editing && <Pressable disabled={busy} onPress={reset} style={s.secondary}><Text style={s.secondaryText}>Ghairi uhariri</Text></Pressable>}
       {!!message && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
-    </View> : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Kubadilisha katalogi, picha, kuficha au kurejesha bidhaa kunaruhusiwa kwa Owner na Manager mwenye ruhusa ya products.manage.</Text>)}}
+    </View> : <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Kubadilisha katalogi, picha, kuficha au kurejesha bidhaa kunaruhusiwa kwa Owner na Manager mwenye ruhusa ya products.manage.</Text>)}
     {!!message && !canManage && <Text style={[s.message, !darkMode && s.messageLight]}>{message}</Text>}
     {activeStockTab === "products" && <>
     <View style={s.row}><Text style={[s.heading, !darkMode && { color: "#142D42" }]}>Bidhaa ({items.filter(p => p.active).length})</Text><Pressable onPress={load}><Text style={[s.refresh, !darkMode && { color: "#087A5A" }]}>Refresh</Text></Pressable></View>
     <NativeTextInput value={stockSearch} onChangeText={setStockSearch} placeholder="Tafuta bidhaa au SKU..." placeholderTextColor={darkMode ? "#9FB0C0" : "#64748B"} style={[s.stockSearch,!darkMode&&s.stockSearchLight]}/>
     {busy && <ActivityIndicator color="#16C79A"/>}
-    {items.filter(p=>p.name.toLowerCase().includes(stockSearch.trim().toLowerCase())).map(p => <View key={p.id} style={{ marginTop: 9 }}>
+    {items.filter(p=>(p.name+" "+(p.sku??"")).toLowerCase().includes(stockSearch.trim().toLowerCase())).map(p => <View key={p.id} style={{ marginTop: 9 }}>
       <View style={[s.item, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC", marginTop: 0 }]}>
         <View style={s.itemPhoto}>
           {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={s.itemPhotoImage} resizeMode="cover"/> : <Text style={s.itemPhotoPlaceholder}>▣</Text>}
