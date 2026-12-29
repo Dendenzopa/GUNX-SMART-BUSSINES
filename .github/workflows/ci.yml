@@ -199,6 +199,10 @@ jobs:
         run: npm ls expo expo-asset expo-audio --all
       - name: TypeScript check
         run: npm run typecheck
+      - name: Authentication empty-membership and safe onboarding regression checks
+        run: |
+          npm run test:auth-empty-membership-recovery
+          npm run test:safe-shop-onboarding-check
       - name: Refund allocation regression tests
         run: npm run test:refund-allocation
       - name: Employee invitation migration static security checks
