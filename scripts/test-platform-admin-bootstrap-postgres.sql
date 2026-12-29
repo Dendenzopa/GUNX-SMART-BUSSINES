@@ -1,9 +1,18 @@
 \set ON_ERROR_STOP on
 
--- Disposable PostgreSQL contract test for the trusted platform-admin bootstrap.
+-- Disposable PostgreSQL contract test. Supabase-like containers may already
+-- provide anon/authenticated roles, so create only missing roles.
 create schema if not exists auth;
-create role anon nologin;
-create role authenticated nologin;
+do $roles$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then
+    create role anon nologin;
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+    create role authenticated nologin;
+  end if;
+end;
+$roles$;
 
 create table auth.users (
   id uuid primary key,
@@ -25,7 +34,6 @@ insert into auth.users(id, email) values
 
 \ir ../supabase/migrations/20261229142712_restore_verified_gunx_platform_admin.sql
 
--- The confirmed Super Admin must be recognized as platform admin.
 select set_config('request.jwt.claim.sub', '5900a919-6e11-4f94-9420-db4cf6515e31', false);
 set role authenticated;
 do $$
@@ -37,7 +45,6 @@ end;
 $$;
 reset role;
 
--- The business-owner account and an ordinary account must not be platform admins.
 select set_config('request.jwt.claim.sub', '77453241-b0f9-4e76-9cb1-640947c23c9f', false);
 set role authenticated;
 do $$
