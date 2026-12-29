@@ -18,6 +18,7 @@
     "test:account-recovery": "node scripts/test-account-recovery.mjs",
     "test:auth-role-rls": "node scripts/test-auth-role-rls-contract.mjs",
     "test:account-membership-verification": "node scripts/test-account-membership-verification.mjs",
+    "test:account-access": "node scripts/test-account-access.mjs",
     "test:business-mode-migration": "node scripts/test-business-mode-migration.mjs",
     "build:android": "expo export --platform android --output-dir dist-android",
     "test:employee-auth-client-contract": "node scripts/test-employee-auth-client-contract.mjs",

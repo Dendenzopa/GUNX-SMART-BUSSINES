@@ -13,6 +13,7 @@ import { GUNX_OFFICIAL_LOGO } from "../branding";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, supabaseConfigured } from "../lib/supabase";
 import { registerAppInstallation, recordSignedInActivity } from "../services/appAnalytics";
+import { createShopForVerifiedNewOwner, verifyAccountAccess } from "../domain/accountAccess.mjs";
 
 // Keep the native splash visible until the initial auth/session check completes.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -60,6 +61,41 @@ function normalizeEmployeePhone(value: string) {
   if (digits.startsWith("0") && digits.length === 10) return "+255" + digits.slice(1);
   if (/^[67]\d{8}$/.test(digits)) return "+255" + digits;
   return null;
+}
+
+function accountVerificationApi(retryPendingInvite = false) {
+  if (!supabase) return null;
+  return {
+    getUser: () => supabase.auth.getUser(),
+    getSession: () => supabase.auth.getSession(),
+    isPlatformAdmin: () => supabase.rpc("is_platform_admin"),
+    getMemberships: async userId => {
+      let result = await supabase.from("shop_members").select("shop_id,user_id,role").eq("user_id", userId).limit(2);
+      for (let attempt = 1; retryPendingInvite && !result.error && !result.data?.length && attempt < 5; attempt += 1) {
+        await waitForVerificationRetry(attempt);
+        result = await supabase.from("shop_members").select("shop_id,user_id,role").eq("user_id", userId).limit(2);
+        if (result.error && isRetryableVerificationError(result.error) && attempt < 4) continue;
+        if (result.error) break;
+      }
+      return result;
+    },
+    getOwnedShopIds: () => supabase.rpc("get_my_owned_shop_ids"),
+    getShop: async shopId => {
+      let result = await supabase.from("shops").select("id,owner_id,business_mode").eq("id", shopId).maybeSingle();
+      if (result.error && (result.error.code === "42703" || /business_mode/i.test(result.error.message))) {
+        result = await supabase.from("shops").select("id,owner_id").eq("id", shopId).maybeSingle();
+      }
+      return result;
+    }
+  };
+}
+
+async function verifyCurrentAccount(expectedUserId: string, retryPendingInvite = false) {
+  const api = accountVerificationApi(retryPendingInvite);
+  if (!api) {
+    return { kind: "error", reason: "session_invalid", message: "Huduma ya akaunti haipatikani. Ingia tena kisha ujaribu." } as const;
+  }
+  return verifyAccountAccess(expectedUserId, api);
 }
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
@@ -187,7 +223,10 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       if (error) setMessage("Imeshindikana kufungua akaunti. Tafadhali ingia tena.");
       // An auth event (OAuth callback, OTP verification, sign-out) may arrive
       // while getSession is pending. Never overwrite that newer session snapshot.
-      if (authStateRevision === 0) setSession(data.session);
+      if (authStateRevision === 0) {
+        setSession(data.session);
+        setShopLoading(Boolean(data.session));
+      }
       setLoading(false);
     });
 
@@ -196,6 +235,12 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     const { data: listener } = supabase.auth.onAuthStateChange((event, next) => {
       authStateRevision += 1;
       setSession(next);
+      setShopId(null);
+      setShopRole(null);
+      setIsPlatformAdmin(false);
+      setNeedsShop(false);
+      setMembershipCheckError(null);
+      setShopLoading(Boolean(next));
       // A member may be demoted or removed while the same user remains signed in.
       // Token refresh is an authorization revalidation trigger even when user.id is unchanged.
       if (event === "TOKEN_REFRESHED" && next) setMembershipRefreshRevision(value => value + 1);
@@ -203,7 +248,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         setMode("reset");
         setMessage("Weka password yako mpya.");
       }
-      if (!next) { setNeedsShop(false); setShopId(null); setShopRole(null); setIsPlatformAdmin(false); setShopLoading(false); }
+      if (!next) setShopLoading(false);
     });
     return () => {
       urlSubscription.remove();
@@ -236,120 +281,28 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     let active = true;
     setShopLoading(true);
     setMembershipCheckError(null);
-    void (async () => {
-      const validRoles: ShopRole[] = ["owner", "manager", "cashier", "stockkeeper"];
-      let adminResult: any = null;
-      let membershipResult: any = null;
-      let lastError: { message?: string; status?: number; code?: string } | null = null;
-
-      // Wait for the Supabase client to expose the same authenticated user before
-      // checking RLS-protected membership rows. Never infer access from cached UI state.
-      const { data: authData, error: authError } = await supabase.auth.getSession();
+    void verifyCurrentAccount(session.user.id, inviteMembershipPending).then(result => {
       if (!active) return;
-      if (authError || !authData.session || authData.session.user.id !== session.user.id) {
-        setMembershipCheckError("Session ya akaunti bado haijathibitishwa. Tafadhali subiri kisha ujaribu tena.");
+      if (result.kind === "error") {
+        setMembershipCheckError(inviteMembershipPending && result.reason === "owner_membership_missing"
+          ? "Mwaliko umekubaliwa lakini uanachama haujaonekana. Dashboard imefungwa hadi uanachama uthibitishwe."
+          : result.message);
+        setShopLoading(false);
+        return;
+      }
+      if (inviteMembershipPending && result.kind === "new_owner") {
+        setMembershipCheckError("Mwaliko umekubaliwa lakini uanachama haujaonekana. Dashboard imefungwa hadi uanachama uthibitishwe.");
         setShopLoading(false);
         return;
       }
 
-      for (let attempt = 1; attempt <= 3; attempt += 1) {
-        const [admin, memberships] = await Promise.all([
-          supabase.rpc("is_platform_admin"),
-          supabase.from("shop_members").select("shop_id,role").eq("user_id", session.user.id).limit(2)
-        ]);
-        if (!active) return;
-        adminResult = admin;
-        membershipResult = memberships;
-        lastError = admin.error ?? memberships.error ?? null;
-        if (!lastError || !isRetryableVerificationError(lastError) || attempt === 3) break;
-        await waitForVerificationRetry(attempt);
-      }
-
-      if (!active) return;
-      const adminVerified = Boolean(adminResult && !adminResult.error);
-      const membershipVerified = Boolean(membershipResult && !membershipResult.error);
-      const admin = adminVerified && adminResult.data === true;
-      const memberships = membershipVerified ? membershipResult.data ?? [] : [];
-
-      // Platform-admin verification is independent of tenant membership. If that
-      // RPC is unavailable, a single valid membership still proves tenant access;
-      // it must never grant platform-admin access or select among multiple shops.
-      if ((!membershipVerified && !admin) || (!adminVerified && !admin && memberships.length !== 1)) {
-        const error = membershipResult?.error ?? adminResult?.error ?? lastError;
-        const isNetwork = isRetryableVerificationError(error);
-        setMembershipCheckError(isNetwork
-          ? "Muunganisho wa uthibitishaji haujajibu baada ya majaribio. Hakikisha intaneti ipo kisha bonyeza Jaribu tena."
-          : "Imeshindikana kuthibitisha ruhusa za akaunti. Tatizo linaweza kuwa ruhusa za database (RLS) au usanidi; dashboard imefungwa kwa usalama.");
-        setShopLoading(false);
-        return;
-      }
-
-      if (!admin && memberships.length > 1) {
-        setMembershipCheckError("Akaunti hii imeunganishwa na biashara zaidi ya moja. Kwa usalama, hatutachagua biashara kiholela. Wasiliana na msimamizi ili uchague biashara sahihi.");
-        setShopLoading(false);
-        return;
-      }
-
-      let membership = memberships[0] ?? null;
-      // An accepted invite must result in a visible membership before any dashboard
-      // or owner-onboarding route is allowed. Retry the read briefly for commit/RLS propagation.
-      if (!admin && !membership && inviteMembershipPending) {
-        for (let attempt = 1; attempt <= 5 && !membership; attempt += 1) {
-          await waitForVerificationRetry(attempt);
-          if (!active) return;
-          const refreshed = await supabase.from("shop_members").select("shop_id,role").eq("user_id", session.user.id).limit(2);
-          if (refreshed.error) {
-            if (isRetryableVerificationError(refreshed.error) && attempt < 5) continue;
-            setMembershipCheckError("Mwaliko umekubaliwa lakini membership haijaweza kuthibitishwa. Dashboard imefungwa hadi uthibitisho ukamilike.");
-            setShopLoading(false);
-            return;
-          }
-          if ((refreshed.data ?? []).length > 1) {
-            setMembershipCheckError("Akaunti hii imeunganishwa na biashara zaidi ya moja. Kwa usalama, hatutachagua biashara kiholela.");
-            setShopLoading(false);
-            return;
-          }
-          membership = refreshed.data?.[0] ?? null;
-        }
-        if (!membership) {
-          setMembershipCheckError("Mwaliko umekubaliwa lakini rekodi ya uanachama bado haionekani. Jaribu tena kuthibitisha; dashboard imefungwa kwa usalama.");
-          setShopLoading(false);
-          return;
-        }
-      }
-
-      if (!admin && membership && !validRoles.includes(membership.role as ShopRole)) {
-        setMembershipCheckError("Jukumu la akaunti hii halitambuliki. Dashboard imefungwa hadi role sahihi ithibitishwe.");
-        setShopLoading(false);
-        return;
-      }
-
-      let resolvedBusinessMode: BusinessMode = "general_business";
-      if (!admin && membership?.shop_id) {
-        let shopModeResult = await supabase.from("shops").select("business_mode").eq("id", membership.shop_id).maybeSingle();
-        if (shopModeResult.error && isRetryableVerificationError(shopModeResult.error)) {
-          await waitForVerificationRetry(1);
-          if (!active) return;
-          shopModeResult = await supabase.from("shops").select("business_mode").eq("id", membership.shop_id).maybeSingle();
-        }
-        if (shopModeResult.error) {
-          const modeColumnNotInstalled = shopModeResult.error.code === "42703" || /business_mode/i.test(shopModeResult.error.message);
-          if (!modeColumnNotInstalled) {
-            setMembershipCheckError("Imeshindikana kuthibitisha aina ya biashara. Kagua ruhusa za database na ujaribu tena.");
-            setShopLoading(false);
-            return;
-          }
-        } else if (shopModeResult.data?.business_mode === "pharmacy") {
-          resolvedBusinessMode = "pharmacy";
-        }
-      }
-
-      if (!active) return;
+      const admin = result.kind === "platform_admin";
+      const membership = result.kind === "member" ? result.membership : null;
+      const resolvedBusinessMode = result.kind === "member" ? result.businessMode : "general_business";
       setBusinessMode(resolvedBusinessMode);
       setBusinessModeSelected(Boolean(membership) || admin);
       setIsPlatformAdmin(admin);
-      const hasMembership = Boolean(membership);
-      setNeedsShop(!hasMembership && !admin);
+      setNeedsShop(result.kind === "new_owner");
       setInviteMembershipPending(false);
       setMembershipCheckError(null);
       const metadata = session.user.user_metadata ?? {};
@@ -360,7 +313,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       setShopId(admin ? null : (membership?.shop_id ?? null));
       setShopRole(admin ? null : ((membership?.role as ShopRole | undefined) ?? null));
       setShopLoading(false);
-    })().catch((error: unknown) => {
+    }).catch((error: unknown) => {
       if (!active) return;
       const detail = error instanceof Error ? error.message : String(error);
       setShopId(null);
@@ -373,7 +326,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       setShopLoading(false);
     });
     return () => { active = false; };
-  }, [session?.user.id, membershipCheckAttempt, membershipRefreshRevision, inviteToken]);
+  }, [session?.user.id, membershipCheckAttempt, membershipRefreshRevision, inviteToken, inviteMembershipPending]);
 
   useEffect(() => {
     if (!session || !inviteToken || !supabase) return;
@@ -538,19 +491,65 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }
 
   async function createShopAndContinue(skipName = false) {
-    if (!supabase) return;
+    if (!supabase || !session) return;
     const name = shopName.trim() || (skipName ? "Biashara Yangu" : "");
     if (name.length < 2) { setMessage("Tafadhali andika jina la biashara yako."); return; }
     if (name.length > 120) { setMessage("Jina la biashara lisizidi herufi 120."); return; }
     if (!businessModeSelected) { setMessage("Tafadhali chagua General Business Mode au Pharmacy Mode."); return; }
     setBusy(true); setMessage("");
-    const { data: createdShopId, error } = await supabase.rpc("create_shop", { p_name: name, p_business_mode: businessMode });
-    if (error) { setBusy(false); setMessage("Biashara haikuundwa. Tafadhali hakiki jina la biashara ujaribu tena."); return; }
-    const { data, error: membershipError } = await supabase.from("shop_members").select("shop_id,role").eq("user_id", session?.user.id).eq("shop_id", createdShopId).maybeSingle();
+    let creation;
+    try {
+      const api = accountVerificationApi();
+      if (!api) throw new Error("Supabase authentication is unavailable");
+      creation = await createShopForVerifiedNewOwner(
+        session.user.id,
+        api,
+        () => supabase.rpc("create_shop", { p_name: name, p_business_mode: businessMode })
+      );
+    } catch {
+      setNeedsShop(false);
+      setMembershipCheckError("Umiliki wa biashara haukuweza kuthibitishwa. Onboarding imefungwa ili kuzuia biashara rudufu.");
+      setBusy(false);
+      return;
+    }
+    const access = creation.access;
+    if (access.kind !== "new_owner") {
+      setNeedsShop(false);
+      if (access.kind === "member") {
+        setShopId(access.membership.shop_id);
+        setShopRole(access.membership.role);
+        setBusinessMode(access.businessMode);
+        setBusinessModeSelected(true);
+        setMembershipCheckError(null);
+      } else if (access.kind === "platform_admin") {
+        setIsPlatformAdmin(true);
+        setMembershipCheckError(null);
+      } else {
+        setMembershipCheckError(access.message);
+      }
+      setBusy(false);
+      setShopLoading(false);
+      return;
+    }
+    const createdShopId = creation.data;
+    const error = creation.error;
+    if (error || !createdShopId) {
+      setBusy(false);
+      setMessage("Biashara haikuundwa. Tafadhali hakiki jina la biashara ujaribu tena.");
+      return;
+    }
+    const createdAccess = await verifyCurrentAccount(session.user.id);
     setBusy(false);
-    if (membershipError || !createdShopId || !data || data.role !== "owner") { setMessage("Biashara imeundwa lakini jukumu la mmiliki halikuweza kuthibitishwa. Wasiliana na msaada kabla ya kuendelea."); return; }
-    setShopId(createdShopId);
-    setShopRole("owner");
+    if (createdAccess.kind !== "member" || createdAccess.membership.shop_id !== createdShopId || createdAccess.membership.role !== "owner") {
+      setNeedsShop(false);
+      setMembershipCheckError(createdAccess.kind === "error"
+        ? createdAccess.message
+        : "Biashara imeundwa lakini jukumu la mmiliki halikuweza kuthibitishwa. Wasiliana na msaada kabla ya kuendelea.");
+      return;
+    }
+    setShopId(createdAccess.membership.shop_id);
+    setShopRole(createdAccess.membership.role);
+    setBusinessMode(createdAccess.businessMode);
     setBusinessModeSelected(true);
     setOnboardingStep("photo");
     setMessage("Taarifa za biashara zimehifadhiwa. Sasa unaweza kuweka picha au logo.");
@@ -597,7 +596,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void SplashScreen.hideAsync().catch(() => {});
   }, []);
-  if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode, themeMode, setThemeMode: applyThemeMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
+  if (!supabaseConfigured) return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}><View style={a.authContent}><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/><Text style={[a.title, darkMode && { color: "#F4F7FA" }]}>Uthibitishaji haupatikani</Text><Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Huduma ya akaunti haijawekwa tayari. Kwa usalama, dashibodi na onboarding zimefungwa hadi usanidi wa uthibitishaji uthibitishwe.</Text></View></SafeAreaView>;
   if (loading) return <SafeAreaView style={a.splashScreen}><View style={a.splashBrandStage}><Image accessibilityLabel="GUNX SMART BUSINESS" source={GUNX_OFFICIAL_LOGO} style={{ width: "100%", height: "82%", alignSelf: "center" }} resizeMode="contain"/><ActivityIndicator color="#43C99A" size="small" style={a.splashIndicator}/></View></SafeAreaView>;
   if (!session || mode === "reset") return <SafeAreaView style={[a.safe, darkMode ? a.safeDark : a.safeLight]}>
     <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
