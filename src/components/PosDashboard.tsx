@@ -387,7 +387,7 @@ export default function PosDashboard(p: Props) {
                 </Pressable>
                 {!p.pharmacyMode && p.productUnitOptions.filter(option => option.productId === product.id && option.active).map(option => (
                   <Pressable key={option.id} disabled={product.stockQuantity<option.conversionFactor} style={[s.packButton,{borderColor:productUnitColor(option.unitName),backgroundColor:productUnitColor(option.unitName)+"22"},product.stockQuantity<option.conversionFactor&&{opacity:0.4}]} onPress={() => p.onAdd(product, option.unitName, option.conversionFactor, option.id, option.sellingPrice)}>
-                    <Text style={[s.packButtonText,{color:productUnitColor(option.unitName)}]}>{t("Uza ", "Sell ")}{option.unitName} · {formatTZS(option.sellingPrice)} ({option.conversionFactor} {product.unit})</Text>
+                    <Text style={s.packButtonText}>{t("Uza ", "Sell ")}{option.unitName} · {formatTZS(option.sellingPrice)} ({option.conversionFactor} {product.unit})</Text>
                   </Pressable>
                 ))}
                 {p.pharmacyMode && detail?.pack_unit && (
