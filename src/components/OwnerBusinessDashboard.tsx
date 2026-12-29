@@ -282,7 +282,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
         <View style={s.topBarRight}>
           
           <Pressable accessibilityLabel="Arifa za biashara" onPress={() => setNotificationsOpen(true)} style={s.headerIcon}>
-            <Text style={s.headerIconText}>♧</Text>{businessNotifications.length > 0 && <View style={s.notificationDot} />}
+            <Text style={s.headerIconText}>🔔</Text>{businessNotifications.length > 0 && <View style={s.notificationCount}><Text style={s.notificationCountText}>{businessNotifications.length > 99 ? "99+" : businessNotifications.length}</Text></View>}
           </Pressable>
         </View>
       </View>
@@ -515,6 +515,8 @@ const s = StyleSheet.create({
   headerIcon: { width: 34, height: 34, borderRadius: 18, backgroundColor: "#EFF6FF", borderWidth: 1, borderColor: "#DBEAFE", alignItems: "center", justifyContent: "center" },
   headerIconText: { color: "#0B1F4A", fontSize: 22, fontWeight: "900" },
   notificationDot: { position: "absolute", right: 4, top: 4, width: 7, height: 7, borderRadius: 4, backgroundColor: "#FACC15", borderWidth: 1, borderColor: "#FFFFFF" },
+  notificationCount: { position: "absolute", right: -5, top: -5, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 10, backgroundColor: "#DC3545", borderWidth: 1, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  notificationCountText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   heroIdentity: { flexDirection: "row", alignItems: "center", justifyContent: "flex-start", marginTop: 8, gap: 13, minHeight: 82 },
   logoUploadBanner: { width: "100%", minHeight: 82, flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 13, borderWidth: 1, borderStyle: "dashed", borderColor: "#60A5FA", backgroundColor: "#FFFFFF" },
   logoPreview: { width: 58, height: 58, borderRadius: 10, backgroundColor: "#DBEAFE", alignItems: "center", justifyContent: "center", overflow: "hidden" },
