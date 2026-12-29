@@ -39,6 +39,21 @@ end $$;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
 select public.create_shop('Owner B shop','pharmacy');
 
+-- Owner A can add a registered staff member, but only with a staff role.
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+select public.add_shop_member(
+  (select id from public.shops where owner_id='11111111-1111-4111-8111-111111111111'),
+  '33333333-3333-4333-8333-333333333333',
+  'cashier'
+);
+do $
+begin
+  if not exists (
+    select 1 from public.shop_members
+    where user_id='33333333-3333-4333-8333-333333333333' and role='cashier'
+  ) then raise exception 'Owner could not add a cashier with the permitted role'; end if;
+end $;
+
 -- Owner A cannot see Owner B's shop or membership.
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 do $$
@@ -46,8 +61,8 @@ begin
   if (select count(*) from public.shops) <> 1 then
     raise exception 'Owner A can see another tenant shop or cannot see own shop';
   end if;
-  if (select count(*) from public.shop_members) <> 1 then
-    raise exception 'Owner A can see another tenant membership';
+  if (select count(*) from public.shop_members) <> 2 then
+    raise exception 'Owner A cannot see own staff or can see another tenant membership';
   end if;
 end $$;
 
