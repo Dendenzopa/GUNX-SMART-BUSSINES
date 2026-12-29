@@ -47,6 +47,7 @@ const dateKey = (value: string | Date) => (value instanceof Date ? value : new D
 const completed = (sale: Sale) => sale.status === "completed" || sale.status === "partially_paid";
 
 export default function PosDashboard(p: Props) {
+    const [activeTab, setActiveTab] = useState<"overview" | "sell">("overview");
   const [range, setRange] = useState<"week" | "month" | "year">("week");
   const [chartWidth, setChartWidth] = useState(0);
   const [selectedChartIndex, setSelectedChartIndex] = useState<number | null>(null);
@@ -174,6 +175,34 @@ export default function PosDashboard(p: Props) {
         </View>
       </View>
 
+      {p.branches.length > 0 && (
+        <View style={s.panel}>
+          <Text style={s.section}>{t("TAWI LINALOTUMIKA", "ACTIVE BRANCH")}</Text>
+          <Text style={s.muted}>{p.branches.find(branch => branch.id === p.activeBranchId)?.name ?? t("Hakuna tawi lililochaguliwa", "No branch selected")}</Text>
+          {p.branches.length > 1 && (
+            <View style={s.branchList}>
+              {p.branches.map(branch => (
+                <Pressable key={branch.id} disabled={!p.canSwitchBranch} onPress={() => p.onSelectBranch(branch)} style={[s.branchChip, branch.id === p.activeBranchId && s.branchChipActive, !p.canSwitchBranch && { opacity: 0.45 }]}>
+                  <Text style={[s.branchText, branch.id === p.activeBranchId && s.branchTextActive]}>{branch.name}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          {!p.canSwitchBranch && p.branches.length > 1 && <Text style={s.smallHint}>{t("Malizia kikapu au shughuli zinazosubiri kabla ya kubadilisha tawi.", "Complete the cart or pending operations before switching branches.")}</Text>}
+        </View>
+      )}
+
+      <View style={s.posTabs}>
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: activeTab === "overview" }} onPress={() => setActiveTab("overview")} style={[s.posTab, activeTab === "overview" && s.posTabActive]}>
+          <Text style={[s.posTabText, activeTab === "overview" && s.posTabTextActive]}>{t("Muhtasari", "Overview")}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: activeTab === "sell" }} onPress={() => setActiveTab("sell")} style={[s.posTab, activeTab === "sell" && s.posTabActive]}>
+          <Text style={[s.posTabText, activeTab === "sell" && s.posTabTextActive]}>{t("Uza", "Sell")}{cartCount > 0 ? " · " + cartCount : ""}</Text>
+        </Pressable>
+      </View>
+
+      {activeTab === "overview" && (
+      <View>
       {p.online === false && (
         <View style={s.offline}>
           <Text style={s.offlineText}>● {t("Mtandao umekatika. Mauzo yanayosubiri yatasawazishwa mtandao utakaporejea.", "You are offline. Pending sales will sync when your connection returns.")} {p.pendingSales > 0 ? p.pendingSales + " " + t("mauzo yanasubiri.", "sales pending.") : ""}</Text>
@@ -216,22 +245,6 @@ export default function PosDashboard(p: Props) {
         </View>
       </View>
 
-      {p.branches.length > 0 && (
-        <View style={s.panel}>
-          <Text style={s.section}>{t("TAWI LINALOTUMIKA", "ACTIVE BRANCH")}</Text>
-          <Text style={s.muted}>{p.branches.find(branch => branch.id === p.activeBranchId)?.name ?? t("Hakuna tawi lililochaguliwa", "No branch selected")}</Text>
-          {p.branches.length > 1 && (
-            <View style={s.branchList}>
-              {p.branches.map(branch => (
-                <Pressable key={branch.id} disabled={!p.canSwitchBranch} onPress={() => p.onSelectBranch(branch)} style={[s.branchChip, branch.id === p.activeBranchId && s.branchChipActive, !p.canSwitchBranch && { opacity: 0.45 }]}>
-                  <Text style={[s.branchText, branch.id === p.activeBranchId && s.branchTextActive]}>{branch.name}</Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
-          {!p.canSwitchBranch && p.branches.length > 1 && <Text style={s.smallHint}>{t("Malizia kikapu au shughuli zinazosubiri kabla ya kubadilisha tawi.", "Complete the cart or pending operations before switching branches.")}</Text>}
-        </View>
-      )}
 
       {p.pharmacyMode && (
         <View style={s.pharmacyNote}>
@@ -329,6 +342,11 @@ export default function PosDashboard(p: Props) {
         </View>
       )}
 
+      </View>
+      )}
+
+      {activeTab === "sell" && (
+      <View>
       <View style={s.panel}>
         <Text style={s.section}>{t("CHAGUA BIDHAA ZA KUUZA", "SELECT PRODUCTS TO SELL")}</Text>
         <TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta bidhaa...", "Search products...")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.search} />
@@ -340,15 +358,16 @@ export default function PosDashboard(p: Props) {
                 <View style={s.productImage}>
                   {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : <Text style={{ color: "#F2C879", fontSize: 25 }}>▣</Text>}
                 </View>
-                <Text numberOfLines={2} style={s.productName}>{product.name}</Text>
+                <Text numberOfLines={2} style={s.productCardName}>{product.name}</Text>
+                <Text style={s.productUnit}>{t("Kipimo", "Unit")}: {product.unit}</Text>
                 <View style={s.productMetaRow}>
                   <Text numberOfLines={1} style={s.skuText}>{product.sku || "SKU —"}</Text>
                   <View style={[s.stockBadge,{backgroundColor:product.stockQuantity<=0?"#7F1D1D":product.stockQuantity<=product.reorderLevel?"#78350F":"#14532D"}]}>
                     <Text style={s.stockBadgeText}>{product.stockQuantity<=0?t("IMEISHA","OUT"):product.stockQuantity<=product.reorderLevel?t("CHINI","LOW"):t("IPO","IN STOCK")}</Text>
                   </View>
                 </View>
-                <Text style={s.price}>{formatTZS(product.sellingPrice)} / {product.unit}</Text>
-                <Text style={s.muted}>{t("Salio la tawi", "Branch balance")}: {product.stockQuantity} {product.unit}</Text>
+                <Text style={s.productRetail}>{t("Rejareja", "Retail")}: {formatTZS(product.sellingPrice)} / {product.unit}</Text>
+                <Text style={s.productStock}>{t("Stock", "Stock")}: {product.stockQuantity} {product.unit}</Text>
                 <Pressable disabled={product.stockQuantity<1} style={[s.addButton,product.stockQuantity<1&&{opacity:0.45}]} onPress={() => p.onAdd(product, p.pharmacyMode ? (detail?.base_unit ?? product.unit) : undefined, 1, undefined, p.pharmacyMode ? undefined : product.sellingPrice)}>
                   <Text style={s.addButtonText}>{p.pharmacyMode ? t("Ongeza", "Add") + " " + (detail?.base_unit ?? product.unit) : t("Ongeza kipimo 1", "Add 1 unit")}</Text>
                 </Pressable>
@@ -473,6 +492,9 @@ export default function PosDashboard(p: Props) {
         </Pressable>
       </View>
 
+      </View>
+      )}
+
       {!!p.notice && <Text style={s.notice}>{p.notice}</Text>}
     </View>
   );
@@ -483,6 +505,11 @@ function createStyles(darkMode: boolean) {
   return StyleSheet.create({
   content: { padding: 16, paddingTop: 8, paddingBottom: 30, maxWidth: 980, width: "100%", alignSelf: "center", backgroundColor: tone("#04163A", "#F3F6FB") },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
+  posTabs: { flexDirection: "row", gap: 8, padding: 5, borderRadius: 13, backgroundColor: tone("#10213D", "#E8EEF6"), borderWidth: 1, borderColor: tone("#29466F", "#D5DDE9"), marginBottom: 14 },
+  posTab: { flex: 1, minHeight: 43, alignItems: "center", justifyContent: "center", borderRadius: 10 },
+  posTabActive: { backgroundColor: tone("#0B9872", "#FFFFFF"), borderWidth: 1, borderColor: tone("#16C79A", "#0B9872") },
+  posTabText: { color: tone("#D5E1F0", "#475569"), fontSize: 14, fontWeight: "800" },
+  posTabTextActive: { color: tone("#FFFFFF", "#087653") },
   title: { color: tone("#F1F5F9", "#142D42"), fontSize: 24, fontWeight: "900" },
   muted: { color: tone("#B8C7D5", "#475569"), fontSize: 13, fontWeight: "600", marginTop: 6, lineHeight: 20 },
   status: { flexDirection: "row", alignItems: "center", gap: 6, padding: 9, borderRadius: 20, borderWidth: 1, borderColor: tone("#29475D", "#DCE5EC"), backgroundColor: tone("#0A2A66", "#FFFFFF") },
@@ -499,7 +526,7 @@ function createStyles(darkMode: boolean) {
   metrics: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 13 },
   metric: { width: "47%", minHeight: 108, backgroundColor: tone("#0A2A66", "#FFFFFF"), borderRadius: 17, borderWidth: 1, borderColor: tone("rgba(255,255,255,0.10)", "#D5DCE8"), padding: 15, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.045, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: darkMode ? 0 : 1 },
   metricIcon: { color: "#1E9E6A", fontSize: 18, fontWeight: "900" },
-  metricLabel: { color: tone("#C5D2DE", "#475569"), fontSize: 11, fontWeight: "900", marginTop: 7, lineHeight: 16 },
+  metricLabel: { color: tone("#C5D2DE", "#334155"), fontSize: 12, fontWeight: "900", marginTop: 7, lineHeight: 18 },
   metricValue: { color: tone("#F2C879", "#14532D"), fontSize: 18, fontWeight: "900", marginTop: 8 },
   panel: { backgroundColor: tone("#0A2A66", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), borderRadius: 18, padding: 16, marginBottom: 14, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.04, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: darkMode ? 0 : 1 },
   section: { color: tone("#F1F5F9", "#0F172A"), fontSize: 14, fontWeight: "900", letterSpacing: 0.3, lineHeight: 20 },
@@ -531,11 +558,11 @@ function createStyles(darkMode: boolean) {
   chartPointSelected: { width: 11, height: 11, borderRadius: 7, borderWidth: 2, borderColor: "#FFFFFF" },
   chartPointLatest: { backgroundColor: "#F5B800", borderColor: "#FFD54A", width: 10, height: 10, borderRadius: 6 },
   chartLabels: { flexDirection: "row", alignItems: "center", marginTop: 2, minHeight: 18 },
-  chartLabel: { color: tone("#C5D2DE", "#475569"), fontSize: 10, fontWeight: "700" },
+  chartLabel: { color: tone("#D5E1F0", "#334155"), fontSize: 11, fontWeight: "700" },
   chartTooltip: { alignSelf: "flex-start", backgroundColor: tone("#0D347C", "#FFFFFF"), borderWidth: 1, borderColor: tone("#1FC231", "#16A34A"), borderRadius: 9, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 5 },
   chartTooltipDate: { color: tone("#C5D2DE", "#475569"), fontSize: 10, fontWeight: "700" },
   chartTooltipValue: { color: tone("#FFD54A", "#14532D"), fontSize: 12, fontWeight: "900", marginTop: 2 },
-  chartHint: { color: tone("#94A3B8", "#64748B"), fontSize: 10, marginTop: 4 },
+  chartHint: { color: tone("#B8C7D5", "#475569"), fontSize: 11, marginTop: 4, lineHeight: 16 },
   topRow: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 12 },
   rank: { width: 24, height: 24, borderRadius: 9, backgroundColor: "#173D36", alignItems: "center", justifyContent: "center" },
   rankText: { color: tone("#A7F3D0", "#065F46"), fontSize: 11, fontWeight: "900" },
@@ -559,15 +586,20 @@ function createStyles(darkMode: boolean) {
   productCard: { width: "47%", backgroundColor: tone("#0D347C", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29475D", "#E2E8F0"), borderRadius: 15, padding: 12, minHeight: 174 },
   productImage: { height: 88, backgroundColor: tone("#173247", "#E2E8F0"), borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 8 },
   productMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5, marginTop: 4 },
-  skuText: { color: tone("#94A3B8", "#64748B"), fontSize: 9, flex: 1 },
+  productCardName: { color: tone("#F7F9FF", "#1557B7"), fontSize: 15, fontWeight: "900", letterSpacing: 0.2, lineHeight: 20, textShadowColor: tone("#75C9FF", "#1557B7"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 5 },
+  productUnit: { color: tone("#75C9FF", "#087FD1"), fontSize: 13, fontWeight: "850", lineHeight: 18, textShadowColor: tone("#267BB0", "#087FD1"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
+  productStock: { color: tone("#54E39A", "#00834D"), fontSize: 14, fontWeight: "900", lineHeight: 19, textShadowColor: tone("#168A5A", "#00834D"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
+  productRetail: { color: tone("#F5CA58", "#B56A00"), fontSize: 14, fontWeight: "900", lineHeight: 19, textShadowColor: tone("#A87916", "#B56A00"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
+  productWholesale: { color: tone("#50DED1", "#008B83"), fontSize: 14, fontWeight: "900", lineHeight: 19, textShadowColor: tone("#128D84", "#008B83"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
+  skuText: { color: tone("#B8C7D5", "#475569"), fontSize: 11, fontWeight: "600", flex: 1 },
   stockBadge: { paddingHorizontal: 6, paddingVertical: 4, borderRadius: 6 },
-  stockBadgeText: { color: "#FFFFFF", fontSize: 8, fontWeight: "900" },
+  stockBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   price: { color: tone("#F2C879", "#14532D"), fontSize: 13, fontWeight: "900", marginTop: 7 },
   addButton: { minHeight: 36, borderRadius: 9, backgroundColor: tone("#174A40", "#D1FAE5"), alignItems: "center", justifyContent: "center", paddingHorizontal: 7, marginTop: 8 },
   addButtonText: { color: tone("#A7F3D0", "#064E3B"), fontSize: 12, fontWeight: "900" },
   packButton: { minHeight: 34, borderRadius: 9, borderWidth: 1, borderColor: tone("#9A6427", "#D97706"), alignItems: "center", justifyContent: "center", paddingHorizontal: 6, marginTop: 6 },
   packButtonText: { color: tone("#F2C879", "#854D0E"), fontSize: 11, fontWeight: "800" },
-  clear: { color: tone("#F08A91", "#BE123C"), fontSize: 10, fontWeight: "900" },
+  clear: { color: tone("#FDA4AF", "#BE123C"), fontSize: 11, fontWeight: "900" },
   total: { color: tone("#F2C879", "#14532D"), fontSize: 21, fontWeight: "900", marginTop: 15 },
   paymentPanel: { marginTop: 14, padding: 13, borderRadius: 14, borderWidth: 1, borderColor: tone("#36556B", "#CBD5E1"), backgroundColor: tone("#0D347C", "#F8FAFC") },
   paymentRow: { marginTop: 11, paddingBottom: 11, borderBottomWidth: 1, borderBottomColor: tone("#29475D", "#E2E8F0"), gap: 8 },
@@ -578,7 +610,7 @@ function createStyles(darkMode: boolean) {
   paymentMethodTextActive: { color: tone("#A7F3D0", "#065F46") },
   providerChip: { borderRadius: 18, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), paddingHorizontal: 10, paddingVertical: 8, backgroundColor: tone("#0A2A66", "#FFFFFF") },
   providerChipActive: { borderColor: "#1E9E6A", backgroundColor: tone("#174A40", "#D1FAE5") },
-  providerText: { color: tone("#D6E1EA", "#334155"), fontSize: 11, fontWeight: "800" },
+  providerText: { color: tone("#D6E1EA", "#334155"), fontSize: 12, fontWeight: "800" },
   providerTextActive: { color: tone("#A7F3D0", "#065F46") },
   paymentInput: { minHeight: 46, borderRadius: 10, borderWidth: 1, borderColor: tone("#456176", "#CBD5E1"), backgroundColor: tone("#04163A", "#FFFFFF"), color: tone("#F1F5F9", "#0F172A"), paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginTop: 7 },
   paymentRemove: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: tone("#3B1D29", "#FEE2E2"), marginLeft: "auto" },
@@ -588,7 +620,7 @@ function createStyles(darkMode: boolean) {
   addPaymentText: { color: tone("#A7F3D0", "#065F46"), fontSize: 12, fontWeight: "900" },
   debtOnly: { borderRadius: 10, borderWidth: 1, borderColor: tone("#9A6427", "#D97706"), paddingHorizontal: 12, paddingVertical: 10, marginTop: 8 },
   debtOnlyText: { color: tone("#F2C879", "#854D0E"), fontSize: 12, fontWeight: "900" },
-  paymentSummary: { color: tone("#C5D2DE", "#475569"), fontSize: 13, fontWeight: "800", marginTop: 11 },
+  paymentSummary: { color: tone("#D5E1F0", "#334155"), fontSize: 13, fontWeight: "800", marginTop: 11 },
   paymentBalance: { color: tone("#F1F5F9", "#142D42"), fontSize: 15, fontWeight: "900", marginTop: 5 },
   customerPanel: { marginTop: 12, padding: 11, borderRadius: 12, borderWidth: 1, borderColor: tone("#36556B", "#CBD5E1") },
   customerSelected: { color: tone("#A7F3D0", "#065F46"), fontSize: 12, fontWeight: "900", marginTop: 8 },
