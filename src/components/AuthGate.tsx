@@ -324,6 +324,37 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      // Empty membership is ambiguous under membership-scoped RLS. Ask a
+      // narrow SECURITY DEFINER RPC that uses auth.uid() internally and returns
+      // only whether this account has ever been linked to a shop (as owner or
+      // member). Never query auth.users or bypass RLS from the client.
+      if (!admin && !membership) {
+        const onboardingCheck = await supabase.rpc("can_start_shop_onboarding");
+        if (!active) return;
+        if (onboardingCheck.error || typeof onboardingCheck.data !== "boolean") {
+          setNeedsShop(false);
+          setMembershipCheckError(
+            "Imeshindikana kuthibitisha historia ya biashara ya akaunti hii. Kwa usalama, usifungue biashara mpya. Hakuna data iliyofutwa; dashboard imefungwa hadi uthibitishaji ukamilike."
+          );
+          setShopLoading(false);
+          return;
+        }
+        if (!onboardingCheck.data) {
+          setNeedsShop(false);
+          setMembershipCheckError(
+            "Akaunti hii ina historia ya biashara au uanachama, lakini membership haionekani. Usifungue biashara mpya. Data yako haijafutwa; dashboard imefungwa hadi uanachama urejeshwe kwa usalama."
+          );
+          setShopLoading(false);
+          return;
+        }
+        // Only an account with no existing shop ownership or membership may
+        // proceed to the normal owner onboarding flow.
+        setNeedsShop(true);
+        setMembershipCheckError(null);
+        setShopLoading(false);
+        return;
+      }
+
       let resolvedBusinessMode: BusinessMode = "general_business";
       if (!admin && membership?.shop_id) {
         let shopModeResult = await supabase.from("shops").select("business_mode").eq("id", membership.shop_id).maybeSingle();
@@ -348,8 +379,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       setBusinessMode(resolvedBusinessMode);
       setBusinessModeSelected(Boolean(membership) || admin);
       setIsPlatformAdmin(admin);
-      const hasMembership = Boolean(membership);
-      setNeedsShop(!hasMembership && !admin);
+      setNeedsShop(false);
       setInviteMembershipPending(false);
       setMembershipCheckError(null);
       const metadata = session.user.user_metadata ?? {};
