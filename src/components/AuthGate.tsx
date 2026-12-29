@@ -266,8 +266,16 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       }
 
       if (!active) return;
-      if (!adminResult || !membershipResult || adminResult.error || membershipResult.error) {
-        const error = adminResult?.error ?? membershipResult?.error ?? lastError;
+      const adminVerified = Boolean(adminResult && !adminResult.error);
+      const membershipVerified = Boolean(membershipResult && !membershipResult.error);
+      const admin = adminVerified && adminResult.data === true;
+      const memberships = membershipVerified ? membershipResult.data ?? [] : [];
+
+      // Platform-admin verification is independent of tenant membership. If that
+      // RPC is unavailable, a single valid membership still proves tenant access;
+      // it must never grant platform-admin access or select among multiple shops.
+      if ((!membershipVerified && !admin) || (!adminVerified && !admin && memberships.length !== 1)) {
+        const error = membershipResult?.error ?? adminResult?.error ?? lastError;
         const isNetwork = isRetryableVerificationError(error);
         setMembershipCheckError(isNetwork
           ? "Muunganisho wa uthibitishaji haujajibu baada ya majaribio. Hakikisha intaneti ipo kisha bonyeza Jaribu tena."
@@ -276,8 +284,6 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const admin = adminResult.data === true;
-      const memberships = membershipResult.data ?? [];
       if (!admin && memberships.length > 1) {
         setMembershipCheckError("Akaunti hii imeunganishwa na biashara zaidi ya moja. Kwa usalama, hatutachagua biashara kiholela. Wasiliana na msimamizi ili uchague biashara sahihi.");
         setShopLoading(false);
