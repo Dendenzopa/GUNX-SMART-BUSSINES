@@ -456,6 +456,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
             </View>}
           </>}
       </View>
+    </View>
 
     <Modal visible={notificationsOpen} transparent animationType="fade" onRequestClose={() => setNotificationsOpen(false)}>
       <Pressable style={s.modalBackdrop} onPress={() => setNotificationsOpen(false)}>
