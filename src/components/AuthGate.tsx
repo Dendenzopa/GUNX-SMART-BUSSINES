@@ -89,6 +89,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
   const [shopLoading, setShopLoading] = useState(false);
   const [membershipCheckError, setMembershipCheckError] = useState<string | null>(null);
+  const [membershipCheckCode, setMembershipCheckCode] = useState<string | null>(null);
   const [membershipCheckAttempt, setMembershipCheckAttempt] = useState(0);
   // Revalidate tenant authorization on same-user token refreshes, independently of UI preference/session metadata updates.
   const [membershipRefreshRevision, setMembershipRefreshRevision] = useState(0);
@@ -231,6 +232,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     setShopId(null);
     setShopRole(null);
     setNeedsShop(false);
+    setMembershipCheckCode(null);
     if (!session || !supabase) { setShopLoading(false); setMembershipCheckError(null); return; }
     if (inviteToken) { setShopLoading(false); setMembershipCheckError(null); return; }
     let active = true;
@@ -272,11 +274,11 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       const memberships = membershipVerified ? membershipResult.data ?? [] : [];
 
       // Platform-admin verification is independent of tenant membership. If that
-      // RPC is unavailable, a single valid membership still proves tenant access;
-      // it must never grant platform-admin access or select among multiple shops.
-      if ((!membershipVerified && !admin) || (!adminVerified && !admin && memberships.length !== 1)) {
+      // RPC is unavailable, continue as a non-admin; it can never grant elevated access.
+      if (!membershipVerified && !admin) {
         const error = membershipResult?.error ?? adminResult?.error ?? lastError;
         const isNetwork = isRetryableVerificationError(error);
+        setMembershipCheckCode(error?.code ?? (error?.status ? `HTTP ${error.status}` : null));
         setMembershipCheckError(isNetwork
           ? "Muunganisho wa uthibitishaji haujajibu baada ya majaribio. Hakikisha intaneti ipo kisha bonyeza Jaribu tena."
           : "Imeshindikana kuthibitisha ruhusa za akaunti. Tatizo linaweza kuwa ruhusa za database (RLS) au usanidi; dashboard imefungwa kwa usalama.");
@@ -367,6 +369,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       setShopRole(null);
       setNeedsShop(false);
       setIsPlatformAdmin(false);
+      setMembershipCheckCode(null);
       setMembershipCheckError(isRetryableVerificationError({ message: detail })
         ? "Muunganisho wa uthibitishaji umeshindwa. Hakikisha intaneti ipo kisha ujaribu tena."
         : "Hitilafu ya uthibitishaji wa role/biashara imetokea. Dashboard imefungwa kwa usalama; kagua database na RLS.");
@@ -643,7 +646,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   </SafeAreaView>;
   if (session && inviteToken && !shopLoading) return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}><View style={a.authContent}><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/><Text style={[a.title, darkMode && { color: "#F4F7FA" }]}>Thibitisha akaunti ya mfanyakazi</Text><Text style={[a.message, darkMode && { color: "#F2D99F" }]}>{message || "Mwaliko huu unahitaji akaunti ya simu inayolingana na namba iliyoalikwa."}</Text><Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Ikiwa umeingia kwa akaunti nyingine, toka kisha ingia kwa namba ya mfanyakazi iliyopokea mwaliko.</Text><Pressable disabled={busy} onPress={signOut} style={a.button}><Text style={a.buttonText}>TOKA NA BADILISHA AKAUNTI</Text></Pressable></View></SafeAreaView>;
   if (session && shopLoading) return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/><ActivityIndicator color="#43C99A" size="large"/><Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Inathibitisha ruhusa za akaunti...</Text></SafeAreaView>;
-  if (session && membershipCheckError) return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}><View style={a.authContent}><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/><Text style={[a.title, darkMode && { color: "#F4F7FA" }]}>Imeshindikana kuthibitisha akaunti</Text><Text style={[a.message, darkMode && { color: "#F2D99F" }]}>{membershipCheckError}</Text><Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Kwa usalama, dashboard haijafunguliwa kwa sababu role ya akaunti haijathibitishwa. Jaribu tena ukiwa na intaneti.</Text><Pressable onPress={()=>{setShopLoading(true);setMembershipCheckAttempt(v=>v+1);}} style={a.button}><Text style={a.buttonText}>JARIBU TENA</Text></Pressable><Pressable disabled={busy} onPress={signOut}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Toka kwenye akaunti</Text></Pressable></View></SafeAreaView>;
+  if (session && membershipCheckError) return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}><View style={a.authContent}><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/><Text style={[a.title, darkMode && { color: "#F4F7FA" }]}>Imeshindikana kuthibitisha akaunti</Text><Text style={[a.message, darkMode && { color: "#F2D99F" }]}>{membershipCheckError}</Text>{membershipCheckCode && <Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Msimbo wa hitilafu: {membershipCheckCode}</Text>}<Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Kwa usalama, dashboard haijafunguliwa kwa sababu role ya akaunti haijathibitishwa. Jaribu tena ukiwa na intaneti.</Text><Pressable onPress={()=>{setShopLoading(true);setMembershipCheckAttempt(v=>v+1);}} style={a.button}><Text style={a.buttonText}>JARIBU TENA</Text></Pressable><Pressable disabled={busy} onPress={signOut}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Toka kwenye akaunti</Text></Pressable></View></SafeAreaView>;
   if (needsShop) return <SafeAreaView style={[a.onboardingSafe, darkMode && { backgroundColor: "#081522" }]}>
     <ScrollView contentContainerStyle={[a.onboardingScroll, darkMode && { backgroundColor: "#081522" }]} keyboardShouldPersistTaps="handled">
       <View style={a.onboardingTop}>

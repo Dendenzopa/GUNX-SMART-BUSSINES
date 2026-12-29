@@ -10,13 +10,23 @@ assert.match(
 );
 assert.match(
   authGate,
-  /if \(\(!membershipVerified && !admin\) \|\| \(!adminVerified && !admin && memberships\.length !== 1\)\)/,
-  "an RPC failure may fall back only to one verified membership, and unverified membership must remain blocked"
+  /if \(!membershipVerified && !admin\)/,
+  "only an unverified membership query may block a non-admin; an admin RPC failure must not block ordinary onboarding"
 );
 assert.match(
   authGate,
   /if \(!admin && memberships\.length > 1\)/,
   "non-admins must not be assigned arbitrarily when multiple memberships exist"
+);
+assert.match(
+  authGate,
+  /setMembershipCheckCode\(error\?\.code \?\? \(error\?\.status \? `HTTP \$\{error\.status\}` : null\)\)/,
+  "membership verification failures expose only a safe database/HTTP code"
+);
+assert.match(
+  authGate,
+  /Msimbo wa hitilafu: \{membershipCheckCode\}/,
+  "the diagnostic code is visible on the blocked screen"
 );
 
 console.log("Account membership verification regression checks passed.");
