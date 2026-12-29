@@ -24,7 +24,8 @@ const ShopContext = createContext<{ shopId: string | null; isPlatformAdmin: bool
 export function useShopContext() { return useContext(ShopContext); }
 
 const AUTH_REDIRECT_URL = "gunxsmartbusiness://auth/callback";
-const WEB_AUTH_REDIRECT_URL = "https://gunx-smart-bussines.vercel.app";
+const WEB_AUTH_REDIRECT_URL = "https://gunx-smart-business-2j2qj0knd-dendenzopa.vercel.app";
+const GOOGLE_G_LOGO_URL = "https://developers.google.com/identity/images/g-logo.png";
 const getAuthRedirectUrl = () => Platform.OS === "web"
   ? (typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") ? window.location.origin : WEB_AUTH_REDIRECT_URL)
   : AUTH_REDIRECT_URL;
@@ -602,7 +603,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         <View style={[a.authCard, darkMode ? a.authCardDark : a.authCardLight]}>
           {mode === "login" && !phoneLogin && !inviteToken && <>
             <Pressable disabled={busy} onPress={signInWithGoogle} style={[a.googleButton, busy && a.buttonDisabled]}>
-              {googleBusy ? <ActivityIndicator color="#4285F4" size="small"/> : <Text style={a.googleG}>G</Text>}
+              {googleBusy ? <ActivityIndicator color="#4285F4" size="small"/> : <Image accessibilityLabel="Google logo" source={{ uri: GOOGLE_G_LOGO_URL }} style={a.googleGLogo} resizeMode="contain" fadeDuration={0}/>}
               <Text style={a.googleText}>{googleBusy ? "Inaelekeza kwenye Google..." : "Endelea kwa Google (Gmail)"}</Text>
             </Pressable>
             <View style={a.orRow}><View style={a.orLine}/><Text style={[a.orText, darkMode ? a.orTextDark : a.orTextLight]}>AU</Text><View style={a.orLine}/></View>
@@ -719,7 +720,7 @@ const a = StyleSheet.create({
   eyeButton:{padding:8,marginLeft:2},
   eyeIcon:{color:"#50627F",fontSize:22,fontWeight:"700"},
   googleButton:{minHeight:50,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:10,borderWidth:1.2,borderColor:"#D4DEE8",borderRadius:11,backgroundColor:"#FFFFFF",paddingHorizontal:14},
-  googleG:{fontSize:25,fontWeight:"900",color:"#4285F4",marginRight:14},
+  googleGLogo:{width:20,height:20},
   googleText:{fontSize:13,color:"#14264A",fontWeight:"800"},
   orRow:{flexDirection:"row",alignItems:"center",gap:12,marginTop:16,marginBottom:2},
   orLine:{height:1,flex:1,backgroundColor:"#AAB9D4"},

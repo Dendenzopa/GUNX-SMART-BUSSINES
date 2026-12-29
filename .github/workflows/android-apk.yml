@@ -31,6 +31,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Verify Supabase client build configuration
+        run: |
+          if [ "$EXPO_PUBLIC_SUPABASE_URL" != "https://qejfhjpopsgaeuqygihr.supabase.co" ]; then
+            echo "EXPO_PUBLIC_SUPABASE_URL does not match the verified project URL."
+            exit 1
+          fi
+          if [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "EXPO_PUBLIC_SUPABASE_ANON_KEY must be configured as a repository Actions secret."
+            exit 1
+          fi
+          echo "Supabase URL matches the verified project and the anon key is present."
       - name: Setup Node
         uses: actions/setup-node@v4
         with:

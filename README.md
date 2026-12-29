@@ -30,6 +30,7 @@ Implementation does not imply every workflow has passed end-to-end device, provi
 - Client: Expo + React Native + TypeScript.
 - Backend: Supabase Auth and PostgreSQL with RLS and SECURITY DEFINER RPCs.
 - Client environment: EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY. Never expose a service-role key in the app.
+- Google OAuth uses PKCE. Configure Supabase's Google provider with the Google OAuth client, add `gunxsmartbusiness://auth/callback` and `https://gunx-smart-business-2j2qj0knd-dendenzopa.vercel.app` to Supabase's redirect allow list, and authorize that web origin plus `https://qejfhjpopsgaeuqygihr.supabase.co/auth/v1/callback` in Google Cloud Console.
 - Financial/stock mutations should be atomic server-side operations. Client-provided totals are not authoritative.
 - Tenant boundary currently implemented at shop level.
 - Business Groups, branches, branch memberships, branch-level inventory, and verified employee profile records are not implemented yet.
