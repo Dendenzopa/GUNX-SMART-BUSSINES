@@ -42,12 +42,12 @@ jobs:
           java-version: '17'
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Prepare newly approved G logo as splash PNG
+      - name: Prepare approved GUNX logo as splash PNG
         run: |
           sudo apt-get update
           sudo apt-get install -y imagemagick
-          test -s "assets/file_00000000b43881f488f3dae63d1ac0b7.png"
-          convert "assets/file_00000000b43881f488f3dae63d1ac0b7.png" -strip -interlace none assets/gunx-smart-business-logo-splash.png
+          test -s "assets/gunx-smart-business.png"
+          convert "assets/gunx-smart-business.png" -strip -interlace none assets/gunx-smart-business-logo-splash.png
           identify assets/gunx-smart-business-logo-splash.png
       - name: Generate native Android project
         run: CI=1 npx expo prebuild --platform android
