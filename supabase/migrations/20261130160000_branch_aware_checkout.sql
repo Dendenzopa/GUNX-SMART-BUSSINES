@@ -89,13 +89,21 @@ declare
   v_def text;
   v_old text;
 begin
-  v_def:=pg_get_functiondef('public.checkout_sale(uuid,uuid,jsonb,text,numeric,uuid)'::regprocedure);
-  v_old:='p_customer_id uuid DEFAULT NULL::uuid';
-  if position(v_old in v_def)=0 then raise exception 'Checkout customer parameter contract drifted'; end if;
-  v_def:=replace(v_def,v_old,'p_customer_id uuid DEFAULT NULL::uuid, p_expected_total numeric DEFAULT NULL::numeric');
-  v_old:='v_paid := coalesce(p_amount_paid, case when p_payment_method = ''credit'' then 0 else v_total end);';
-  if position(v_old in v_def)=0 then raise exception 'Checkout total calculation contract drifted'; end if;
-  v_def:=replace(v_def,v_old,E'if p_expected_total is not null and round(p_expected_total,2) <> round(v_total,2) then\n    raise exception ''Checkout total changed; refresh cart and try again'';\n  end if;\n  '||v_old);
+  -- Support both deployed checkout baselines: the original six-argument RPC
+  -- and the newer seven-argument RPC with a server-checked expected total.
+  if to_regprocedure('public.checkout_sale(uuid,uuid,jsonb,text,numeric,uuid,numeric)') is not null then
+    v_def:=pg_get_functiondef('public.checkout_sale(uuid,uuid,jsonb,text,numeric,uuid,numeric)'::regprocedure);
+  elsif to_regprocedure('public.checkout_sale(uuid,uuid,jsonb,text,numeric,uuid)') is not null then
+    v_def:=pg_get_functiondef('public.checkout_sale(uuid,uuid,jsonb,text,numeric,uuid)'::regprocedure);
+    v_old:='p_customer_id uuid DEFAULT NULL::uuid';
+    if position(v_old in v_def)=0 then raise exception 'Checkout customer parameter contract drifted'; end if;
+    v_def:=replace(v_def,v_old,'p_customer_id uuid DEFAULT NULL::uuid, p_expected_total numeric DEFAULT NULL::numeric');
+    v_old:='v_paid := coalesce(p_amount_paid, case when p_payment_method = ''credit'' then 0 else v_total end);';
+    if position(v_old in v_def)=0 then raise exception 'Checkout total calculation contract drifted'; end if;
+    v_def:=replace(v_def,v_old,E'if p_expected_total is not null and round(p_expected_total,2) <> round(v_total,2) then\n    raise exception ''Checkout total changed; refresh cart and try again'';\n  end if;\n  '||v_old);
+  else
+    raise exception 'Supported checkout baseline not found';
+  end if;
 
   v_old:='CREATE OR REPLACE FUNCTION public.checkout_sale(';
   if position(v_old in v_def)=0 then raise exception 'Checkout function header drifted'; end if;
@@ -123,6 +131,24 @@ begin
       raise exception 'Not assigned to this branch' using errcode='42501';
     end if;$replacement$,
     's');
+  if position('PHARMACY_FEFO_REQUIRED' in v_def)=0 then
+    v_def:=regexp_replace(v_def,
+      $pattern$if not \(public\.has_shop_role\(p_shop_id, array\['owner','cashier'\]\) or public\.has_shop_permission\(p_shop_id,'pos\.use'\)\) then\s+raise exception 'Not permitted to make sales for this shop';\s+end if;$pattern$,
+      $replacement$if not (public.has_shop_role(p_shop_id, array['owner','cashier']) or public.has_shop_permission(p_shop_id,'pos.use')) then
+        raise exception 'Not permitted to make sales for this shop';
+      end if;
+      select s.business_mode into v_business_mode from public.shops s where s.id=p_shop_id;
+      if v_business_mode is distinct from 'general_business' then
+        raise exception 'PHARMACY_FEFO_REQUIRED: Pharmacy checkout must allocate valid medicine batches';
+      end if;
+      if not exists(select 1 from public.branches b where b.shop_id=p_shop_id and b.id=p_branch_id and b.active) then
+        raise exception 'Branch not found or inactive';
+      end if;
+      if not public.has_branch_access(p_shop_id,p_branch_id) then
+        raise exception 'Not assigned to this branch' using errcode='42501';
+      end if;$replacement$,
+      's');
+  end if;
   if position('PHARMACY_FEFO_REQUIRED' in v_def)=0 then raise exception 'Could not add branch authorization guard'; end if;
 
   v_def:=regexp_replace(v_def,
