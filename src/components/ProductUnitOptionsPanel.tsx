@@ -163,7 +163,7 @@ export default function ProductUnitOptionsPanel({ shopId, product, canManage, da
       {options.map(option => (
         <View key={option.id} style={[s.optionRow,{borderLeftWidth:3,borderLeftColor:productUnitColor(option.unitName),paddingLeft:8}]}>
           <View style={{ flex: 1 }}>
-            <Text style={[s.optionName, { color: productUnitColor(option.unitName) }]}>{option.unitName} {!option.active ? t("(Kimefichwa)", "(Hidden)") : ""}</Text>
+            <Text style={[s.optionName, { color: colors.text }]}>{option.unitName} {!option.active ? t("(Kimefichwa)", "(Hidden)") : ""}</Text>
             <Text style={[s.hint, { color: colors.muted }]}>1 {option.unitName} = {option.conversionFactor} {product.unit} · {formatTZS(option.sellingPrice)}</Text>
           </View>
           {canManage && (
