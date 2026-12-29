@@ -130,7 +130,8 @@ export default function PosDashboard(p: Props) {
     const width = Math.sqrt(dx * dx + dy * dy);
     return { left: (point.x + next.x) / 2 - width / 2, top: (point.y + next.y) / 2, width, angle: Math.atan2(dy, dx) };
   });
-  const visibleProducts = p.products.filter(product => product.active && product.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const visibleProducts = p.products.filter(product => product.active && (!normalizedSearch || product.name.toLocaleLowerCase().includes(normalizedSearch) || (product.sku ?? "").toLocaleLowerCase().includes(normalizedSearch)));
   const cartCount = p.cart.reduce((sum, line) => sum + line.quantity, 0);
   const cartTotal = p.cart.reduce((sum, line) => {
     const product = p.products.find(item => item.id === line.productId);
@@ -349,7 +350,7 @@ export default function PosDashboard(p: Props) {
       <View>
       <View style={s.panel}>
         <Text style={s.section}>{t("CHAGUA BIDHAA ZA KUUZA", "SELECT PRODUCTS TO SELL")}</Text>
-        <TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta bidhaa...", "Search products...")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.search} />
+        <TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta jina, SKU au barcode...", "Search name, SKU or barcode...")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.search} />
         <View style={s.grid}>
           {visibleProducts.map(product => {
             const detail = p.pharmacyProductDetails.find(item => item.product_id === product.id);
