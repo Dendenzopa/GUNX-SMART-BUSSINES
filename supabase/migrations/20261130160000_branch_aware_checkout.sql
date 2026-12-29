@@ -89,7 +89,13 @@ declare
   v_def text;
   v_old text;
 begin
-  v_def:=pg_get_functiondef('public.checkout_sale(uuid,uuid,jsonb,text,numeric,uuid,numeric)'::regprocedure);
+  v_def:=pg_get_functiondef('public.checkout_sale(uuid,uuid,jsonb,text,numeric,uuid)'::regprocedure);
+  v_old:='p_customer_id uuid DEFAULT NULL::uuid';
+  if position(v_old in v_def)=0 then raise exception 'Checkout customer parameter contract drifted'; end if;
+  v_def:=replace(v_def,v_old,'p_customer_id uuid DEFAULT NULL::uuid, p_expected_total numeric DEFAULT NULL::numeric');
+  v_old:='v_paid := coalesce(p_amount_paid, case when p_payment_method = ''credit'' then 0 else v_total end);';
+  if position(v_old in v_def)=0 then raise exception 'Checkout total calculation contract drifted'; end if;
+  v_def:=replace(v_def,v_old,E'if p_expected_total is not null and round(p_expected_total,2) <> round(v_total,2) then\n    raise exception ''Checkout total changed; refresh cart and try again'';\n  end if;\n  '||v_old);
 
   v_old:='CREATE OR REPLACE FUNCTION public.checkout_sale(';
   if position(v_old in v_def)=0 then raise exception 'Checkout function header drifted'; end if;
@@ -102,7 +108,7 @@ begin
   v_def:=replace(v_def,v_old,v_old||E'\n v_branch_qty numeric(14,3); v_existing_branch uuid; v_business_mode text;');
 
   v_def:=regexp_replace(v_def,
-    $pattern$if not \(public\.has_shop_role\(p_shop_id, array\['owner','cashier'\]\) or public\.has_shop_permission\(p_shop_id,'pos\.use'\)\) then\s+raise exception 'Not permitted to make sales for this shop';\s+end if;$pattern$,
+    $pattern$if not public\.has_shop_role\(p_shop_id,\s*array\['owner','manager','cashier'\]\) then\s+raise exception 'Not permitted to make sales for this shop';\s+end if;$pattern$,
     $replacement$if not (public.has_shop_role(p_shop_id, array['owner','cashier']) or public.has_shop_permission(p_shop_id,'pos.use')) then
       raise exception 'Not permitted to make sales for this shop';
     end if;
