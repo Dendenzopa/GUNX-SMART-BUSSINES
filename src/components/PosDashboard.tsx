@@ -175,6 +175,23 @@ export default function PosDashboard(p: Props) {
         </View>
       </View>
 
+      {p.branches.length > 0 && (
+        <View style={s.panel}>
+          <Text style={s.section}>{t("TAWI LINALOTUMIKA", "ACTIVE BRANCH")}</Text>
+          <Text style={s.muted}>{p.branches.find(branch => branch.id === p.activeBranchId)?.name ?? t("Hakuna tawi lililochaguliwa", "No branch selected")}</Text>
+          {p.branches.length > 1 && (
+            <View style={s.branchList}>
+              {p.branches.map(branch => (
+                <Pressable key={branch.id} disabled={!p.canSwitchBranch} onPress={() => p.onSelectBranch(branch)} style={[s.branchChip, branch.id === p.activeBranchId && s.branchChipActive, !p.canSwitchBranch && { opacity: 0.45 }]}>
+                  <Text style={[s.branchText, branch.id === p.activeBranchId && s.branchTextActive]}>{branch.name}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          {!p.canSwitchBranch && p.branches.length > 1 && <Text style={s.smallHint}>{t("Malizia kikapu au shughuli zinazosubiri kabla ya kubadilisha tawi.", "Complete the cart or pending operations before switching branches.")}</Text>}
+        </View>
+      )}
+
       <View style={s.posTabs}>
         <Pressable accessibilityRole="tab" accessibilityState={{ selected: activeTab === "overview" }} onPress={() => setActiveTab("overview")} style={[s.posTab, activeTab === "overview" && s.posTabActive]}>
           <Text style={[s.posTabText, activeTab === "overview" && s.posTabTextActive]}>{t("Muhtasari", "Overview")}</Text>
@@ -228,22 +245,6 @@ export default function PosDashboard(p: Props) {
         </View>
       </View>
 
-      {p.branches.length > 0 && (
-        <View style={s.panel}>
-          <Text style={s.section}>{t("TAWI LINALOTUMIKA", "ACTIVE BRANCH")}</Text>
-          <Text style={s.muted}>{p.branches.find(branch => branch.id === p.activeBranchId)?.name ?? t("Hakuna tawi lililochaguliwa", "No branch selected")}</Text>
-          {p.branches.length > 1 && (
-            <View style={s.branchList}>
-              {p.branches.map(branch => (
-                <Pressable key={branch.id} disabled={!p.canSwitchBranch} onPress={() => p.onSelectBranch(branch)} style={[s.branchChip, branch.id === p.activeBranchId && s.branchChipActive, !p.canSwitchBranch && { opacity: 0.45 }]}>
-                  <Text style={[s.branchText, branch.id === p.activeBranchId && s.branchTextActive]}>{branch.name}</Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
-          {!p.canSwitchBranch && p.branches.length > 1 && <Text style={s.smallHint}>{t("Malizia kikapu au shughuli zinazosubiri kabla ya kubadilisha tawi.", "Complete the cart or pending operations before switching branches.")}</Text>}
-        </View>
-      )}
 
       {p.pharmacyMode && (
         <View style={s.pharmacyNote}>
