@@ -47,6 +47,7 @@ const dateKey = (value: string | Date) => (value instanceof Date ? value : new D
 const completed = (sale: Sale) => sale.status === "completed" || sale.status === "partially_paid";
 
 export default function PosDashboard(p: Props) {
+    const [activeTab, setActiveTab] = useState<"overview" | "sell">("overview");
   const [range, setRange] = useState<"week" | "month" | "year">("week");
   const [chartWidth, setChartWidth] = useState(0);
   const [selectedChartIndex, setSelectedChartIndex] = useState<number | null>(null);
@@ -174,6 +175,17 @@ export default function PosDashboard(p: Props) {
         </View>
       </View>
 
+      <View style={s.posTabs}>
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: activeTab === "overview" }} onPress={() => setActiveTab("overview")} style={[s.posTab, activeTab === "overview" && s.posTabActive]}>
+          <Text style={[s.posTabText, activeTab === "overview" && s.posTabTextActive]}>{t("Muhtasari", "Overview")}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="tab" accessibilityState={{ selected: activeTab === "sell" }} onPress={() => setActiveTab("sell")} style={[s.posTab, activeTab === "sell" && s.posTabActive]}>
+          <Text style={[s.posTabText, activeTab === "sell" && s.posTabTextActive]}>{t("Uza", "Sell")}{cartCount > 0 ? " · " + cartCount : ""}</Text>
+        </Pressable>
+      </View>
+
+      {activeTab === "overview" && (
+      <View>
       {p.online === false && (
         <View style={s.offline}>
           <Text style={s.offlineText}>● {t("Mtandao umekatika. Mauzo yanayosubiri yatasawazishwa mtandao utakaporejea.", "You are offline. Pending sales will sync when your connection returns.")} {p.pendingSales > 0 ? p.pendingSales + " " + t("mauzo yanasubiri.", "sales pending.") : ""}</Text>
@@ -329,6 +341,11 @@ export default function PosDashboard(p: Props) {
         </View>
       )}
 
+      </View>
+      )}
+
+      {activeTab === "sell" && (
+      <View>
       <View style={s.panel}>
         <Text style={s.section}>{t("CHAGUA BIDHAA ZA KUUZA", "SELECT PRODUCTS TO SELL")}</Text>
         <TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta bidhaa...", "Search products...")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.search} />
@@ -473,6 +490,9 @@ export default function PosDashboard(p: Props) {
         </Pressable>
       </View>
 
+      </View>
+      )}
+
       {!!p.notice && <Text style={s.notice}>{p.notice}</Text>}
     </View>
   );
@@ -483,6 +503,11 @@ function createStyles(darkMode: boolean) {
   return StyleSheet.create({
   content: { padding: 16, paddingTop: 8, paddingBottom: 30, maxWidth: 980, width: "100%", alignSelf: "center", backgroundColor: tone("#04163A", "#F3F6FB") },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
+  posTabs: { flexDirection: "row", gap: 8, padding: 5, borderRadius: 13, backgroundColor: tone("#0A2A66", "#E2E8F0"), marginBottom: 14 },
+  posTab: { flex: 1, minHeight: 43, alignItems: "center", justifyContent: "center", borderRadius: 10 },
+  posTabActive: { backgroundColor: tone("#174A40", "#FFFFFF"), borderWidth: 1, borderColor: "#1E9E6A" },
+  posTabText: { color: tone("#C5D2DE", "#475569"), fontSize: 13, fontWeight: "800" },
+  posTabTextActive: { color: tone("#A7F3D0", "#065F46") },
   title: { color: tone("#F1F5F9", "#142D42"), fontSize: 24, fontWeight: "900" },
   muted: { color: tone("#B8C7D5", "#475569"), fontSize: 13, fontWeight: "600", marginTop: 6, lineHeight: 20 },
   status: { flexDirection: "row", alignItems: "center", gap: 6, padding: 9, borderRadius: 20, borderWidth: 1, borderColor: tone("#29475D", "#DCE5EC"), backgroundColor: tone("#0A2A66", "#FFFFFF") },
