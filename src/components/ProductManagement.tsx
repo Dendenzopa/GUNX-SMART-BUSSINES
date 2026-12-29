@@ -46,7 +46,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
   const [message, setMessage] = useState("");
   const [canManage, setCanManage] = useState(false);
   const [canViewCost, setCanViewCost] = useState(false);
-  const [activeStockTab, setActiveStockTab] = useState<"products" | "add" | "summary">("products");
+  const [activeStockTab, setActiveStockTab] = useState<"products" | "add" | "transfer" | "summary">("products");
   const [stockSearch, setStockSearch] = useState("");
 
   async function load() {
