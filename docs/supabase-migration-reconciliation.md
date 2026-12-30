@@ -47,6 +47,17 @@ It also contains duplicate timestamp prefixes:
 
 These collisions make a clean, deterministic replay unsafe without a verified ordering and dependency map.
 
+## Read-only security lint review
+
+The connected project's Supabase linter reported:
+
+- Leaked-password protection is disabled in Supabase Auth. This is an Auth dashboard/configuration setting, not a migration SQL change.
+- 45 `SECURITY DEFINER` functions are callable by the `authenticated` role. A read-only catalogue query found no `anon` EXECUTE grants among the reviewed exposed functions; all returned functions had `auth.uid()` references and a fixed `search_path=public, pg_temp`. Several functions use inline authorization checks rather than the named helper patterns, so these flags are not a complete proof of tenant isolation. The warning is therefore not, by itself, evidence that the RPCs are unsafe.
+- 16 tables have multiple permissive RLS policies for the same role/action. These are performance/maintainability warnings; merging or removing policies without checking their combined boolean logic could unintentionally widen or narrow access.
+- One RLS policy on `public.shop_member_branches` re-evaluates an auth/current-setting function per row. The linter recommends wrapping the call in a scalar subquery for performance.
+
+**No security setting, function grant, RLS policy, or production table was changed.** Do not revoke authenticated EXECUTE from checkout, stock, membership, or dashboard RPCs merely to silence the linter: the app depends on authenticated RPC workflows. Before changing any function or policy, inspect its full SQL definition and test owner, manager, cashier, stockkeeper, cross-tenant, and unauthenticated cases in staging. Enabling leaked-password protection should be a separately reviewed Auth configuration change because it can affect signup/password-change behavior.
+
 ## Safe next steps
 
 1. Preserve the live migration history and production schema as-is.
