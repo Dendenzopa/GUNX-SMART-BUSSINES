@@ -1,0 +1,1 @@
+create unique index if not exists sales_shop_id_id_unique on public.sales(shop_id,id);
