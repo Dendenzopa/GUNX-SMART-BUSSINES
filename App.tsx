@@ -310,11 +310,18 @@ function Dashboard() {
      setNotice("Mauzo ya offline yamesawazishwa: "+result.receiptNumber);
     }catch(error){
      const message=error instanceof Error?error.message:"";
-     const issue=message.includes("PRICE_CHANGED")?"PRICE_CHANGED":message.includes("Insufficient stock")?"STOCK_CHANGED":"SYNC_FAILED";
-     remaining=remaining.map(entry=>entry.idempotencyKey===item.idempotencyKey?{...entry,syncIssue:issue}:entry);
-     setPendingOutbox([...remaining]);
-     await writePendingSales(shopId,userId,effectiveRole,remaining);
-     setNotice(issue==="PRICE_CHANGED"?"Bei imebadilika. Mauzo yamesimamishwa kwa ukaguzi wa mmiliki; hakuna bei mpya iliyokubaliwa.":issue==="STOCK_CHANGED"?"Stock ya server haitoshi. Mauzo yamesimamishwa kwa ukaguzi wa mmiliki.":"Mauzo "+item.sale.receiptNumber+" bado yanasubiri mtandao/server. Hayajatumwa mara mbili.");
+     const issue=message.includes("PRICE_CHANGED")?"PRICE_CHANGED":message.includes("Insufficient stock")?"STOCK_CHANGED":message.includes("BRANCH_REQUIRED")?"BRANCH_REQUIRED":null;
+     if(issue){
+      remaining=remaining.map(entry=>entry.idempotencyKey===item.idempotencyKey?{...entry,syncIssue:issue}:entry);
+      setPendingOutbox([...remaining]);
+      await writePendingSales(shopId,userId,effectiveRole,remaining);
+      setNotice(issue==="PRICE_CHANGED"?"Bei imebadilika. Mauzo yamesimamishwa kwa ukaguzi wa mmiliki; hakuna bei mpya iliyokubaliwa.":issue==="STOCK_CHANGED"?"Stock ya server haitoshi. Mauzo yamesimamishwa kwa ukaguzi wa mmiliki.":"Mauzo haya hayana tawi lililothibitishwa; yahakikiwe na mmiliki.");
+     }else{
+      // Keep the outbox entry untouched for transient network/server failures.
+      // A connectivity transition or a manual retry can safely resubmit the same
+      // idempotency key; the server checkout RPC deduplicates repeated attempts.
+      setNotice("Mauzo "+item.sale.receiptNumber+" bado yanasubiri mtandao/server. Rekodi imehifadhiwa; jaribio litarudi mtandao utakaporudi.");
+     }
      break;
     }
    }
