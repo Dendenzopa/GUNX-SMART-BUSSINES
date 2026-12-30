@@ -26,7 +26,7 @@ export default function ProBadge({
   const expiry = expiryDate && !Number.isNaN(expiryDate.getTime())
     ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(expiryDate)
     : null;
-  const planLabel = plan === "VIP" ? "VIP" : "PRO";
+  const planLabel = plan;
   const lockedTitle = title ?? (language === "sw" ? "Kipengele cha PRO" : "PRO feature");
   const accessibilityLabel = variant === "lockedFeature"
     ? lockedTitle + (language === "sw" ? " kimefungwa" : " locked")
@@ -35,8 +35,8 @@ export default function ProBadge({
       : planLabel + (language === "sw" ? " maelezo ya mpango" : " plan details");
 
   const content = variant === "lockedFeature"
-    ? <><Text style={styles.lock}>♛</Text><Text style={[styles.lockedText, darkMode ? styles.textDark : styles.textLight]}>{lockedTitle}</Text><Text style={styles.lockIcon}>⌑</Text></>
-    : <><Text style={styles.crown}>♛</Text><Text style={styles.plan}>{planLabel}</Text>{variant === "headerPill" && expiry ? <Text style={[styles.expiry, !darkMode && styles.expiryLight]}>· {expiry}</Text> : null}</>;
+    ? <><Text style={styles.lock}>♛</Text><Text style={[styles.lockedText, darkMode ? styles.textDark : styles.textLight]}>{lockedTitle}</Text><Text style={styles.lockIcon}>🔒</Text></>
+    : <><Text style={styles.crown}>♛</Text><Text style={[styles.plan, !darkMode && styles.planLight]}>{planLabel}</Text>{variant === "headerPill" && expiry ? <Text style={[styles.expiry, !darkMode && styles.expiryLight]}>· {expiry}</Text> : null}</>;
 
   if (variant === "headerPill" && onPress) {
     return (
@@ -65,10 +65,11 @@ const styles = StyleSheet.create({
   crown: { color: "#D4AF37", fontSize: 16, fontWeight: "900" },
   lock: { color: "#D4AF37", fontSize: 17, fontWeight: "900" },
   plan: { color: "#D4AF37", fontSize: 11, fontWeight: "900", letterSpacing: 0.8 },
+  planLight: { color: "#8A6A10" },
   expiry: { color: "#E7D8A5", fontSize: 10, fontWeight: "700" },
   expiryLight: { color: "#725A16" },
   textDark: { color: "#F1F5F9" },
   textLight: { color: "#334155" },
   lockedText: { flex: 1, fontSize: 12, fontWeight: "800" },
-  lockIcon: { color: "#D4AF37", fontSize: 16, fontWeight: "900" },
+  lockIcon: { fontSize: 13 },
 });
