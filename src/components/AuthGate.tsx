@@ -14,6 +14,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase, supabaseConfigured } from "../lib/supabase";
 import { registerAppInstallation, recordSignedInActivity } from "../services/appAnalytics";
 import LanguageToggle from "./LanguageToggle";
+import { initializeInterfaceLanguage } from "../services/interfaceLanguage";
 
 // Keep the native splash visible until the initial auth/session check completes.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -130,7 +131,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const toggleTheme = () => applyThemeMode(darkMode ? "light" : "dark");
 
   useEffect(() => {
-    if (!supabaseConfigured || !supabase) { setLoading(false); return; }
+    if (!supabaseConfigured || !supabase) { void initializeInterfaceLanguage().finally(() => setLoading(false)); return; }
 
     const handleAuthUrl = async (url: string | null) => {
       if (!url || !supabase) return;
@@ -184,11 +185,16 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     }
 
     let authStateRevision = 0;
-    void supabase.auth.getSession().then(({ data, error }) => {
+    void supabase.auth.getSession().then(async ({ data, error }) => {
+      await initializeInterfaceLanguage();
       if (error) setMessage("Imeshindikana kufungua akaunti. Tafadhali ingia tena.");
       // An auth event (OAuth callback, OTP verification, sign-out) may arrive
       // while getSession is pending. Never overwrite that newer session snapshot.
       if (authStateRevision === 0) setSession(data.session);
+      setLoading(false);
+    }).catch(async () => {
+      await initializeInterfaceLanguage();
+      setMessage("Imeshindikana kufungua akaunti. Tafadhali ingia tena.");
       setLoading(false);
     });
 
