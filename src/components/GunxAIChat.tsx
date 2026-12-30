@@ -146,6 +146,7 @@ const s = StyleSheet.create({
   orbitSparkRight: { position: "absolute", right: 0, color: "#FFFFFF", fontSize: 10, textShadowColor: "#FFD76A", textShadowRadius: 7 },
   orbitSparkBottom: { position: "absolute", bottom: 0, color: "#FFE08A", fontSize: 9, textShadowColor: "#FFD76A", textShadowRadius: 8 },
   orbitSparkLeft: { position: "absolute", left: 0, color: "#FFFFFF", fontSize: 8, textShadowColor: "#FFD76A", textShadowRadius: 7 },
+  launcherIcon: { color: "#FFF4C2", fontSize: 27, fontWeight: "900", textShadowColor: "#FFD45A", textShadowRadius: 20 },
   launcherText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.4 },
   screen: { flex: 1, paddingTop: Platform.OS === "ios" ? 48 : 24 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 17, paddingVertical: 14, borderBottomWidth: 1 },
