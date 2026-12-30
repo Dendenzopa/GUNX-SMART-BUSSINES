@@ -142,6 +142,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
       <Text style={[s.summaryLabel, { color: palette.muted }]}>BIDHAA ZENYE STOCK STOO KUU</Text>
       <Text style={[s.summaryValue, { color: palette.text }]}>{Object.values(balances).filter(value => value.quantity > 0).length}</Text>
     </View>
+    <Text style={[s.muted, { color: palette.muted }]}>Bidhaa zilizosajiliwa: {activeProducts.length} · Zenye stock Stoo Kuu: {Object.values(balances).filter(value => value.quantity > 0).length}</Text>
     <Text style={[s.section, { color: palette.text }]}>Hamisha kwenda tawi</Text>
     <View style={s.branchRow}>
       {branches.map(branch => <Pressable key={branch.id} disabled={hasPendingTransfer} onPress={() => { setDestinationBranchId(branch.id); setTransferDrafts({}); }} style={[s.chip, { borderColor: destinationBranchId === branch.id ? palette.green : palette.border, backgroundColor: destinationBranchId === branch.id ? (darkMode ? "#173D36" : "#DCFCE7") : palette.card }]}><Text style={{ color: destinationBranchId === branch.id ? (darkMode ? "#8CE8C4" : "#166534") : palette.text, fontSize: 11, fontWeight: "800" }}>{branch.name}</Text></Pressable>)}
