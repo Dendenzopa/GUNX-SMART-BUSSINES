@@ -321,7 +321,7 @@ export default function PosDashboard(p: Props) {
           return (
             <View key={item.id} style={s.topRow}>
               <View style={s.rank}><Text style={s.rankText}>{index + 1}</Text></View>
-              {product && typeof product.imageUrl === "string" && product.imageUrl.length > 0 ? <Image source={{ uri: product.imageUrl }} style={s.topThumb as import("react-native").ImageStyle} resizeMode="cover" /> : <View style={s.topThumb}><Text style={{ color: "#F2C879" }}>▣</Text></View>}
+              {product && typeof product.imageUrl === "string" && product.imageUrl.length > 0 ? <Image source={{ uri: product.imageUrl }} style={s.topThumb as import("react-native").ImageStyle} resizeMode="contain" /> : <View style={s.topThumb}><Text style={{ color: "#F2C879" }}>▣</Text></View>}
               <View style={{ flex: 1 }}>
                 <Text style={s.productName}>{item.name}</Text>
                 <View style={s.progress}><View style={[s.progressFill, { width: ((item.quantity / Math.max(1, topProducts[0].quantity) * 100) + "%") as any }]} /></View>
@@ -370,7 +370,7 @@ export default function PosDashboard(p: Props) {
             return (
               <View key={product.id} style={s.productCard}>
                 <View style={s.productImage}>
-                  {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : <Text style={{ color: "#F2C879", fontSize: 25 }}>▣</Text>}
+                  {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={{ width: "100%", height: "100%" }} resizeMode="contain" /> : <Text style={{ color: "#F2C879", fontSize: 25 }}>▣</Text>}
                 </View>
                 <Text numberOfLines={2} style={s.productCardName}>{product.name}</Text>
                 <Text style={s.productUnit}>{t("Kipimo", "Unit")}: {product.unit}</Text>
