@@ -8,7 +8,14 @@ const STORAGE_KEY = "@gunx/interface-language";
 let currentLanguage: InterfaceLanguage = "sw";
 let initialized = false;
 let initialization: Promise<void> | null = null;
+let selectionRevision = 0;
+let storageQueue: Promise<void> = Promise.resolve();
+let profileSyncQueue: Promise<void> = Promise.resolve();
 const listeners = new Set<(language: InterfaceLanguage) => void>();
+
+function isLanguage(value: unknown): value is InterfaceLanguage {
+  return value === "sw" || value === "en";
+}
 
 function publish(language: InterfaceLanguage) {
   currentLanguage = language;
@@ -16,65 +23,85 @@ function publish(language: InterfaceLanguage) {
   listeners.forEach(listener => listener(language));
 }
 
-async function initializeLanguage() {
-  if (initialized) return;
+export async function initializeInterfaceLanguage() {
+  if (initialized) return currentLanguage;
   if (!initialization) {
-    initialization = Promise.all([
-      AsyncStorage.getItem(STORAGE_KEY),
-      supabase?.auth.getSession().then(({ data }) => {
-        const preferred = data.session?.user.user_metadata?.preferred_language;
-        return preferred === "sw" || preferred === "en" ? preferred : null;
-      }).catch(() => null) ?? Promise.resolve(null)
-    ]).then(([value, accountPreference]) => {
-      if (!initialized) {
-        const preferred = accountPreference ?? value;
-        if (preferred === "sw" || preferred === "en") currentLanguage = preferred;
+    initialization = AsyncStorage.getItem(STORAGE_KEY)
+      .then(value => {
+        // Device preference is authoritative and is loaded before any remote request.
+        if (!initialized && isLanguage(value)) currentLanguage = value;
         initialized = true;
-      }
-      listeners.forEach(listener => listener(currentLanguage));
-    })
+        listeners.forEach(listener => listener(currentLanguage));
+        return currentLanguage;
+      })
       .catch(() => {
         initialized = true;
+        listeners.forEach(listener => listener(currentLanguage));
+        return currentLanguage;
       })
       .finally(() => {
         initialization = null;
       });
   }
   await initialization;
+  return currentLanguage;
 }
 
-export async function setInterfaceLanguage(language: InterfaceLanguage) {
+/**
+ * Optimistic language switch:
+ * 1) update every mounted screen immediately;
+ * 2) serialize device writes so rapid taps cannot persist an older choice last;
+ * 3) after the device write succeeds, serialize the optional profile sync.
+ */
+export function setInterfaceLanguage(language: InterfaceLanguage): Promise<void> {
+  const revision = ++selectionRevision;
   publish(language);
-  await AsyncStorage.setItem(STORAGE_KEY, language);
-  if (supabase) {
-    const { data } = await supabase.auth.getSession();
-    if (data.session) {
-      const { error } = await supabase.auth.updateUser({ data: { preferred_language: language } });
-      if (error) throw error;
-    }
-  }
+
+  const persist = storageQueue.then(() => AsyncStorage.setItem(STORAGE_KEY, language));
+  storageQueue = persist.catch(() => undefined);
+
+  return persist.then(() => {
+    if (revision !== selectionRevision || !supabase) return;
+
+    const sync = profileSyncQueue.then(async () => {
+      // A newer selection may have arrived while this write was queued.
+      if (revision !== selectionRevision || !supabase) return;
+      const { data, error: userError } = await supabase.auth.getUser();
+      if (userError || !data.user || revision !== selectionRevision) return;
+
+      // profiles is optional in older installations; local language remains fully functional.
+      const { error } = await supabase
+        .from("profiles")
+        .update({ preferred_language: language })
+        .eq("id", data.user.id);
+      if (error && __DEV__) {
+        // Missing optional profile schema or RLS must not break language selection.
+        console.warn("[GUNX i18n] Profile language sync skipped:", error.code ?? error.message);
+      }
+    });
+    profileSyncQueue = sync.catch(() => undefined);
+  });
 }
 
 export function useInterfaceLanguage() {
   const [language, setLanguageState] = useState<InterfaceLanguage>(currentLanguage);
+  const [languageReady, setLanguageReady] = useState(initialized);
 
   useEffect(() => {
-    const listener = (next: InterfaceLanguage) => setLanguageState(next);
+    const listener = (next: InterfaceLanguage) => {
+      setLanguageState(next);
+      setLanguageReady(true);
+    };
     listeners.add(listener);
-    void initializeLanguage();
+    void initializeInterfaceLanguage().then(() => setLanguageReady(true));
     return () => {
       listeners.delete(listener);
     };
   }, []);
 
-  const setLanguage = async (next: InterfaceLanguage) => {
-    try {
-      await setInterfaceLanguage(next);
-    } catch (error) {
-      // Keep the in-memory selection active for this session if device storage is unavailable.
-      throw error;
-    }
+  return {
+    language,
+    setLanguage: setInterfaceLanguage,
+    languageReady,
   };
-
-  return { language, setLanguage };
 }
