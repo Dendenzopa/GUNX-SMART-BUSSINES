@@ -438,7 +438,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       <View style={[s.photoEditor, darkMode && s.photoEditorDark]}>
         <View style={[s.photoPreview, darkMode && s.photoPreviewDark]}>
           {selectedImage?.uri || imageUrl
-            ? <Image source={{ uri: selectedImage?.uri ?? imageUrl! }} style={s.photoImage} resizeMode="cover" />
+            ? <Image source={{ uri: selectedImage?.uri ?? imageUrl! }} style={s.photoImage} resizeMode="contain" />
             : <View style={s.photoEmpty}><Text style={[s.photoGlyph, !darkMode && { color: "#64748B" }]}>▧</Text><Text style={[s.photoEmptyText, !darkMode && { color: "#64748B" }]}>NO PHOTO</Text></View>}
         </View>
         <View style={s.photoActions}>
@@ -487,7 +487,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
     {items.filter(p=>(p.name+" "+(p.sku??"")).toLowerCase().includes(stockSearch.trim().toLowerCase())).map(p => <View key={p.id} style={{ marginTop: 9 }}>
       <View style={[s.item, !darkMode && { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC", marginTop: 0 }]}>
         <View style={s.itemPhoto}>
-          {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={s.itemPhotoImage} resizeMode="cover"/> : <Text style={s.itemPhotoPlaceholder}>▣</Text>}
+          {p.imageUrl ? <Image source={{ uri: p.imageUrl }} style={s.itemPhotoImage} resizeMode="contain"/> : <Text style={s.itemPhotoPlaceholder}>▣</Text>}
         </View>
         <View style={s.itemDetails}>
           <Text style={[s.name, !darkMode && { color: "#142D42" }]}>{p.name} {!p.active ? "(Imefichwa)" : ""}</Text>
