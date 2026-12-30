@@ -18,28 +18,44 @@ const legacyPendingKeyFor = (shopId: string, userId: string | null, role: string
 
 export async function readPendingSales(shopId: string, userId: string | null, role: string): Promise<PendingSale[]> {
   if (!shopId || !userId) return [];
-  try {
-    let raw = await AsyncStorage.getItem(keyFor(shopId,userId,role));
-    let fromLegacy = false;
-    if (!raw) {
-      raw = await AsyncStorage.getItem(legacyPendingKeyFor(shopId,userId,role));
-      fromLegacy = Boolean(raw);
-    }
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    const safeItems = parsed as PendingSale[];
-    if (role !== "owner") {
-      safeItems.forEach(item => item.sale?.lines?.forEach(line => { line.unitCost = 0; }));
-    }
-    if (fromLegacy) {
-      await AsyncStorage.setItem(keyFor(shopId,userId,role), JSON.stringify(safeItems));
-      await AsyncStorage.removeItem(legacyPendingKeyFor(shopId,userId,role));
-    }
-    return safeItems;
-  } catch {
-    return [];
+
+  // Storage failures must propagate. Returning [] here is unsafe: a caller could
+  // mistake unreadable pending sales for an empty outbox and overwrite them.
+  let raw = await AsyncStorage.getItem(keyFor(shopId, userId, role));
+  let fromLegacy = false;
+  if (raw === null) {
+    raw = await AsyncStorage.getItem(legacyPendingKeyFor(shopId, userId, role));
+    fromLegacy = raw !== null;
   }
+  if (raw === null) return [];
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("Hifadhi ya mauzo yanayosubiri imeharibika. Hakuna rekodi iliyofutwa; hitaji ukaguzi kabla ya kuendelea.");
+  }
+  if (!Array.isArray(parsed)) {
+    throw new Error("Muundo wa hifadhi ya mauzo yanayosubiri si sahihi. Hakuna rekodi iliyofutwa.");
+  }
+
+  const safeItems = (parsed as PendingSale[]).map(item => ({
+    ...item,
+    sale: item.sale ? {
+      ...item.sale,
+      lines: item.sale.lines?.map(line => ({
+        ...line,
+        ...(role !== "owner" ? { unitCost: 0 } : {}),
+      })) ?? [],
+    } : item.sale,
+  }));
+
+  if (fromLegacy) {
+    // Copy first, then remove the legacy key only after the new key is durable.
+    await AsyncStorage.setItem(keyFor(shopId, userId, role), JSON.stringify(safeItems));
+    await AsyncStorage.removeItem(legacyPendingKeyFor(shopId, userId, role));
+  }
+  return safeItems;
 }
 
 export async function writePendingSales(shopId: string, userId: string | null, role: string, items: PendingSale[]): Promise<void> {
