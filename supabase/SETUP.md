@@ -6,7 +6,7 @@ The connected GUNX Supabase project is already in use. Its live migration histor
 
 **Do not run the migration list below in SQL Editor, and do not run `supabase db push` against production.** Do not rename, replay, delete, or manually mark migrations as applied to hide the mismatch. First map every live migration version to its trusted SQL source, restore missing source files from trusted Git history/deployment artifacts, then validate the full sequence against an isolated staging database.
 
-The live migration history was inspected read-only. No production schema or data was changed during this audit. Until reconciliation is complete, treat the migration files and legacy deployment notes elsewhere in this document as historical reference only.
+The live migration history was inspected read-only. No production schema or data was changed during this audit. Until reconciliation is complete, treat the migration files and legacy deployment notes elsewhere in this document as historical reference only. See [`docs/supabase-migration-reconciliation.md`](../docs/supabase-migration-reconciliation.md) for the live-version-by-version source comparison and safe recovery checklist.
 
 For app setup, configure only `EXPO_PUBLIC_SUPABASE_URL` and the publishable/anon key in the local environment. Never put a service-role key or private admin token in the app bundle or repository. Install dependencies with `npm ci` before local testing.
 
