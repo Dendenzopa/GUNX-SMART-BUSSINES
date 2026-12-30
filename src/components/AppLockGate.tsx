@@ -5,6 +5,7 @@ import * as Crypto from "expo-crypto";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import { useInterfaceLanguage } from "../services/interfaceLanguage";
+import LanguageToggle from "./LanguageToggle";
 import { useShopContext } from "./AuthGate";
 
 const K = { enabled:"@gunx/app-lock-enabled", biometric:"@gunx/app-lock-biometric", timeout:"@gunx/app-lock-timeout", length:"@gunx/app-lock-pin-length", hash:"@gunx/app-lock-pin-hash", salt:"@gunx/app-lock-pin-salt", attempts:"@gunx/app-lock-attempts", until:"@gunx/app-lock-until" };
@@ -67,6 +68,7 @@ export default function AppLockGate({children}:{children:React.ReactNode}){
   <Modal visible={ready&&locked} transparent animationType="fade" onRequestClose={()=>{}}>
    <SafeAreaView style={[st.lockRoot,{backgroundColor:light?"#F3F7FA":"#071522"}]}>
     <View style={[st.lockCard,{backgroundColor:light?"#FFFFFF":"#102438",borderColor:light?"#DCE5EC":"#29475D"}]}>
+     <View style={{width:"100%",alignItems:"flex-end",marginBottom:8}}><LanguageToggle darkMode={!light}/></View>
      <View style={st.mark}><Text style={st.markText}>G</Text></View>
      <Text style={[st.lockTitle,{color:light?"#142D42":"#F4F7FA"}]}>{sw?"GUNX imefungwa":"GUNX is locked"}</Text>
      <Text style={[st.lockHint,{color:light?"#526477":"#C1CED8"}]}>{sw?"Ingiza PIN yako ili kuendelea":"Enter your PIN to continue"}</Text>
