@@ -34,6 +34,7 @@ import BusinessCalculator from "./src/components/BusinessCalculator";
 import BusinessBrandBlock from "./src/components/BusinessBrandBlock";
 import GunxAIChat from "./src/components/GunxAIChat";
 import { useInterfaceLanguage } from "./src/services/interfaceLanguage";
+import { LanguageProvider } from "./src/i18n/LanguageContext";
 import { playStockAlertSound, disposeStockAlertSound } from "./src/services/stockAlertSound";
 type Screen = "Home" | "POS" | "Stock" | "Debts" | "Expenses" | "Returns" | "Sync" | "Payments" | "Reports" | "Staff" | "Subscription" | "Settings" | "Calculator" | "Owner";
 type CartLine = { productId: string; quantity: number; unit?: string; unitMultiplier?: number; unitOptionId?: string; unitPrice?: number };
@@ -1064,4 +1065,4 @@ const s=StyleSheet.create({
 });
 
 
-export default function App() { return <AuthGate><AppLockGate><Dashboard /></AppLockGate></AuthGate>; }
+export default function App() { return <LanguageProvider><AuthGate><AppLockGate><Dashboard /></AppLockGate></AuthGate></LanguageProvider>; }
