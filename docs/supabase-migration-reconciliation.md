@@ -37,6 +37,37 @@ All 22 live SQL statements were recovered from the migration ledger and placed i
 
 These files are deliberately outside `supabase/migrations`, so the Supabase CLI will not treat them as pending migrations. They are source evidence for reconciliation, not a ready-to-run migration baseline.
 
+## Comparison with existing repository migrations
+
+A byte-for-byte comparison against the current branch found 16 live SQL statements that are identical to older repository migration files. Their live ledger versions were re-recorded during the December 29 restore, so the live version and historical filename differ even though the SQL text is identical.
+
+| Live version | Exact historical repository file |
+| --- | --- |
+| 20261229190927 | `supabase/migrations/20261130100000_branch_schema_foundation.sql` |
+| 20261229190932 | `supabase/migrations/20261130120000_branch_inventory_foundation.sql` |
+| 20261229191800 | `supabase/migrations/20261130140000_branch_stock_transfers.sql` |
+| 20261229191804 | `supabase/migrations/20261130150000_branch_stock_receiving.sql` |
+| 20261229191826 | `supabase/migrations/20261130190000_branch_assignment_management.sql` |
+| 20261229191815 | `supabase/migrations/20261202120000_general_business_multi_unit_foundation.sql` |
+| 20261229192458 | `supabase/migrations/20261202140000_branch_split_payments.sql` |
+| 20261229192502 | `supabase/migrations/20261202150000_general_business_multi_unit_checkout.sql` |
+| 20261229192507 | `supabase/migrations/20261206190000_branch_stock_dashboard_7d.sql` |
+| 20261229192522 | `supabase/migrations/20261204100000_central_main_stock_warehouse.sql` |
+| 20261229192550 | `supabase/migrations/20261128143000_product_images_and_storage_access.sql` |
+| 20261229192558 | `supabase/migrations/20261203100000_multi_unit_review_fixes.sql` |
+| 20261229191748 | `supabase/migrations/0006_debt_ledger.sql` |
+| 20261229191751 | `supabase/migrations/0008_sale_returns_refunds.sql` |
+| 20261229191755 | `supabase/migrations/20261125212933_add_owner_managed_manager_permissions.sql` |
+| 20261229191000 | `supabase/migrations/0005_atomic_checkout.sql` |
+
+Two other historical files are close but **not identical** to the live statements:
+- `20261202010000_branch_stock_audit_and_alerts.sql` differs from live version `20261229192517`; the live statement adds `pharmacy_receipt_id` and includes additional movement-type changes.
+- `20261130160000_branch_aware_checkout.sql` differs from live version `20261229192449`; the live statement applies a different checkout function-contract patch.
+
+No matching historical repository file was found for the live reset, verified platform-admin bootstrap, owner/business onboarding core, or sales shop-ID unique-key statements. Their live SQL is preserved in the archive, with the platform-admin email redacted in the public copy.
+
+**Do not overwrite the two differing historical files or rename any migration yet.** The archive is the authoritative record of the SQL stored in the live ledger; staging-baseline design is a separate task.
+
 ## Repository filename collisions
 
 The current migration directory contains duplicate numeric prefixes:
