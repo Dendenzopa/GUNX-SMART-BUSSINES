@@ -61,26 +61,31 @@ export function setInterfaceLanguage(language: InterfaceLanguage): Promise<void>
   storageQueue = persist.catch(() => undefined);
 
   return persist.then(() => {
-    if (revision !== selectionRevision || !supabase) return;
-
-    const sync = profileSyncQueue.then(async () => {
-      // A newer selection may have arrived while this write was queued.
-      if (revision !== selectionRevision || !supabase) return;
-      const { data, error: userError } = await supabase.auth.getUser();
-      if (userError || !data.user || revision !== selectionRevision) return;
-
-      // profiles is optional in older installations; local language remains fully functional.
-      const { error } = await supabase
-        .from("profiles")
-        .update({ preferred_language: language })
-        .eq("id", data.user.id);
-      if (error && __DEV__) {
-        // Missing optional profile schema or RLS must not break language selection.
-        console.warn("[GUNX i18n] Profile language sync skipped:", error.code ?? error.message);
-      }
-    });
-    profileSyncQueue = sync.catch(() => undefined);
+    if (revision === selectionRevision) void syncInterfaceLanguageToProfile();
   });
+}
+
+/** Called after sign-in so a language chosen on the pre-login screen can sync to the profile. */
+export function syncInterfaceLanguageToProfile(): Promise<void> {
+  const revision = selectionRevision;
+  if (!supabase) return Promise.resolve();
+
+  const sync = profileSyncQueue.then(async () => {
+    if (revision !== selectionRevision || !supabase) return;
+    const { data, error: userError } = await supabase.auth.getUser();
+    if (userError || !data.user || revision !== selectionRevision) return;
+
+    // profiles is optional in older installations; local language remains fully functional.
+    const { error } = await supabase
+      .from("profiles")
+      .update({ preferred_language: currentLanguage })
+      .eq("id", data.user.id);
+    if (error && __DEV__) {
+      console.warn("[GUNX i18n] Profile language sync skipped:", error.code ?? error.message);
+    }
+  });
+  profileSyncQueue = sync.catch(() => undefined);
+  return profileSyncQueue;
 }
 
 export function useInterfaceLanguage() {
