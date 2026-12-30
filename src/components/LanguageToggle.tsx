@@ -9,7 +9,7 @@ type Props = {
 };
 
 export default function LanguageToggle({ darkMode = true, disabled = false, onLanguageChange }: Props) {
-  const { language, setLanguage } = useInterfaceLanguage();
+  const { language, setLanguage, languageReady } = useInterfaceLanguage();
 
   const choose = (next: InterfaceLanguage) => {
     if (disabled || next === language) return;
@@ -17,6 +17,8 @@ export default function LanguageToggle({ darkMode = true, disabled = false, onLa
     void setLanguage(next).catch(() => undefined);
     onLanguageChange?.(next);
   };
+
+  if (!languageReady) return <View style={{ width: 92, height: 38 }} />;
 
   return (
     <View
