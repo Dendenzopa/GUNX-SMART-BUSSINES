@@ -1,5 +1,5 @@
-import React, { useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable as NativePressable, ScrollView, StyleSheet, TextInput as NativeTextInput, View,  } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable as NativePressable, ScrollView, StyleSheet, TextInput as NativeTextInput, View } from "react-native";
 import LocalizedPressable from "./LocalizedPressable";
 const Pressable = LocalizedPressable;
 import LocalizedTextInput from "./LocalizedTextInput";
@@ -20,6 +20,26 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
     { id: "welcome", role: "assistant", text: "Habari! Mimi ni GUNX AI. Naweza kuchambua mauzo, faida inayokadiriwa na bidhaa zinazokaribia kuisha. Uliza swali kuhusu biashara yako." },
   ]);
   const scrollRef = useRef<ScrollView>(null);
+  const starPulse = useRef(new Animated.Value(1)).current;
+  const sparklePulse = useRef(new Animated.Value(0.35)).current;
+
+  useEffect(() => {
+    const heartbeat = Animated.loop(Animated.sequence([
+      Animated.timing(starPulse, { toValue: 1.22, duration: 230, easing: Easing.out(Easing.ease), useNativeDriver: true }),
+      Animated.timing(starPulse, { toValue: 1, duration: 180, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.timing(starPulse, { toValue: 1.12, duration: 180, easing: Easing.out(Easing.ease), useNativeDriver: true }),
+      Animated.timing(starPulse, { toValue: 1, duration: 220, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.delay(850),
+    ]));
+    const sparkle = Animated.loop(Animated.sequence([
+      Animated.timing(sparklePulse, { toValue: 1, duration: 420, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.timing(sparklePulse, { toValue: 0.28, duration: 620, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.delay(450),
+    ]));
+    heartbeat.start();
+    sparkle.start();
+    return () => { heartbeat.stop(); sparkle.stop(); };
+  }, [starPulse, sparklePulse]);
 
   const send = async () => {
     const prompt = question.trim();
@@ -56,7 +76,7 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
 
   const launcher = (
     <Pressable accessibilityRole="button" accessibilityLabel="Fungua GUNX AI" onPress={() => setVisible(true)} style={s.launcher}>
-      <View style={s.launcherIconWrap}><Text style={s.launcherIcon}>✦</Text><Text style={s.launcherSmallSpark}>✧</Text></View>
+      <View style={s.launcherIconWrap}><Animated.View style={{ transform: [{ scale: starPulse }] }}><Text style={s.launcherIcon}>✦</Text></Animated.View><Animated.Text style={[s.launcherSmallSpark, { opacity: sparklePulse, transform: [{ scale: sparklePulse }] }]}>✨</Animated.Text></View>
       <Text style={s.launcherText}>GUNX AI</Text>
     </Pressable>
   );
@@ -67,7 +87,7 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
       <KeyboardAvoidingView style={[s.screen, { backgroundColor: darkMode ? "#081522" : "#F3F7FA" }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[s.header, { backgroundColor: panel, borderColor: darkMode ? "#2B4B61" : "#E2E8F0" }]}>
           <View style={s.brand}>
-            <View style={s.brandIcon}><Text style={s.brandSpark}>✦</Text><Text style={s.brandSmallSpark}>✧</Text></View>
+            <View style={s.brandIcon}><Animated.View style={{ transform: [{ scale: starPulse }] }}><Text style={s.brandSpark}>✦</Text></Animated.View><Animated.Text style={[s.brandSmallSpark, { opacity: sparklePulse, transform: [{ scale: sparklePulse }] }]}>✨</Animated.Text></View>
             <View style={{ flex: 1 }}>
               <Text style={[s.title, { color: ink }]}>GUNX AI</Text>
               <Text style={[s.subtitle, { color: muted }]}>Intelligent Business Assistant · Read-only</Text>
@@ -117,15 +137,15 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
 const s = StyleSheet.create({
   launcher: { position: Platform.OS === "web" ? ("fixed" as any) : "absolute", right: 16, bottom: Platform.OS === "web" ? 92 : 76, zIndex: 9999, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#0B1F4A", borderColor: "#D7B56D", borderWidth: 1.5, borderRadius: 24, paddingHorizontal: 17, paddingVertical: 12, elevation: 8 },
   launcherIconWrap: { width: 38, height: 38, borderRadius: 13, backgroundColor: "#11121B", borderWidth: 1, borderColor: "#00E5FF75", alignItems: "center", justifyContent: "center", shadowColor: "#00E5FF", shadowOpacity: 0.32, shadowRadius: 9, shadowOffset: { width: 0, height: 0 }, elevation: 5 },
-  launcherIcon: { color: "#00E5FF", fontSize: 22, fontWeight: "900", textShadowColor: "#00E5FF", textShadowRadius: 8 },
-  launcherSmallSpark: { position: "absolute", right: 3, top: 0, color: "#A78BFA", fontSize: 11, fontWeight: "900", textShadowColor: "#7C4DFF", textShadowRadius: 7 },
+  launcherIcon: { color: "#00E5FF", fontSize: 28, fontWeight: "900", textShadowColor: "#00E5FF", textShadowRadius: 12 },
+  launcherSmallSpark: { position: "absolute", right: -5, top: -7, color: "#FFFFFF", fontSize: 13, fontWeight: "900", textShadowColor: "#7C4DFF", textShadowRadius: 9 },
   launcherText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.4 },
   screen: { flex: 1, paddingTop: Platform.OS === "ios" ? 48 : 24 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 17, paddingVertical: 14, borderBottomWidth: 1 },
   brand: { flexDirection: "row", alignItems: "center", gap: 11, flex: 1 },
   brandIcon: { position: "relative", width: 42, height: 42, borderRadius: 13, backgroundColor: "#11121B", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#00E5FF75", shadowColor: "#00E5FF", shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 0 }, elevation: 5 },
-  brandSpark: { color: "#00E5FF", fontSize: 23, fontWeight: "900", textShadowColor: "#00E5FF", textShadowRadius: 8 },
-  brandSmallSpark: { position: "absolute", right: 3, top: 0, color: "#A78BFA", fontSize: 11, fontWeight: "900", textShadowColor: "#7C4DFF", textShadowRadius: 7 },
+  brandSpark: { color: "#00E5FF", fontSize: 29, fontWeight: "900", textShadowColor: "#00E5FF", textShadowRadius: 12 },
+  brandSmallSpark: { position: "absolute", right: -5, top: -7, color: "#FFFFFF", fontSize: 13, fontWeight: "900", textShadowColor: "#7C4DFF", textShadowRadius: 9 },
   title: { fontSize: 19, fontWeight: "900" },
   subtitle: { fontSize: 10, marginTop: 3 },
   close: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
