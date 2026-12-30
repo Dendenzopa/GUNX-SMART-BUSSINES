@@ -56,7 +56,7 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
 
   const launcher = (
     <Pressable accessibilityRole="button" accessibilityLabel="Fungua GUNX AI" onPress={() => setVisible(true)} style={s.launcher}>
-      <Text style={s.launcherIcon}>✦</Text>
+      <View style={s.launcherIconWrap}><Text style={s.launcherIcon}>✦</Text><Text style={s.launcherSmallSpark}>✧</Text></View>
       <Text style={s.launcherText}>GUNX AI</Text>
     </Pressable>
   );
@@ -67,7 +67,7 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
       <KeyboardAvoidingView style={[s.screen, { backgroundColor: darkMode ? "#081522" : "#F3F7FA" }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[s.header, { backgroundColor: panel, borderColor: darkMode ? "#2B4B61" : "#E2E8F0" }]}>
           <View style={s.brand}>
-            <View style={s.brandIcon}><Text style={s.brandSpark}>✦</Text></View>
+            <View style={s.brandIcon}><Text style={s.brandSpark}>✦</Text><Text style={s.brandSmallSpark}>✧</Text></View>
             <View style={{ flex: 1 }}>
               <Text style={[s.title, { color: ink }]}>GUNX AI</Text>
               <Text style={[s.subtitle, { color: muted }]}>Intelligent Business Assistant · Read-only</Text>
@@ -116,13 +116,16 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
 
 const s = StyleSheet.create({
   launcher: { position: Platform.OS === "web" ? ("fixed" as any) : "absolute", right: 16, bottom: Platform.OS === "web" ? 92 : 76, zIndex: 9999, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#0B1F4A", borderColor: "#D7B56D", borderWidth: 1.5, borderRadius: 24, paddingHorizontal: 17, paddingVertical: 12, elevation: 8 },
-  launcherIcon: { color: "#D7B56D", fontSize: 19, fontWeight: "900" },
+  launcherIconWrap: { width: 38, height: 38, borderRadius: 13, backgroundColor: "#11121B", borderWidth: 1, borderColor: "#00E5FF75", alignItems: "center", justifyContent: "center", shadowColor: "#00E5FF", shadowOpacity: 0.32, shadowRadius: 9, shadowOffset: { width: 0, height: 0 }, elevation: 5 },
+  launcherIcon: { color: "#00E5FF", fontSize: 22, fontWeight: "900", textShadowColor: "#00E5FF", textShadowRadius: 8 },
+  launcherSmallSpark: { position: "absolute", right: 3, top: 0, color: "#A78BFA", fontSize: 11, fontWeight: "900", textShadowColor: "#7C4DFF", textShadowRadius: 7 },
   launcherText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.4 },
   screen: { flex: 1, paddingTop: Platform.OS === "ios" ? 48 : 24 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 17, paddingVertical: 14, borderBottomWidth: 1 },
   brand: { flexDirection: "row", alignItems: "center", gap: 11, flex: 1 },
-  brandIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: "#0B1F4A", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D7B56D" },
-  brandSpark: { color: "#D7B56D", fontSize: 23, fontWeight: "900" },
+  brandIcon: { position: "relative", width: 42, height: 42, borderRadius: 13, backgroundColor: "#11121B", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#00E5FF75", shadowColor: "#00E5FF", shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 0 }, elevation: 5 },
+  brandSpark: { color: "#00E5FF", fontSize: 23, fontWeight: "900", textShadowColor: "#00E5FF", textShadowRadius: 8 },
+  brandSmallSpark: { position: "absolute", right: 3, top: 0, color: "#A78BFA", fontSize: 11, fontWeight: "900", textShadowColor: "#7C4DFF", textShadowRadius: 7 },
   title: { fontSize: 19, fontWeight: "900" },
   subtitle: { fontSize: 10, marginTop: 3 },
   close: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
