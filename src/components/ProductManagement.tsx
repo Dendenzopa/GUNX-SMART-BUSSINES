@@ -120,6 +120,10 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
   }
 
   function startEdit(p: Product) {
+    // The edit form is rendered only in the Add tab; switch tabs before
+    // populating it so the Edit action is visible and usable from Products.
+    setActiveStockTab("add");
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
     setEditing(p.id); setName(p.name); setSku(p.sku); setUnit(p.unit);
     setPackEnabled(false); setPackUnit("Kreti"); setUnitsPerPack("10"); setPackSellPrice(""); setPackBuyPrice(""); setIncomingStock("0"); setPendingReceiptKey(null);
     setCost(String(p.costPrice)); setPrice(String(p.sellingPrice)); setReorder(String(p.reorderLevel));
