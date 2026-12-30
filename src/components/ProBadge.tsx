@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useInterfaceLanguage } from "../services/interfaceLanguage";
 
 export type ProBadgeVariant = "headerPill" | "inlineTag" | "lockedFeature";
 type Props = {
@@ -19,21 +20,34 @@ export default function ProBadge({
   title,
   onPress,
 }: Props) {
-  const expiry = expiresAt ? new Intl.DateTimeFormat("en-TZ", { day: "numeric", month: "short", year: "numeric" }).format(new Date(expiresAt)) : null;
+  const { language } = useInterfaceLanguage();
+  const locale = language === "sw" ? "sw-TZ" : "en-TZ";
+  const expiryDate = expiresAt ? new Date(expiresAt) : null;
+  const expiry = expiryDate && !Number.isNaN(expiryDate.getTime())
+    ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(expiryDate)
+    : null;
+  const planLabel = plan === "VIP" ? "VIP" : "PRO";
+  const lockedTitle = title ?? (language === "sw" ? "Kipengele cha PRO" : "PRO feature");
+  const accessibilityLabel = variant === "lockedFeature"
+    ? lockedTitle + (language === "sw" ? " kimefungwa" : " locked")
+    : expiry
+      ? planLabel + (language === "sw" ? " inaisha " : " expires ") + expiry
+      : planLabel + (language === "sw" ? " maelezo ya mpango" : " plan details");
+
   const content = variant === "lockedFeature"
-    ? <><Text style={styles.lock}>♛</Text><Text style={[styles.lockedText, darkMode ? styles.textDark : styles.textLight]}>{title ?? "PRO feature"}</Text><Text style={styles.lockIcon}>⌑</Text></>
-    : <><Text style={styles.crown}>♛</Text><Text style={styles.plan}>{plan}</Text>{variant === "headerPill" && expiry ? <Text style={styles.expiry}>· {expiry}</Text> : null}</>;
+    ? <><Text style={styles.lock}>♛</Text><Text style={[styles.lockedText, darkMode ? styles.textDark : styles.textLight]}>{lockedTitle}</Text><Text style={styles.lockIcon}>⌑</Text></>
+    : <><Text style={styles.crown}>♛</Text><Text style={styles.plan}>{planLabel}</Text>{variant === "headerPill" && expiry ? <Text style={[styles.expiry, !darkMode && styles.expiryLight]}>· {expiry}</Text> : null}</>;
 
   if (variant === "headerPill" && onPress) {
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={expiry ? plan + " " + "expires " + expiry : plan + " plan details"} onPress={onPress} style={[styles.header, darkMode ? styles.headerDark : styles.headerLight]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={[styles.header, darkMode ? styles.headerDark : styles.headerLight]}>
         {content}
       </Pressable>
     );
   }
 
   return (
-    <View accessibilityRole="text" accessibilityLabel={variant === "lockedFeature" ? (title ?? "PRO feature") + " locked" : plan} style={[
+    <View accessibilityRole="text" accessibilityLabel={accessibilityLabel} style={[
       variant === "headerPill" ? styles.header : variant === "inlineTag" ? styles.inline : styles.locked,
       darkMode ? styles.headerDark : styles.headerLight,
     ]}>
@@ -52,6 +66,7 @@ const styles = StyleSheet.create({
   lock: { color: "#D4AF37", fontSize: 17, fontWeight: "900" },
   plan: { color: "#D4AF37", fontSize: 11, fontWeight: "900", letterSpacing: 0.8 },
   expiry: { color: "#E7D8A5", fontSize: 10, fontWeight: "700" },
+  expiryLight: { color: "#725A16" },
   textDark: { color: "#F1F5F9" },
   textLight: { color: "#334155" },
   lockedText: { flex: 1, fontSize: 12, fontWeight: "800" },
