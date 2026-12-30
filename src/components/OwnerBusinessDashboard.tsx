@@ -44,7 +44,7 @@ function profileFromUser(user: any) {
 }
 
 
-export default function OwnerBusinessDashboard({ darkMode, shopId, sales, products, expenses, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
+export default function OwnerBusinessDashboard({ darkMode, shopId, sales, products, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
   const [businessName, setBusinessName] = useState("Biashara Yangu");
   const [ownerName, setOwnerName] = useState("Mmiliki wa Biashara");
   const [ownerEmail, setOwnerEmail] = useState("");
@@ -155,23 +155,6 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
     (changePct >= 0 ? "+" : "") + Math.round(changePct) + "% dhidi ya jana";
   const lowStock = products.filter(item => item.active && item.stockQuantity <= item.reorderLevel);
   const activeProducts = products.filter(item => item.active).length;
-  const todaySalesForAlerts = sales.filter(item => {
-    const date = new Date(item.createdAt);
-    return dateKey(date) === todayKey && item.status !== "voided" && item.status !== "pending_sync";
-  });
-  const todayRevenueForAlerts = todaySalesForAlerts.reduce((sum, item) => sum + item.total, 0);
-  const todayExpensesForAlerts = expenses.filter(item => {
-    const date = new Date(item.expenseDate || item.createdAt);
-    return !item.voidedAt && dateKey(date) === todayKey;
-  }).reduce((sum, item) => sum + item.amount, 0);
-  const outstandingDebts = debts.filter(item => item.balance > 0);
-  const businessNotifications = [
-    ...(lowStock.length ? [{ key: "stock", title: "Tahadhari ya stock", body: lowStock.length + " bidhaa zimefika kiwango cha stock ndogo au zimeisha.", action: "Stock" as const, icon: "📦", priority: "warning" }] : []),
-    ...(todayExpensesForAlerts > todayRevenueForAlerts ? [{ key: "loss", title: "Matumizi yamezidi mauzo", body: "Matumizi ya leo " + formatTZS(todayExpensesForAlerts) + " yamezidi mauzo " + formatTZS(todayRevenueForAlerts) + ". Kagua rekodi; hii si hesabu ya faida kamili.", action: "Reports" as const, icon: "📉", priority: "danger" }] : []),
-    ...(outstandingDebts.length ? [{ key: "debts", title: "Madeni yanahitaji ufuatiliaji", body: outstandingDebts.length + " madeni yana salio la jumla " + formatTZS(outstandingDebts.reduce((sum, item) => sum + item.balance, 0)) + ".", action: "Debts" as const, icon: "💳", priority: "warning" }] : []),
-    ...(pendingSales.length ? [{ key: "pending", title: "Mauzo yanasubiri kusawazishwa", body: pendingSales.length + " mauzo yanasubiri muunganisho wa mtandao.", action: "POS" as const, icon: "🔄", priority: "warning" }] : []),
-    ...(notice ? [{ key: "system", title: "Taarifa ya mfumo", body: notice, action: "Settings" as const, icon: "ℹ️", priority: "info" }] : []),
-  ];
   const stockValue = products.filter(item => item.active).reduce((sum, item) => sum + item.costPrice * item.stockQuantity, 0);
   const dateFromKey = (key: string) => new Date(key + "T00:00:00+03:00");
   const keyFromUtcParts = (year: number, month: number, day: number) =>
@@ -282,7 +265,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
         <View style={s.topBarRight}>
           
           <Pressable accessibilityLabel="Arifa za biashara" onPress={() => setNotificationsOpen(true)} style={s.headerIcon}>
-            <Text style={s.headerIconText}>🔔</Text>{businessNotifications.length > 0 && <View style={s.notificationCount}><Text style={s.notificationCountText}>{businessNotifications.length > 99 ? "99+" : businessNotifications.length}</Text></View>}
+            <Text style={s.headerIconText}>♧</Text>{(lowStock.length > 0 || pendingSales.length > 0) && <View style={s.notificationDot} />}
           </Pressable>
         </View>
       </View>
@@ -456,13 +439,26 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
             </View>}
           </>}
       </View>
+
+      <View style={[s.bottomNavNew,darkMode&&s.bottomNavDark]}>
+        <View style={[s.bottomNavNewItem,s.bottomNavNewActive]}><Text style={s.bottomNavNewIcon}>⌂</Text><Text style={s.bottomNavNewLabel}>Nyumbani</Text></View>
+        <Pressable onPress={() => onNavigate("POS")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>🛒</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>POS</Text></Pressable>
+        <Pressable onPress={() => onNavigate("Stock")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>▣</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Stock</Text></Pressable>
+        <Pressable onPress={() => onNavigate("Reports")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>▤</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Ripoti</Text></Pressable>
+        <Pressable onPress={() => onNavigate("Settings")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>⚙</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Zaidi</Text></Pressable>
+      </View>
+      <Text style={[s.footerPrivacyNew,darkMode&&s.dashboardMuted]}>Your Business, Your Data, Your Privacy.</Text>
     </View>
 
     <Modal visible={notificationsOpen} transparent animationType="fade" onRequestClose={() => setNotificationsOpen(false)}>
       <Pressable style={s.modalBackdrop} onPress={() => setNotificationsOpen(false)}>
         <Pressable style={[s.notificationPanel,darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}]} onPress={() => {}}>
           <View style={s.drawerHeader}><Text style={[s.drawerTitle,darkMode&&{color:"#F4F7FA"}]}>Arifa za Biashara</Text><Pressable onPress={() => setNotificationsOpen(false)}><Text style={s.closeText}>✕</Text></Pressable></View>
-          {businessNotifications.length === 0 ? <Text style={[s.emptyNotice,darkMode&&{color:"#F4F7FA"}]}>Hakuna arifa mpya kwa sasa.</Text> : businessNotifications.map(item => <Pressable key={item.key} onPress={() => { setNotificationsOpen(false); onNavigate(item.action); }} style={[s.noticeRow,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><View style={{flexDirection:"row",alignItems:"center",gap:9}}><Text style={{fontSize:20}}>{item.icon}</Text><Text style={[s.noticeHeading,{flex:1},darkMode&&{color:"#F4F7FA"}]}>{item.title}</Text><Text style={{fontSize:12,color:item.priority==="danger"?"#EF7777":item.priority==="warning"?"#EABF58":"#65CDA7"}}>›</Text></View><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{item.body}</Text></Pressable>)}
+          {lowStock.length === 0 && pendingSales.length === 0 && !notice ? <Text style={[s.emptyNotice,darkMode&&{color:"#F4F7FA"}]}>Hakuna arifa mpya kwa sasa.</Text> : <>
+            {lowStock.length > 0 && <Pressable onPress={() => { setNotificationsOpen(false); onNavigate("Stock"); }} style={[s.noticeRow,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={[s.noticeHeading,darkMode&&{color:"#F4F7FA"}]}>Stock inakaribia kuisha</Text><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{lowStock.length} bidhaa ziko chini ya kiwango cha kuagiza.</Text></Pressable>}
+            {pendingSales.length > 0 && <View style={[s.noticeRow,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={[s.noticeHeading,darkMode&&{color:"#F4F7FA"}]}>Mauzo yanasubiri kusawazishwa</Text><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{pendingSales.length} mauzo yanasubiri muunganisho wa mtandao.</Text></View>}
+            {!!notice && <View style={s.noticeRow}><Text style={[s.noticeHeading,darkMode&&{color:"#F4F7FA"}]}>Taarifa ya mfumo</Text><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{notice}</Text></View>}
+          </>}
         </Pressable>
       </Pressable>
     </Modal>
@@ -506,8 +502,6 @@ const s = StyleSheet.create({
   headerIcon: { width: 34, height: 34, borderRadius: 18, backgroundColor: "#EFF6FF", borderWidth: 1, borderColor: "#DBEAFE", alignItems: "center", justifyContent: "center" },
   headerIconText: { color: "#0B1F4A", fontSize: 22, fontWeight: "900" },
   notificationDot: { position: "absolute", right: 4, top: 4, width: 7, height: 7, borderRadius: 4, backgroundColor: "#FACC15", borderWidth: 1, borderColor: "#FFFFFF" },
-  notificationCount: { position: "absolute", right: -5, top: -5, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 10, backgroundColor: "#DC3545", borderWidth: 1, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  notificationCountText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   heroIdentity: { flexDirection: "row", alignItems: "center", justifyContent: "flex-start", marginTop: 8, gap: 13, minHeight: 82 },
   logoUploadBanner: { width: "100%", minHeight: 82, flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 13, borderWidth: 1, borderStyle: "dashed", borderColor: "#60A5FA", backgroundColor: "#FFFFFF" },
   logoPreview: { width: 58, height: 58, borderRadius: 10, backgroundColor: "#DBEAFE", alignItems: "center", justifyContent: "center", overflow: "hidden" },
@@ -725,5 +719,10 @@ const s = StyleSheet.create({
   bottomNavNew: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", borderWidth:1, borderColor:"#DDE4EC", borderRadius:14, padding:5, backgroundColor:"#F8FAFC", marginTop:2 },
   bottomNavNewItem: { flex:1, minWidth:0, minHeight:48, alignItems:"center", justifyContent:"center", gap:2, borderRadius:10 },
   bottomNavNewActive: { backgroundColor:"#DCFCE7" },
+  bottomNavNewIcon: { color:"#15803D", fontSize:19, fontWeight:"900" },
+  bottomNavNewIconDark: { color:"#F1F5F9" },
+  bottomNavNewLabel: { color:"#15803D", fontSize:9, fontWeight:"900" },
+  bottomNavNewLabelDark: { color:"#F1F5F9" },
+  footerPrivacyNew: { color:"#64748B", fontSize:9, textAlign:"center", marginTop:10 },
 
 });
