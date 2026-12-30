@@ -39,16 +39,6 @@ export default function BranchManagement({ shopId, branches, darkMode = true, on
     onChanged();
   }
 
-  async function setActive(branch: Branch, active: boolean) {
-    if (!supabase || !shopId || busy || branch.is_primary) return;
-    setBusy(true); setNotice("");
-    const { error } = await supabase.from("branches").update({ active }).eq("shop_id", shopId).eq("id", branch.id);
-    setBusy(false);
-    if (error) { setNotice("Hali ya duka haikubadilishwa: " + error.message); return; }
-    setNotice(active ? "Duka limewashwa." : "Duka limesimamishwa.");
-    onChanged();
-  }
-
   return <View style={[s.panel, { backgroundColor: palette.card, borderColor: palette.border }]}>
     <Text style={[s.eyebrow, { color: "#F5C542" }]}>BUSINESS LOCATIONS</Text>
     <Text style={[s.title, { color: palette.text }]}>Maduka na maeneo</Text>
@@ -64,7 +54,6 @@ export default function BranchManagement({ shopId, branches, darkMode = true, on
     <Text style={[s.section, { color: palette.text }]}>Maeneo yaliyosajiliwa</Text>
     {branches.map(branch => <View key={branch.id} style={[s.branch, { borderColor: palette.border }]}>
       <View style={{ flex: 1 }}><Text style={[s.branchName, { color: palette.text }]}>{branch.name}{branch.is_primary ? " · Makao makuu" : ""}</Text><Text style={[s.statLabel, { color: palette.muted }]}>{branch.is_primary ? "Tawi kuu la akaunti" : "Duka / tawi"}</Text></View>
-      {!branch.is_primary && <Pressable disabled={busy} onPress={() => void setActive(branch, true)} style={[s.small, { borderColor: "#0B9872" }]}><Text style={s.smallText}>Washa</Text></Pressable>}
     </View>)}
     {!!notice && <Text accessibilityLiveRegion="polite" style={[s.notice, { color: palette.text }]}>{notice}</Text>}
     <Text style={[s.hint, { color: palette.muted }]}>Stoo Kuu ni sehemu tofauti ya kupokea mzigo. Hamisha stock kutoka Stoo Kuu kwenda duka baada ya kusajili duka.</Text>
@@ -85,8 +74,6 @@ const s = StyleSheet.create({
   actionText: { color: "#FFFFFF", fontWeight: "900", fontSize: 14 },
   branch: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, borderBottomWidth: 1 },
   branchName: { fontSize: 14, fontWeight: "900" },
-  small: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 },
-  smallText: { color: "#0B9872", fontSize: 11, fontWeight: "900" },
   notice: { fontSize: 12, fontWeight: "800", marginTop: 10 },
   hint: { fontSize: 12, lineHeight: 17, marginTop: 10 },
 });
