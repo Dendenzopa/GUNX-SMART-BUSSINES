@@ -22,7 +22,7 @@ export default function ProBadge({
 }: Props) {
   const { language } = useInterfaceLanguage();
   const locale = language === "sw" ? "sw-TZ" : "en-TZ";
-  const expiryDate = expiresAt ? new Date(expiresAt) : null;
+  const expiryDate = expiresAt ? (expiresAt instanceof Date ? expiresAt : new Date(expiresAt)) : null;
   const expiry = expiryDate && !Number.isNaN(expiryDate.getTime())
     ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(expiryDate)
     : null;
