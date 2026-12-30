@@ -4,7 +4,7 @@
 
 The connected GUNX Supabase project is already in use. Its live migration history currently contains 22 entries, including a reset-and-restore sequence. That history does not match the checked-in migration filenames one-to-one. The repository also contains duplicate legacy prefixes (`0010`, `0011`) and duplicate timestamps (`20261202120000`, `20261202150000`).
 
-**Do not run the migration list below in SQL Editor, and do not run `supabase db push` against production.** Do not rename, replay, delete, or manually mark migrations as applied to hide the mismatch. First map every live migration version to its trusted SQL source, restore missing source files from trusted Git history/deployment artifacts, then validate the full sequence against an isolated staging database.
+**Do not run the migration list below in SQL Editor, and do not run `supabase db push` against production.** Do not rename, replay, delete, or manually mark migrations as applied to hide the mismatch. The 22 applied SQL statements have now been archived from the live migration ledger under `docs/supabase-live-migration-archive/` (audit copies only; one owner email is redacted). Compare those records with the current schema and build/test a separate staging baseline before considering any migration deployment.
 
 The live migration history was inspected read-only. No production schema or data was changed during this audit. Until reconciliation is complete, treat the migration files and legacy deployment notes elsewhere in this document as historical reference only. See [`docs/supabase-migration-reconciliation.md`](../docs/supabase-migration-reconciliation.md) for the live-version-by-version source comparison and safe recovery checklist.
 
