@@ -9,8 +9,8 @@ The connected Supabase project reports these 22 applied versions:
 | Live version | Live name | Recovered source status |
 | --- | --- | --- |
 | 20261210111832 | reset_gunx_app_keep_auth | Exact SQL archived from live ledger; destructive reset — do not execute |
-| 20261229142712 | restore_verified_gunx_platform_admin | Exact SQL archived from live ledger |
-| 20261229152717 | restore_owner_business_onboarding_core | Exact SQL archived from live ledger; owner email redacted in public copy |
+| 20261229142712 | restore_verified_gunx_platform_admin | SQL archived with owner email redacted; original MD5 recorded |
+| 20261229152717 | restore_owner_business_onboarding_core | Exact SQL archived from live ledger |
 | 20261229190927 | restore_branch_schema_foundation | Exact SQL archived from live ledger |
 | 20261229190932 | restore_branch_inventory_foundation | Exact SQL archived from live ledger |
 | 20261229191000 | restore_atomic_checkout_foundation | Exact SQL archived from live ledger |
@@ -30,8 +30,6 @@ The connected Supabase project reports these 22 applied versions:
 | 20261229192522 | restore_central_main_stock_warehouse | Exact SQL archived from live ledger |
 | 20261229192550 | restore_product_images_and_storage_access | Exact SQL archived from live ledger |
 | 20261229192558 | restore_multi_unit_review_fixes | Exact SQL archived from live ledger |
-
-A historical candidate is only a file with a related purpose/name in a previous repository branch. It must not be treated as the SQL that was actually applied until its content is compared with a trusted deployment artifact or an exact database snapshot.
 
 ## Recovered source archive
 
@@ -67,7 +65,7 @@ The connected project's Supabase linter reported:
 ## Safe next steps
 
 1. Preserve the live migration history and production schema as-is.
-2. Recover the exact SQL for every live version from the original deployment commits, CI artifacts, or a trusted backup. The reset migration is especially important because it may have removed objects that were later restored.
+2. Preserve the 22 archived SQL statements and their original MD5 values as audit evidence. Keep the owner email redacted in the public archive; obtain the original privately only if a future migration review genuinely requires it.
 3. Compare recovered SQL with the current live schema and each other. Verify dependencies, grants, RLS policies, triggers, functions, storage policies, and data transformations.
 4. Create a separate, unique, ordered migration baseline for a disposable staging database. Do not alter the production migration ledger just to make filenames match.
 5. Run the full sequence against staging, then test tenant isolation, owner/staff permissions, branch stock transfers, multi-unit checkout, offline sale retries, and rollback.
@@ -76,6 +74,6 @@ The connected project's Supabase linter reported:
 ## Actions taken
 
 - Read the connected project's migration history.
-- Listed the repository migration files and checked historical branches for related source files.
+- Recovered all 22 applied SQL statements from the live Supabase migration ledger into a separate, non-executable audit archive; redacted the owner email in the public copy.
 - Made no SQL changes to the connected Supabase project.
 - Did not rename, delete, replay, or manually mark any migration as applied.
