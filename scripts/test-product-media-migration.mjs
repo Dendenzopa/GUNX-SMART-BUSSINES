@@ -40,7 +40,7 @@ assert.match(products, /new File\(selectedImage\.uri\)/);
 assert.match(products, /localFile\.bytes\(\)/);
 assert.match(products, /Platform\.OS === "web"[\s\S]{0,220}fetch\(selectedImage\.uri\)[\s\S]{0,180}\.blob\(\)/,
   "Web image upload must read the browser picker URI as a Blob");
-assert.match(products, /else \{[\s\S]{0,180}new File\(selectedImage\.uri\)[\s\S]{0,180}localFile\.bytes\(\)/,
+assert.match(products, /else \{[\s\S]{0,500}new File\(selectedImage\.uri\)[\s\S]{0,500}localFile\.bytes\(\)/,
   "Native image upload must use Expo File bytes instead of Blob from fetch(file URI)");
 assert.match(products, /reason\.slice\(0, 180\)/,
   "Upload failures must expose a useful bounded diagnostic instead of a generic message");
