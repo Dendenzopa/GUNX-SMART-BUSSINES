@@ -1,37 +1,43 @@
 # GUNX Supabase migration reconciliation
 
-**Status: blocked for production migration replay.** This document records a read-only comparison between the connected Supabase project's migration history and the migration files in this repository. It is not an instruction to apply, rename, delete, or replay SQL.
+**Status: source statements recovered; production replay remains blocked.** The exact SQL statements were recovered from the connected project's `supabase_migrations.schema_migrations` ledger and archived under `docs/supabase-live-migration-archive/`. These are forensic records only, not executable deployment migrations. This document is not an instruction to apply, rename, delete, or replay SQL.
 
 ## Live migration history
 
 The connected Supabase project reports these 22 applied versions:
 
-| Live version | Live name | Repository source status |
+| Live version | Live name | Recovered source status |
 | --- | --- | --- |
-| 20261210111832 | reset_gunx_app_keep_auth | No exact source file found |
-| 20261229142712 | restore_verified_gunx_platform_admin | Exact versioned file exists |
-| 20261229152717 | restore_owner_business_onboarding_core | No exact versioned file; similarly named later file is not proof of identical SQL |
-| 20261229190927 | restore_branch_schema_foundation | No exact versioned file; older branch foundation file is historical candidate only |
-| 20261229190932 | restore_branch_inventory_foundation | No exact versioned file; older inventory file is historical candidate only |
-| 20261229191000 | restore_atomic_checkout_foundation | No exact versioned file |
-| 20261229191748 | restore_debt_ledger | No exact versioned file; older debt ledger file is historical candidate only |
-| 20261229191751 | restore_sale_returns_refunds | No exact versioned file; older returns/refunds file is historical candidate only |
-| 20261229191755 | restore_add_owner_managed_manager_permissions | No exact versioned file; older permission migration is historical candidate only |
-| 20261229191800 | restore_20261130140000_branch_stock_transfers | No exact versioned file; older transfer migration is historical candidate only |
-| 20261229191804 | restore_20261130150000_branch_stock_receiving | No exact versioned file; older receiving migration is historical candidate only |
-| 20261229191815 | restore_general_business_multi_unit_foundation | No exact versioned file; older multi-unit foundation is historical candidate only |
-| 20261229191826 | restore_20261130190000_branch_assignment_management | No exact versioned file; older branch assignment migration is historical candidate only |
-| 20261229191847 | restore_sales_shop_id_unique_key | No exact source file found |
-| 20261229192449 | restore_branch_aware_checkout_contract | No exact versioned file; older branch checkout migration is historical candidate only |
-| 20261229192458 | restore_branch_split_payment_contract | No exact versioned file; older split-payment migration is historical candidate only |
-| 20261229192502 | restore_general_business_multi_unit_checkout | No exact versioned file; older multi-unit checkout migration is historical candidate only |
-| 20261229192507 | restore_branch_stock_dashboard_7d | No exact versioned file; older dashboard migration is historical candidate only |
-| 20261229192517 | restore_branch_stock_adjustments_and_alerts | No exact versioned file; older stock-alert migration is historical candidate only |
-| 20261229192522 | restore_central_main_stock_warehouse | No exact versioned file; older central-warehouse migration is historical candidate only |
-| 20261229192550 | restore_product_images_and_storage_access | No exact versioned file; older image/storage migration is historical candidate only |
-| 20261229192558 | restore_multi_unit_review_fixes | No exact versioned file; older multi-unit review migration is historical candidate only |
+| 20261210111832 | reset_gunx_app_keep_auth | Exact SQL archived from live ledger; destructive reset — do not execute |
+| 20261229142712 | restore_verified_gunx_platform_admin | Exact SQL archived from live ledger |
+| 20261229152717 | restore_owner_business_onboarding_core | Exact SQL archived from live ledger; owner email redacted in public copy |
+| 20261229190927 | restore_branch_schema_foundation | Exact SQL archived from live ledger |
+| 20261229190932 | restore_branch_inventory_foundation | Exact SQL archived from live ledger |
+| 20261229191000 | restore_atomic_checkout_foundation | Exact SQL archived from live ledger |
+| 20261229191748 | restore_debt_ledger | Exact SQL archived from live ledger |
+| 20261229191751 | restore_sale_returns_refunds | Exact SQL archived from live ledger |
+| 20261229191755 | restore_add_owner_managed_manager_permissions | Exact SQL archived from live ledger |
+| 20261229191800 | restore_20261130140000_branch_stock_transfers | Exact SQL archived from live ledger |
+| 20261229191804 | restore_20261130150000_branch_stock_receiving | Exact SQL archived from live ledger |
+| 20261229191815 | restore_general_business_multi_unit_foundation | Exact SQL archived from live ledger |
+| 20261229191826 | restore_20261130190000_branch_assignment_management | Exact SQL archived from live ledger |
+| 20261229191847 | restore_sales_shop_id_unique_key | Exact SQL archived from live ledger |
+| 20261229192449 | restore_branch_aware_checkout_contract | Exact SQL archived from live ledger |
+| 20261229192458 | restore_branch_split_payment_contract | Exact SQL archived from live ledger |
+| 20261229192502 | restore_general_business_multi_unit_checkout | Exact SQL archived from live ledger |
+| 20261229192507 | restore_branch_stock_dashboard_7d | Exact SQL archived from live ledger |
+| 20261229192517 | restore_branch_stock_adjustments_and_alerts | Exact SQL archived from live ledger |
+| 20261229192522 | restore_central_main_stock_warehouse | Exact SQL archived from live ledger |
+| 20261229192550 | restore_product_images_and_storage_access | Exact SQL archived from live ledger |
+| 20261229192558 | restore_multi_unit_review_fixes | Exact SQL archived from live ledger |
 
 A historical candidate is only a file with a related purpose/name in a previous repository branch. It must not be treated as the SQL that was actually applied until its content is compared with a trusted deployment artifact or an exact database snapshot.
+
+## Recovered source archive
+
+All 22 live SQL statements were recovered from the migration ledger and placed in `docs/supabase-live-migration-archive/` as `.sql.txt` audit copies. The archive README lists each version, original SQL MD5, and any redaction. The platform-admin statement contains a literal owner email, which was redacted in the public archive; the original SQL MD5 is retained in the manifest. The reset statement is also archived, but it is destructive and must never be run again.
+
+These files are deliberately outside `supabase/migrations`, so the Supabase CLI will not treat them as pending migrations. They are source evidence for reconciliation, not a ready-to-run migration baseline.
 
 ## Repository filename collisions
 
