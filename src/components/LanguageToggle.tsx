@@ -14,7 +14,6 @@ export default function LanguageToggle({ darkMode = true, disabled = false, onLa
   const choose = (next: InterfaceLanguage) => {
     if (disabled || next === language) return;
     Vibration.vibrate(8);
-    // UI updates optimistically; the service persists locally before optional profile sync.
     void setLanguage(next).catch(() => undefined);
     onLanguageChange?.(next);
   };
@@ -37,7 +36,7 @@ export default function LanguageToggle({ darkMode = true, disabled = false, onLa
             onPress={() => choose(option)}
             style={[styles.segment, active && (darkMode ? styles.activeDark : styles.activeLight)]}
           >
-            <Text style={[styles.label, darkMode ? styles.labelDark : styles.labelLight, active && styles.activeLabel]}>
+            <Text style={[styles.label, darkMode ? styles.labelDark : styles.labelLight, active && (darkMode ? styles.activeLabelDark : styles.activeLabelLight)]}>
               {option.toUpperCase()}
             </Text>
           </Pressable>
@@ -57,6 +56,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 11, fontWeight: "900", letterSpacing: 0.7 },
   labelDark: { color: "#C8D5E2" },
   labelLight: { color: "#475569" },
-  activeLabel: { color: "#FFFFFF" },
+  activeLabelDark: { color: "#FFFFFF" },
+  activeLabelLight: { color: "#065F46" },
   disabled: { opacity: 0.55 },
 });
