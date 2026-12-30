@@ -307,7 +307,7 @@ export default function PosDashboard(p: Props) {
           return (
             <View key={item.id} style={s.topRow}>
               <View style={s.rank}><Text style={s.rankText}>{index + 1}</Text></View>
-              {product?.imageUrl ? <Image source={{ uri: product.imageUrl }} style={s.topThumb} resizeMode="cover" /> : <View style={s.topThumb}><Text style={{ color: "#F2C879" }}>▣</Text></View>}
+              {product && typeof product.imageUrl === "string" && product.imageUrl.length > 0 ? <Image source={{ uri: product.imageUrl }} style={s.topThumb} resizeMode="cover" /> : <View style={s.topThumb}><Text style={{ color: "#F2C879" }}>▣</Text></View>}
               <View style={{ flex: 1 }}>
                 <Text style={s.productName}>{item.name}</Text>
                 <View style={s.progress}><View style={[s.progressFill, { width: ((item.quantity / Math.max(1, topProducts[0].quantity) * 100) + "%") as any }]} /></View>
@@ -587,7 +587,7 @@ function createStyles(darkMode: boolean) {
   productImage: { height: 88, backgroundColor: tone("#173247", "#E2E8F0"), borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 8 },
   productMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5, marginTop: 4 },
   productCardName: { color: tone("#F7F9FF", "#1557B7"), fontSize: 15, fontWeight: "900", letterSpacing: 0.2, lineHeight: 20, textShadowColor: tone("#75C9FF", "#1557B7"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 5 },
-  productUnit: { color: tone("#75C9FF", "#087FD1"), fontSize: 13, fontWeight: "850", lineHeight: 18, textShadowColor: tone("#267BB0", "#087FD1"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
+  productUnit: { color: tone("#75C9FF", "#087FD1"), fontSize: 13, fontWeight: "800", lineHeight: 18, textShadowColor: tone("#267BB0", "#087FD1"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
   productStock: { color: tone("#54E39A", "#00834D"), fontSize: 14, fontWeight: "900", lineHeight: 19, textShadowColor: tone("#168A5A", "#00834D"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
   productRetail: { color: tone("#F5CA58", "#B56A00"), fontSize: 14, fontWeight: "900", lineHeight: 19, textShadowColor: tone("#A87916", "#B56A00"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
   productWholesale: { color: tone("#50DED1", "#008B83"), fontSize: 14, fontWeight: "900", lineHeight: 19, textShadowColor: tone("#128D84", "#008B83"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
