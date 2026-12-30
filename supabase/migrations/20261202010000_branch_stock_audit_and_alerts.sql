@@ -31,6 +31,8 @@ create index if not exists branch_stock_adjustments_product_date_idx
 
 alter table public.branch_stock_movements
   add column if not exists adjustment_id uuid;
+alter table public.branch_stock_movements
+  add column if not exists pharmacy_receipt_id uuid;
 
 alter table public.branch_stock_movements
   drop constraint if exists branch_stock_movements_movement_type_check;

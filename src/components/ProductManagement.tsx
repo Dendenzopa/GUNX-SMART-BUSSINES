@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Pressable as NativePressable, ScrollView, StyleSheet, TextInput as NativeTextInput, View, type DimensionValue } from "react-native";
+import { ActivityIndicator, Image, Platform, Pressable as NativePressable, ScrollView, StyleSheet, TextInput as NativeTextInput, View, type DimensionValue } from "react-native";
 import LocalizedPressable from "./LocalizedPressable";
 const Pressable = LocalizedPressable;
 import LocalizedTextInput from "./LocalizedTextInput";
@@ -14,12 +14,12 @@ import type { Product } from "../domain/types";
 import ProductUnitOptionsPanel from "./ProductUnitOptionsPanel";
 import { saveProductUnitOption } from "../services/productUnits";
 
-type Props = { shopId: string | null; branchId: string | null; onProductsChanged: () => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean; canManageOverride?: boolean };
+type Props = { shopId: string | null; branchId: string | null; onProductsChanged: () => void; onRequestStockOut?: (product: Pick<Product, "id" | "name" | "stockQuantity" | "unit">) => void; darkMode?: boolean; language?: "sw" | "en"; canReceiveMainStock?: boolean; canManageOverride?: boolean; transferPanel?: React.ReactNode };
 type SelectedImage = { uri: string; mimeType?: string | null };
 type DashboardMetric = { metric_date: string; sales_total: number | null; gross_profit: number | null; stock_in_quantity: number; stock_out_quantity: number };
 function makeMainStockKey() { return "main-receipt-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); }
 
-export default function ProductManagement({ shopId, branchId, onProductsChanged, darkMode = true, language = "sw", canReceiveMainStock = true, canManageOverride }: Props) {
+export default function ProductManagement({ shopId, branchId, onProductsChanged, onRequestStockOut, darkMode = true, language = "sw", canReceiveMainStock = true, canManageOverride, transferPanel }: Props) {
   const scrollRef = useRef<ScrollView | null>(null);
   const [formTop, setFormTop] = useState(0);
   const [items, setItems] = useState<Product[]>([]);
@@ -46,7 +46,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
   const [message, setMessage] = useState("");
   const [canManage, setCanManage] = useState(false);
   const [canViewCost, setCanViewCost] = useState(false);
-  const [activeStockTab, setActiveStockTab] = useState<"products" | "add" | "summary">("products");
+  const [activeStockTab, setActiveStockTab] = useState<"products" | "add" | "transfer" | "summary">("products");
   const [stockSearch, setStockSearch] = useState("");
 
   async function load() {
@@ -160,18 +160,32 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
     if (userError || !userResult.user) throw new Error("Akaunti haijathibitishwa. Ingia tena kisha ujaribu kupakia picha.");
     // React Native must upload raw file bytes; Blob/fetch(uri).blob() is unreliable
     // on native platforms and can result in a failed or malformed Storage upload.
-    const localFile = new File(selectedImage.uri);
-    if (!localFile.exists) throw new Error("Picha haipatikani kwenye simu. Chagua picha tena.");
-    const mimeType = selectedImage.mimeType || localFile.type || "image/jpeg";
+    // Expo File/Directory APIs are native-only in this SDK. Chrome must read
+    // the picker URI as a Blob; Android/iOS continue uploading raw file bytes.
+    let fileBody: Blob | Uint8Array;
+    let detectedMimeType = selectedImage.mimeType || "";
+    if (Platform.OS === "web") {
+      const response = await fetch(selectedImage.uri);
+      if (!response.ok) throw new Error("Picha haikuweza kusomwa kwenye browser. Chagua picha tena.");
+      const blob = await response.blob();
+      if (!detectedMimeType) detectedMimeType = blob.type;
+      fileBody = blob;
+    } else {
+      const localFile = new File(selectedImage.uri);
+      if (!localFile.exists) throw new Error("Picha haipatikani kwenye simu. Chagua picha tena.");
+      if (!detectedMimeType) detectedMimeType = localFile.type;
+      fileBody = await localFile.bytes();
+    }
+    const mimeType = detectedMimeType || "image/jpeg";
     if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
       throw new Error("Tumia picha ya JPG, PNG au WEBP.");
     }
     const extension = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
-    const fileBytes = await localFile.bytes();
-    if (!fileBytes.byteLength) throw new Error("Picha haina data inayoweza kusomwa.");
-    if (fileBytes.byteLength > 5 * 1024 * 1024) throw new Error("Picha imezidi 5 MB. Punguza ukubwa wake kisha ujaribu tena.");
+    const fileSize = fileBody instanceof Blob ? fileBody.size : fileBody.byteLength;
+    if (!fileSize) throw new Error("Picha haina data inayoweza kusomwa.");
+    if (fileSize > 5 * 1024 * 1024) throw new Error("Picha imezidi 5 MB. Punguza ukubwa wake kisha ujaribu tena.");
     const path = shopId + "/" + userResult.user.id + "/products/" + productId + "." + extension;
-    const { error: uploadError } = await supabase.storage.from("business-assets").upload(path, fileBytes, {
+    const { error: uploadError } = await supabase.storage.from("business-assets").upload(path, fileBody, {
       contentType: mimeType,
       cacheControl: "3600",
       upsert: true,
@@ -315,8 +329,9 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       <View style={s.headerActions}><Pressable disabled={busy||!canManage} onPress={()=>{setActiveStockTab("add");scrollRef.current?.scrollTo({y:0,animated:true});}} style={[s.addTopButton,(busy||!canManage)&&{opacity:0.5}]}><Text style={s.addTopButtonText}>＋ Ongeza</Text></Pressable><View style={s.countBadge}><Text style={s.countValue}>{items.filter(p => p.active).length}</Text><Text style={s.countLabel}>ACTIVE</Text></View><Pressable disabled={busy||Boolean(pendingReceiptKey)} onPress={reset} style={[s.resetButton,(busy||Boolean(pendingReceiptKey))&&{opacity:0.5}]}><Text style={s.resetText}>Reset</Text></Pressable></View>
     </View>
     <View style={s.stockTabs}>
-      {([{id:"products",label:"Bidhaa"},{id:"add",label:"Ongeza"},{id:"summary",label:"Muhtasari"}] as const).map(tab=><Pressable key={tab.id} onPress={()=>setActiveStockTab(tab.id)} style={[s.stockTab,activeStockTab===tab.id&&s.stockTabActive]}><Text style={[s.stockTabText,activeStockTab===tab.id&&s.stockTabTextActive]}>{tab.label}</Text></Pressable>)}
+      {([{id:"products",label:"Bidhaa"},{id:"add",label:"Ongeza"},{id:"transfer",label:"Hamisha"},{id:"summary",label:"Muhtasari"}] as const).map(tab=><Pressable key={tab.id} onPress={()=>setActiveStockTab(tab.id)} style={[s.stockTab,activeStockTab===tab.id&&s.stockTabActive]}><Text style={[s.stockTabText,activeStockTab===tab.id&&s.stockTabTextActive]}>{tab.label}</Text></Pressable>)}
     </View>
+    {activeStockTab === "transfer" && <View style={{ gap: 8 }}>{transferPanel ?? <Text style={[s.copy, !darkMode && { color: "#526477" }]}>Sehemu ya kuhamisha stock haipatikani kwa sasa.</Text>}</View>}
     {activeStockTab === "summary" && <>
     <View style={s.stockMetrics}>
       <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
@@ -475,12 +490,13 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
           <Text style={[s.copy, !darkMode && { color: "#526477" }]}>{p.sku ? `SKU: ${p.sku} · ` : ""}{p.unit} · Stock {p.stockQuantity}</Text>
           <Text style={[s.price, !darkMode && { color: "#8A6512" }]}>{canViewCost ? `Gharama ${formatTZS(p.costPrice)} · ` : ""}Bei {formatTZS(p.sellingPrice)}</Text>
         </View>
-        {canManage && <View style={s.actions}>
-          {p.active ? <>
-            <Pressable onPress={() => startEdit(p)} style={s.small}><Text style={s.buttonText}>Hariri</Text></Pressable>
+        <View style={s.actions}>
+          {p.active && onRequestStockOut && <Pressable onPress={() => onRequestStockOut(p)} style={s.small}><Text style={s.buttonText}>− Stock out</Text></Pressable>}
+          {canManage && (p.active ? <>
+            <Pressable accessibilityRole="button" accessibilityLabel={"Hariri bidhaa " + p.name} onPress={() => startEdit(p)} style={s.small}><Text style={s.buttonText}>✎ Hariri</Text></Pressable>
             <Pressable onPress={() => archive(p)} style={s.small}><Text style={s.buttonText}>Ficha</Text></Pressable>
-          </> : <Pressable onPress={() => restore(p)} style={s.small}><Text style={s.buttonText}>Rejesha</Text></Pressable>}
-        </View>}
+          </> : <Pressable onPress={() => restore(p)} style={s.small}><Text style={s.buttonText}>Rejesha</Text></Pressable>)}
+        </View>
       </View>
       <ProductUnitOptionsPanel
         shopId={shopId}
@@ -499,51 +515,51 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
 const s = StyleSheet.create({
   content: { paddingBottom: 28 },
   stockTabs: { flexDirection: "row", gap: 6, padding: 5, borderRadius: 13, backgroundColor: "#061127", borderWidth: 1, borderColor: "#29466F", marginBottom: 12 },
-  stockTab: { flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", borderRadius: 10, paddingHorizontal: 5 },
+  stockTab: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 10, paddingHorizontal: 5 },
   stockTabActive: { backgroundColor: "#0B9872", borderWidth: 1, borderColor: "#16C79A" },
-  stockTabText: { color: "#B8C7D5", fontSize: 11, fontWeight: "900" },
+  stockTabText: { color: "#B8C7D5", fontSize: 13, fontWeight: "900" },
   stockTabTextActive: { color: "#FFFFFF" },
-  stockSearch: { minHeight: 46, borderRadius: 11, borderWidth: 1, borderColor: "#29466F", backgroundColor: "#061127", color: "#F4F7FA", paddingHorizontal: 13, marginTop: 5, marginBottom: 10, fontSize: 13 },
+  stockSearch: { minHeight: 52, borderRadius: 11, borderWidth: 1, borderColor: "#29466F", backgroundColor: "#061127", color: "#F4F7FA", paddingHorizontal: 13, marginTop: 5, marginBottom: 10, fontSize: 13 },
   stockSearchLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC", color: "#142D42" },
   stockMetrics: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginBottom: 12 },
   stockMetric: { width: "48%", flexGrow: 1, minHeight: 90, backgroundColor: "#10213D", borderColor: "#29466F", borderWidth: 1, borderRadius: 14, padding: 12, justifyContent: "space-between" },
   stockMetricLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" },
-  stockMetricLabel: { color: "#B8C7D5", fontSize: 9, fontWeight: "900", letterSpacing: 0.65 },
+  stockMetricLabel: { color: "#B8C7D5", fontSize: 12, fontWeight: "900", letterSpacing: 0.65 },
   stockMetricValue: { color: "#F4F7FA", fontSize: 17, fontWeight: "900", marginTop: 8 },
   stockSection: { backgroundColor: "#10213D", borderColor: "#29466F", borderWidth: 1, borderRadius: 16, padding: 13, marginBottom: 12 },
   reorderItem: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#132B40", borderColor: "#29466F", borderWidth: 1, borderRadius: 11, padding: 11, marginTop: 8 },
   reorderItemLight: { backgroundColor: "#FFFFFF", borderColor: "#DCE5EC" },
-  reorderBadge: { color: "#F2C879", backgroundColor: "#3A2F12", overflow: "hidden", borderRadius: 20, paddingHorizontal: 9, paddingVertical: 6, fontSize: 10, fontWeight: "900" },
+  reorderBadge: { color: "#F2C879", backgroundColor: "#3A2F12", overflow: "hidden", borderRadius: 20, paddingHorizontal: 9, paddingVertical: 6, fontSize: 12, fontWeight: "900" },
   reorderEmpty: { backgroundColor: "#173D36", borderColor: "#28634F", borderWidth: 1, borderRadius: 10, padding: 10, marginTop: 8 },
   historyItem: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#132B40", borderColor: "#29466F", borderWidth: 1, borderRadius: 11, padding: 11, marginTop: 8 },
-  historyQuantity: { fontSize: 13, fontWeight: "900" },
+  historyQuantity: { fontSize: 15, fontWeight: "900" },
   chartMetricRow: { flexDirection: "row", alignItems: "flex-start", gap: 9, marginTop: 12 },
-  chartDay: { color: "#B8C7D5", width: 35, fontSize: 10, fontWeight: "900", paddingTop: 2 },
+  chartDay: { color: "#B8C7D5", width: 35, fontSize: 12, fontWeight: "900", paddingTop: 2 },
   chartMetricBody: { flex: 1, gap: 4 },
   chartLegendRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  chartLegend: { color: "#B8C7D5", fontSize: 9, fontWeight: "700" },
-  chartValue: { color: "#F4F7FA", fontSize: 9, fontWeight: "900" },
+  chartLegend: { color: "#B8C7D5", fontSize: 12, fontWeight: "700" },
+  chartValue: { color: "#F4F7FA", fontSize: 12, fontWeight: "900" },
   chartTrack: { height: 6, borderRadius: 8, backgroundColor: "#29466F", overflow: "hidden" },
   chartFill: { height: "100%", borderRadius: 8 },
 
   intro: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 },
   introCopy: { flex: 1 },
-  eyebrow: { color: "#8CE8C4", fontSize: 10, fontWeight: "900", letterSpacing: 1.8, marginBottom: 5 },
+  eyebrow: { color: "#8CE8C4", fontSize: 11, fontWeight: "900", letterSpacing: 1.8, marginBottom: 5 },
   title: { color: "#F4F7FA", fontSize: 25, fontWeight: "900", letterSpacing: -0.5 },
-  copy: { color: "#B8C7D5", fontSize: 12, lineHeight: 19, marginTop: 5 },
+  copy: { color: "#B8C7D5", fontSize: 14, lineHeight: 19, marginTop: 5 },
   headerActions: { alignItems: "center", gap: 7 },
   addTopButton: { backgroundColor: "#0B9872", borderWidth: 1, borderColor: "#16C79A", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9 },
-  addTopButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
+  addTopButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900" },
   resetButton: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 9, borderWidth: 1, borderColor: "#F5C542", backgroundColor: "#132B40" },
-  resetText: { color: "#F8D66D", fontSize: 10, fontWeight: "900", letterSpacing: 0.6 },
+  resetText: { color: "#F8D66D", fontSize: 12, fontWeight: "900", letterSpacing: 0.6 },
   countBadge: { minWidth: 62, minHeight: 62, borderRadius: 17, backgroundColor: "#173D36", borderWidth: 1, borderColor: "#F5C542", alignItems: "center", justifyContent: "center", padding: 7 },
   countValue: { color: "#F8D66D", fontSize: 22, fontWeight: "900" },
-  countLabel: { color: "#8CE8C4", fontSize: 8, fontWeight: "900", letterSpacing: 1 },
+  countLabel: { color: "#8CE8C4", fontSize: 11, fontWeight: "900", letterSpacing: 1 },
   panel: { backgroundColor: "#10213D", borderColor: "#29466F", borderWidth: 1, borderRadius: 17, padding: 17, marginTop: 10 },
   sectionTop: { flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 14 },
   sectionMarker: { width: 4, height: 21, borderRadius: 4, backgroundColor: "#F5C542" },
   heading: { color: "#FFF", fontSize: 16, fontWeight: "900" },
-  label: { color: "#CBD5E1", fontSize: 10, fontWeight: "900", letterSpacing: 1.1, marginTop: 12, marginBottom: 8 },
+  label: { color: "#CBD5E1", fontSize: 14, fontWeight: "900", letterSpacing: 1.1, marginTop: 12, marginBottom: 8 },
   photoEditor: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, backgroundColor: "#F8FAFC", borderWidth: 1, borderColor: "#DCE5EC", marginBottom: 10 },
   photoEditorDark: { backgroundColor: "#13283B", borderColor: "#29466F" },
   photoPreview: { width: 92, height: 92, flexShrink: 0, borderRadius: 12, overflow: "hidden", backgroundColor: "#EEF2F7", borderWidth: 1, borderColor: "#D6DEE8" },
@@ -551,37 +567,37 @@ const s = StyleSheet.create({
   photoImage: { width: "100%", height: "100%" },
   photoEmpty: { flex: 1, alignItems: "center", justifyContent: "center" },
   photoGlyph: { color: "#64748B", fontSize: 30, fontWeight: "900" },
-  photoEmptyText: { color: "#64748B", fontSize: 8, fontWeight: "900", letterSpacing: 1.1, marginTop: 3 },
+  photoEmptyText: { color: "#64748B", fontSize: 15, fontWeight: "900", letterSpacing: 1.1, marginTop: 3 },
   photoActions: { flex: 1, minWidth: 0, gap: 8 },
   photoActionRow: { flexDirection: "row", alignItems: "stretch", gap: 8 },
-  photoButton: { flex: 1, minWidth: 0, minHeight: 42, backgroundColor: "#0B9872", borderRadius: 9, paddingHorizontal: 7, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
-  photoButtonSecondary: { flex: 1, minWidth: 0, minHeight: 42, backgroundColor: "#EAF7F1", borderWidth: 1, borderColor: "#B7E4CE", borderRadius: 9, paddingHorizontal: 7, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
+  photoButton: { flex: 1, minWidth: 0, minHeight: 48, backgroundColor: "#0B9872", borderRadius: 9, paddingHorizontal: 7, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
+  photoButtonSecondary: { flex: 1, minWidth: 0, minHeight: 48, backgroundColor: "#EAF7F1", borderWidth: 1, borderColor: "#B7E4CE", borderRadius: 9, paddingHorizontal: 7, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
   photoButtonSecondaryDark: { backgroundColor: "#1B3D3A", borderColor: "#397B65" },
   photoButtonIcon: { color: "#F8D66D", fontSize: 14, fontWeight: "900" },
-  photoButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", flexShrink: 1 },
-  photoHint: { color: "#64748B", fontSize: 9, lineHeight: 13, fontWeight: "600" },
+  photoButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900", flexShrink: 1 },
+  photoHint: { color: "#64748B", fontSize: 14, lineHeight: 13, fontWeight: "600" },
   autoSummary: { marginTop: 14, padding: 13, borderRadius: 13, backgroundColor: "#EAF7F1", borderWidth: 1, borderColor: "#B7E4CE", gap: 10 },
   autoSummaryDark: { backgroundColor: "#164638", borderColor: "#28634F" },
-  autoSummaryTitle: { color: "#087451", fontSize: 11, fontWeight: "900", letterSpacing: 0.8 },
+  autoSummaryTitle: { color: "#087451", fontSize: 15, fontWeight: "900", letterSpacing: 0.8 },
   autoSummaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  autoSummaryLabel: { color: "#166534", fontSize: 10, fontWeight: "700", flex: 1 },
-  autoSummaryValue: { color: "#142D42", fontSize: 12, fontWeight: "900", textAlign: "right" },
+  autoSummaryLabel: { color: "#166534", fontSize: 14, fontWeight: "700", flex: 1 },
+  autoSummaryValue: { color: "#142D42", fontSize: 14, fontWeight: "900", textAlign: "right" },
   formSectionHeader: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 12, marginBottom: 5 },
   formSectionNumber: { width: 25, height: 25, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  formSectionNumberText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
+  formSectionNumberText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" },
   unitColorDot: { width: 7, height: 7, borderRadius: 4, marginRight: 5 },
   unitPresetGrid: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 5 },
   unitPresetButton: { borderWidth: 1.2, borderColor: "#456178", backgroundColor: "#132B40", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 7, flexDirection: "row", alignItems: "center", minWidth: "29%", justifyContent: "center" },
   unitPresetActive: { borderColor: "#16C79A", backgroundColor: "#17634D" },
-  unitPresetText: { color: "#DCE8F5", fontSize: 9, fontWeight: "800" },
+  unitPresetText: { color: "#DCE8F5", fontSize: 14, fontWeight: "800" },
   unitPresetTextActive: { color: "#FFFFFF" },
   fieldGroup: { marginTop: 10, gap: 5 },
   initialStockNote: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 12, padding: 11, borderRadius: 10, backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0" },
   initialStockNoteDark: { backgroundColor: "#173D36", borderColor: "#28634F" },
-  initialStockLabel: { color: "#166534", fontSize: 11, fontWeight: "800" },
+  initialStockLabel: { color: "#166534", fontSize: 15, fontWeight: "800" },
   initialStockValue: { color: "#166534", fontSize: 14, fontWeight: "900" },
-  initialStockHint: { color: "#475569", fontSize: 10, fontWeight: "600" },
-  fieldLabel: { color: "#475569", fontSize: 11, fontWeight: "800", letterSpacing: 0.1 },
+  initialStockHint: { color: "#475569", fontSize: 14, fontWeight: "600" },
+  fieldLabel: { color: "#475569", fontSize: 15, fontWeight: "800", letterSpacing: 0.1 },
   fieldLabelDark: { color: "#DCE8F5" },
   input: { backgroundColor: "#061127", borderColor: "#29466F", borderWidth: 1, borderRadius: 10, color: "#F4F7FA", paddingHorizontal: 13, paddingVertical: 12, marginTop: 0, fontSize: 13 },
   inputLight: { backgroundColor: "#FFFFFF", borderColor: "#CBD5E1", color: "#142D42" },
@@ -589,7 +605,7 @@ const s = StyleSheet.create({
   secondary: { backgroundColor: "#132B40", padding: 12, borderRadius: 11, alignItems: "center", marginTop: 8 },
   buttonText: { color: "#F5FFFA", fontWeight: "900", fontSize: 11 },
   secondaryText: { color: "#F4F7FA", fontWeight: "800", fontSize: 11 },
-  message: { color: "#86EFAC", fontSize: 11, fontWeight: "700", marginTop: 10, lineHeight: 18 },
+  message: { color: "#86EFAC", fontSize: 15, fontWeight: "700", marginTop: 10, lineHeight: 18 },
   messageLight: { color: "#166534" },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 19, marginBottom: 3 },
   refresh: { color: "#86EFAC", fontWeight: "900", fontSize: 11 },
@@ -599,7 +615,7 @@ const s = StyleSheet.create({
   itemPhotoPlaceholder: { color: "#F5C542", fontSize: 24 },
   itemDetails: { flex: 1, minWidth: 0 },
   name: { color: "#F4F7FA", fontWeight: "900", fontSize: 13 },
-  price: { color: "#F5C542", fontSize: 10, marginTop: 5, fontWeight: "800" },
+  price: { color: "#F5C542", fontSize: 14, marginTop: 5, fontWeight: "800" },
   actions: { gap: 6 },
-  small: { backgroundColor: "#173D36", paddingHorizontal: 11, paddingVertical: 9, borderRadius: 9, borderWidth: 1, borderColor: "#28634F" },
+  small: { backgroundColor: "#173D36", paddingHorizontal: 11, paddingVertical: 11, borderRadius: 9, borderWidth: 1, borderColor: "#28634F" },
 });
