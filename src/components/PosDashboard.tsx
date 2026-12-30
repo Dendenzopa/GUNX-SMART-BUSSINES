@@ -45,6 +45,19 @@ type Props = {
 const TZ = "Africa/Dar_es_Salaam";
 const dateKey = (value: string | Date) => (value instanceof Date ? value : new Date(value)).toLocaleDateString("en-CA", { timeZone: TZ });
 const completed = (sale: Sale) => sale.status === "completed" || sale.status === "partially_paid";
+const PRODUCT_UNIT_COLORS: Record<string, string> = {
+  piece: "#333333", pc: "#333333", kipande: "#333333",
+  crate: "#D94141", kreti: "#D94141",
+  dozen: "#2878D0", dazeni: "#2878D0", doz: "#2878D0",
+  pack: "#239653", pakiti: "#239653", pkt: "#239653",
+  box: "#E58B21", sanduku: "#E58B21",
+  carton: "#8755C5", katoni: "#8755C5", ctn: "#8755C5",
+  pair: "#9A704D", jozi: "#9A704D",
+  bale: "#168C8C", bala: "#168C8C",
+  sack: "#C52A9D", gunia: "#C52A9D",
+  bundle: "#344F91", fungu: "#344F91",
+};
+const productUnitColor = (name: string) => PRODUCT_UNIT_COLORS[name.trim().toLowerCase()] ?? "#344F91";
 
 export default function PosDashboard(p: Props) {
     const [activeTab, setActiveTab] = useState<"overview" | "sell">("overview");
@@ -130,7 +143,8 @@ export default function PosDashboard(p: Props) {
     const width = Math.sqrt(dx * dx + dy * dy);
     return { left: (point.x + next.x) / 2 - width / 2, top: (point.y + next.y) / 2, width, angle: Math.atan2(dy, dx) };
   });
-  const visibleProducts = p.products.filter(product => product.active && product.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const visibleProducts = p.products.filter(product => product.active && (!normalizedSearch || product.name.toLocaleLowerCase().includes(normalizedSearch) || (product.sku ?? "").toLocaleLowerCase().includes(normalizedSearch)));
   const cartCount = p.cart.reduce((sum, line) => sum + line.quantity, 0);
   const cartTotal = p.cart.reduce((sum, line) => {
     const product = p.products.find(item => item.id === line.productId);
@@ -307,7 +321,7 @@ export default function PosDashboard(p: Props) {
           return (
             <View key={item.id} style={s.topRow}>
               <View style={s.rank}><Text style={s.rankText}>{index + 1}</Text></View>
-              {product && typeof product.imageUrl === "string" && product.imageUrl.length > 0 ? <Image source={{ uri: product.imageUrl }} style={s.topThumb} resizeMode="cover" /> : <View style={s.topThumb}><Text style={{ color: "#F2C879" }}>▣</Text></View>}
+              {product && typeof product.imageUrl === "string" && product.imageUrl.length > 0 ? <Image source={{ uri: product.imageUrl }} style={s.topThumb as import("react-native").ImageStyle} resizeMode="contain" /> : <View style={s.topThumb}><Text style={{ color: "#F2C879" }}>▣</Text></View>}
               <View style={{ flex: 1 }}>
                 <Text style={s.productName}>{item.name}</Text>
                 <View style={s.progress}><View style={[s.progressFill, { width: ((item.quantity / Math.max(1, topProducts[0].quantity) * 100) + "%") as any }]} /></View>
@@ -349,14 +363,14 @@ export default function PosDashboard(p: Props) {
       <View>
       <View style={s.panel}>
         <Text style={s.section}>{t("CHAGUA BIDHAA ZA KUUZA", "SELECT PRODUCTS TO SELL")}</Text>
-        <TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta bidhaa...", "Search products...")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.search} />
+        <TextInput value={search} onChangeText={setSearch} placeholder={t("Tafuta jina, SKU au barcode...", "Search name, SKU or barcode...")} placeholderTextColor={p.darkMode ? "#94A3B8" : "#64748B"} style={s.search} />
         <View style={s.grid}>
           {visibleProducts.map(product => {
             const detail = p.pharmacyProductDetails.find(item => item.product_id === product.id);
             return (
               <View key={product.id} style={s.productCard}>
                 <View style={s.productImage}>
-                  {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : <Text style={{ color: "#F2C879", fontSize: 25 }}>▣</Text>}
+                  {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={{ width: "100%", height: "100%" }} resizeMode="contain" /> : <Text style={{ color: "#F2C879", fontSize: 25 }}>▣</Text>}
                 </View>
                 <Text numberOfLines={2} style={s.productCardName}>{product.name}</Text>
                 <Text style={s.productUnit}>{t("Kipimo", "Unit")}: {product.unit}</Text>
@@ -372,7 +386,7 @@ export default function PosDashboard(p: Props) {
                   <Text style={s.addButtonText}>{p.pharmacyMode ? t("Ongeza", "Add") + " " + (detail?.base_unit ?? product.unit) : t("Ongeza kipimo 1", "Add 1 unit")}</Text>
                 </Pressable>
                 {!p.pharmacyMode && p.productUnitOptions.filter(option => option.productId === product.id && option.active).map(option => (
-                  <Pressable key={option.id} disabled={product.stockQuantity<option.conversionFactor} style={[s.packButton,product.stockQuantity<option.conversionFactor&&{opacity:0.4}]} onPress={() => p.onAdd(product, option.unitName, option.conversionFactor, option.id, option.sellingPrice)}>
+                  <Pressable key={option.id} disabled={product.stockQuantity<option.conversionFactor} style={[s.packButton,{borderColor:productUnitColor(option.unitName),backgroundColor:productUnitColor(option.unitName)+"22"},product.stockQuantity<option.conversionFactor&&{opacity:0.4}]} onPress={() => p.onAdd(product, option.unitName, option.conversionFactor, option.id, option.sellingPrice)}>
                     <Text style={s.packButtonText}>{t("Uza ", "Sell ")}{option.unitName} · {formatTZS(option.sellingPrice)} ({option.conversionFactor} {product.unit})</Text>
                   </Pressable>
                 ))}

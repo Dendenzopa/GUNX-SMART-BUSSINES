@@ -38,8 +38,10 @@ assert.match(products, /import \{ File \} from "expo-file-system"/,
   "Native image uploads must use Expo File rather than fetch(uri).blob()");
 assert.match(products, /new File\(selectedImage\.uri\)/);
 assert.match(products, /localFile\.bytes\(\)/);
-assert.doesNotMatch(products, /fetch\(selectedImage\.uri\)[\s\S]{0,180}\.blob\(\)/,
-  "React Native image upload must not use Blob from fetch(file URI)");
+assert.match(products, /Platform\.OS === "web"[\s\S]{0,220}fetch\(selectedImage\.uri\)[\s\S]{0,180}\.blob\(\)/,
+  "Web image upload must read the browser picker URI as a Blob");
+assert.match(products, /else \{[\s\S]{0,500}new File\(selectedImage\.uri\)[\s\S]{0,500}localFile\.bytes\(\)/,
+  "Native image upload must use Expo File bytes instead of Blob from fetch(file URI)");
 assert.match(products, /reason\.slice\(0, 180\)/,
   "Upload failures must expose a useful bounded diagnostic instead of a generic message");
 
@@ -77,7 +79,8 @@ assert.match(app, /if\(effectiveRole!=="owner"\|\|isPlatformAdmin\)return/,
 assert.match(types, /imageUrl\?: string \| null/);
 assert.ok((app.match(/imageUrl:p\.image_url\?\?null/g) ?? []).length >= 3,
   "All product loading paths must retain image_url in the product model");
-assert.match(app, /p\.imageUrl\?<Image source=\{\{uri:p\.imageUrl\}\}/);
+assert.match(products, /p\.imageUrl\s*\?\s*<Image source=\{\{\s*uri:\s*p\.imageUrl\s*\}\}/,
+  "Product images must render in the single ProductManagement catalogue, not a duplicate App.tsx list");
 assert.match(app, /productThumb:/);
 assert.match(app, /bottomIcon:\{fontSize:27/);
 assert.match(app, /pageTitle:\{color:"#FFF",fontSize:26/);

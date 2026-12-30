@@ -1,0 +1,50 @@
+
+DO $$
+DECLARE r record;
+BEGIN
+  -- Remove the legacy application schema completely.
+  IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'gunx') THEN
+    EXECUTE 'DROP SCHEMA gunx CASCADE';
+  END IF;
+
+  -- Remove application views and materialized views from public.
+  FOR r IN
+    SELECT schemaname, viewname AS object_name
+    FROM pg_views WHERE schemaname = 'public'
+  LOOP
+    EXECUTE format('DROP VIEW IF EXISTS %I.%I CASCADE', r.schemaname, r.object_name);
+  END LOOP;
+  FOR r IN
+    SELECT schemaname, matviewname AS object_name
+    FROM pg_matviews WHERE schemaname = 'public'
+  LOOP
+    EXECUTE format('DROP MATERIALIZED VIEW IF EXISTS %I.%I CASCADE', r.schemaname, r.object_name);
+  END LOOP;
+
+  -- Remove all application tables in public. Supabase-managed auth/storage schemas are untouched.
+  FOR r IN
+    SELECT schemaname, tablename AS object_name
+    FROM pg_tables WHERE schemaname = 'public'
+  LOOP
+    EXECUTE format('DROP TABLE IF EXISTS %I.%I CASCADE', r.schemaname, r.object_name);
+  END LOOP;
+
+  -- Remove app-defined routines in public, leaving extension-owned routines intact.
+  FOR r IN
+    SELECT p.oid::regprocedure AS signature
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_depend d
+        WHERE d.objid = p.oid AND d.deptype = 'e'
+      )
+  LOOP
+    EXECUTE format('DROP ROUTINE IF EXISTS %s CASCADE', r.signature);
+  END LOOP;
+
+  -- Remove app migration history entries; the reset itself is recorded by Supabase after this runs.
+  IF to_regclass('supabase_migrations.schema_migrations') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM supabase_migrations.schema_migrations';
+  END IF;
+END $$;
