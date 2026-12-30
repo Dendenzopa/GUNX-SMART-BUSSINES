@@ -26,7 +26,9 @@
     "test:stock-out-client-contract": "node scripts/test-stock-out-client-contract.mjs",
     "test:google-oauth-config": "node scripts/test-google-oauth-config.mjs",
     "test:auth-empty-membership-recovery": "node scripts/test-auth-empty-membership-recovery.mjs",
-    "test:safe-shop-onboarding-check": "node scripts/test-safe-shop-onboarding-check.mjs"
+    "test:safe-shop-onboarding-check": "node scripts/test-safe-shop-onboarding-check.mjs",
+    "test:offline-outbox-read-safety": "node scripts/test-offline-outbox-read-safety.mjs",
+    "test:offline-outbox-runtime": "node scripts/test-offline-outbox-runtime.mjs"
   },
   "dependencies": {
     "expo": "~54.0.0",

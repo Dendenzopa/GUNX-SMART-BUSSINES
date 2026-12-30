@@ -142,6 +142,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
       <Text style={[s.summaryLabel, { color: palette.muted }]}>BIDHAA ZENYE STOCK STOO KUU</Text>
       <Text style={[s.summaryValue, { color: palette.text }]}>{Object.values(balances).filter(value => value.quantity > 0).length}</Text>
     </View>
+    <Text style={[s.muted, { color: palette.muted }]}>Bidhaa zilizosajiliwa: {activeProducts.length} · Zenye stock Stoo Kuu: {Object.values(balances).filter(value => value.quantity > 0).length}</Text>
     <Text style={[s.section, { color: palette.text }]}>Hamisha kwenda tawi</Text>
     <View style={s.branchRow}>
       {branches.map(branch => <Pressable key={branch.id} disabled={hasPendingTransfer} onPress={() => { setDestinationBranchId(branch.id); setTransferDrafts({}); }} style={[s.chip, { borderColor: destinationBranchId === branch.id ? palette.green : palette.border, backgroundColor: destinationBranchId === branch.id ? (darkMode ? "#173D36" : "#DCFCE7") : palette.card }]}><Text style={{ color: destinationBranchId === branch.id ? (darkMode ? "#8CE8C4" : "#166534") : palette.text, fontSize: 11, fontWeight: "800" }}>{branch.name}</Text></Pressable>)}
@@ -175,8 +176,8 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
           <TextInput value={receiveDraft.unitCost} editable={!receiveDraft.key} onChangeText={value => updateDraft(setReceiveDrafts, product.id, { unitCost: value })} keyboardType="decimal-pad" placeholder="Gharama ya kipimo (TZS)" placeholderTextColor={palette.muted} style={[s.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.input }]} />
         </View>
         <View style={s.branchRow}>
-          <Pressable disabled={Boolean(receiveDraft.key)} onPress={() => updateDraft(setReceiveDrafts, product.id, { unitOptionId: "" })} style={[s.chip, { borderColor: !receiveDraft.unitOptionId ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 10 }}>Kipimo: {product.unit}</Text></Pressable>
-          {options.map(option => <Pressable key={option.id} disabled={Boolean(receiveDraft.key)} onPress={() => updateDraft(setReceiveDrafts, product.id, { unitOptionId: option.id })} style={[s.chip, { borderColor: receiveDraft.unitOptionId === option.id ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 10 }}>{option.unitName} × {option.conversionFactor}</Text></Pressable>)}
+          <Pressable disabled={Boolean(receiveDraft.key)} onPress={() => updateDraft(setReceiveDrafts, product.id, { unitOptionId: "" })} style={[s.chip, { borderColor: !receiveDraft.unitOptionId ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 12 }}>Kipimo: {product.unit}</Text></Pressable>
+          {options.map(option => <Pressable key={option.id} disabled={Boolean(receiveDraft.key)} onPress={() => updateDraft(setReceiveDrafts, product.id, { unitOptionId: option.id })} style={[s.chip, { borderColor: receiveDraft.unitOptionId === option.id ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 12 }}>{option.unitName} × {option.conversionFactor}</Text></Pressable>)}
         </View>
         <Text style={[s.muted, { color: palette.muted }]}>Bei ya kununua ni kwa kipimo ulichochagua. {receiveUnit ? "Jumla ya base units: " + (Number(receiveDraft.quantity || 0) * receiveUnit.conversionFactor).toLocaleString("en-US") : "Stock itahifadhiwa kwa kipimo cha msingi."}</Text>
         <Pressable disabled={busyId === product.id + ":receive"} onPress={() => void receive(product)} style={[s.action, { backgroundColor: palette.green }, busyId === product.id + ":receive" && { opacity: 0.55 }]}><Text style={s.actionText}>{busyId === product.id + ":receive" ? "Inapokea..." : "Pokea Stoo Kuu"}</Text></Pressable>
@@ -200,26 +201,26 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
 const s = StyleSheet.create({
   panel: { marginTop: 14, padding: 15, borderRadius: 18, borderWidth: 1 },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },
-  eyebrow: { fontSize: 9, fontWeight: "900", letterSpacing: 1.4 },
+  eyebrow: { fontSize: 11, fontWeight: "900", letterSpacing: 1.4 },
   title: { fontSize: 22, fontWeight: "900", marginTop: 3 },
-  muted: { fontSize: 11, lineHeight: 17, marginTop: 4 },
+  muted: { fontSize: 15, lineHeight: 17, marginTop: 4 },
   refresh: { paddingHorizontal: 11, paddingVertical: 9, borderWidth: 1, borderRadius: 10 },
   summary: { marginTop: 13, padding: 12, borderWidth: 1, borderRadius: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  summaryLabel: { fontSize: 10, fontWeight: "900", letterSpacing: 0.6 },
+  summaryLabel: { fontSize: 12, fontWeight: "900", letterSpacing: 0.6 },
   summaryValue: { fontSize: 20, fontWeight: "900" },
-  section: { fontSize: 12, fontWeight: "900", marginTop: 13, marginBottom: 7 },
+  section: { fontSize: 14, fontWeight: "900", marginTop: 13, marginBottom: 7 },
   branchRow: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 7 },
-  chip: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 10, paddingVertical: 8 },
+  chip: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 10, paddingVertical: 10 },
   product: { marginTop: 11, padding: 12, borderRadius: 14, borderWidth: 1 },
   productTop: { flexDirection: "row", alignItems: "center", gap: 9 },
   imageWrap: { width: 44, height: 44, borderWidth: 1, borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  productName: { fontSize: 13, fontWeight: "900" },
+  productName: { fontSize: 15, fontWeight: "900" },
   balanceBadge: { paddingHorizontal: 8, paddingVertical: 7, borderRadius: 9, alignItems: "flex-end" },
-  balanceValue: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
-  balanceLabel: { color: "#FFFFFF", fontSize: 8, fontWeight: "900", marginTop: 2 },
+  balanceValue: { color: "#FFFFFF", fontSize: 15, fontWeight: "900" },
+  balanceLabel: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", marginTop: 2 },
   fieldRow: { flexDirection: "row", gap: 8, alignItems: "center" },
-  input: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 10, fontSize: 12 },
+  input: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 12, fontSize: 14 },
   action: { marginTop: 9, borderRadius: 10, padding: 12, alignItems: "center" },
-  actionText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
-  notice: { marginTop: 11, fontSize: 11, fontWeight: "800", lineHeight: 17 },
+  actionText: { color: "#FFFFFF", fontSize: 15, fontWeight: "900" },
+  notice: { marginTop: 11, fontSize: 13, fontWeight: "800", lineHeight: 17 },
 });

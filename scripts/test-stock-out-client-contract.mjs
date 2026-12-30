@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
+const products = readFileSync(new URL("../src/components/ProductManagement.tsx", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261202010000_branch_stock_audit_and_alerts.sql", import.meta.url), "utf8");
 const audio = readFileSync(new URL("../src/services/stockAlertSound.ts", import.meta.url), "utf8");
 const webAudio = readFileSync(new URL("../src/services/stockAlertSound.web.ts", import.meta.url), "utf8");
@@ -9,7 +10,8 @@ const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.me
 const appConfig = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
 
 assert.match(app, /Modal, KeyboardAvoidingView, Platform/, "stock adjustment UI must use a mobile-safe modal and keyboard avoidance");
-assert.match(app, /label="− Stock out"/, "each General Business stock item must expose a Stock Out action");
+assert.match(products, /onRequestStockOut\(p\)/, "each General Business product row must expose a Stock Out action");
+assert.match(app, /onRequestStockOut=\{p=>\{setStockOutProductId\(p\.id\);setStockOutQuantity\("1"\)/, "the unified product catalogue must open the existing audited Stock Out flow");
 assert.match(app, /supabase\.rpc\("adjust_branch_stock"/, "stock changes must go through the audited RPC");
 assert.match(app, /p_shop_id:shopId[\s\S]*p_branch_id:activeBranchId[\s\S]*p_product_id:product\.id/, "RPC must be scoped to the active tenant, branch and product");
 assert.match(app, /p_idempotency_key:key/, "RPC calls must retain an idempotency key");
