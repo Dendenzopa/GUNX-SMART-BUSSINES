@@ -183,6 +183,7 @@ const translations: Record<string, string> = {
   "TOKA NA BADILISHA AKAUNTI": "SIGN OUT AND SWITCH ACCOUNT",
   "Inathibitisha ruhusa za akaunti...": "Verifying account permissions...",
   "Imeshindikana kuthibitisha akaunti": "Could not verify account",
+  "Msimbo wa hitilafu:": "Error code:",
   "JARIBU TENA": "TRY AGAIN",
   "Toka kwenye akaunti": "Sign Out",
   "Karibu": "Welcome",
