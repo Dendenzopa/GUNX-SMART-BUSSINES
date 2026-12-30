@@ -14,7 +14,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase, supabaseConfigured } from "../lib/supabase";
 import { registerAppInstallation, recordSignedInActivity } from "../services/appAnalytics";
 import LanguageToggle from "./LanguageToggle";
-import { initializeInterfaceLanguage } from "../services/interfaceLanguage";
+import { initializeInterfaceLanguage, syncInterfaceLanguageToProfile } from "../services/interfaceLanguage";
 
 // Keep the native splash visible until the initial auth/session check completes.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -191,6 +191,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       // An auth event (OAuth callback, OTP verification, sign-out) may arrive
       // while getSession is pending. Never overwrite that newer session snapshot.
       if (authStateRevision === 0) setSession(data.session);
+      if (data.session) void syncInterfaceLanguageToProfile();
       setLoading(false);
     }).catch(async () => {
       await initializeInterfaceLanguage();
@@ -203,6 +204,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     const { data: listener } = supabase.auth.onAuthStateChange((event, next) => {
       authStateRevision += 1;
       setSession(next);
+      if (event === "SIGNED_IN" && next) void syncInterfaceLanguageToProfile();
       // A member may be demoted or removed while the same user remains signed in.
       // Token refresh is an authorization revalidation trigger even when user.id is unchanged.
       if (event === "TOKEN_REFRESHED" && next) setMembershipRefreshRevision(value => value + 1);
