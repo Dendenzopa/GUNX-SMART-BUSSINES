@@ -90,7 +90,7 @@ export function LanguageProvider({ children }: React.PropsWithChildren) {
         maximumFractionDigits: 0,
       }).format(Number.isFinite(amount) ? amount : 0),
     formatDate: (date, options = {}) =>
-      new Intl.DateTimeFormat(language === "sw" ? "sw-TZ" : "en-TZ", options).format(new Date(date)),
+      new Intl.DateTimeFormat(language === "sw" ? "sw-TZ" : "en-TZ", options).format((date instanceof Date ? date : new Date(date))),
   };
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
@@ -112,6 +112,6 @@ export function useLanguage(): LanguageContextValue {
         maximumFractionDigits: 0,
       }).format(Number.isFinite(amount) ? amount : 0),
     formatDate: (date, options = {}) =>
-      new Intl.DateTimeFormat(store.language === "sw" ? "sw-TZ" : "en-TZ", options).format(new Date(date)),
+      new Intl.DateTimeFormat(store.language === "sw" ? "sw-TZ" : "en-TZ", options).format((date instanceof Date ? date : new Date(date))),
   };
 }
