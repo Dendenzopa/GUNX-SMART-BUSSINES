@@ -90,7 +90,7 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
             <View style={s.brandIcon}><Animated.View style={{ transform: [{ scale: starPulse }] }}><Text style={s.brandSpark}>✦</Text></Animated.View><Animated.Text style={[s.brandSmallSpark, { opacity: sparklePulse, transform: [{ scale: sparklePulse }] }]}>✨</Animated.Text></View>
             <View style={{ flex: 1 }}>
               <Text style={[s.title, { color: ink }]}>GUNX AI</Text>
-              <Text style={[s.subtitle, { color: muted }]}>Intelligent Business Assistant · Read-only</Text>
+              <Text style={[s.subtitle, { color: muted }]}>Msaidizi Mahiri wa Biashara · Kusoma Pekee</Text>
             </View>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Funga GUNX AI" onPress={() => setVisible(false)} style={s.close}><Text style={{ color: ink, fontSize: 22 }}>×</Text></Pressable>
