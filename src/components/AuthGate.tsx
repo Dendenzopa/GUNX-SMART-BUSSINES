@@ -726,7 +726,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
 const a = StyleSheet.create({
   safe:{flex:1,backgroundColor:"#061522"},
-  authBackground:{flex:1,minHeight:"100vh",backgroundColor:"#061522",position:"relative"},
+  authBackground:{flex:1,minHeight:"100dvh",backgroundColor:"#061522",position:"relative"} as any,
   authBackgroundImage:{position:"absolute",top:0,bottom:0,left:0,right:0,width:"100%",height:"100%",alignSelf:"center"},
   authBackgroundOverlay:{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:"rgba(6,14,26,0.62)",backgroundImage:"linear-gradient(180deg, rgba(6,14,26,0.52), rgba(6,14,26,0.72))"} as any,
   themeToggle:{alignSelf:"flex-end",paddingHorizontal:10,paddingVertical:6,borderRadius:8,borderWidth:1,borderColor:"#35546B",backgroundColor:"#102438",marginBottom:0,minHeight:30,justifyContent:"center"},
