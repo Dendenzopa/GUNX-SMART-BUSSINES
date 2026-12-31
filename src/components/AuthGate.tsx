@@ -644,8 +644,13 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
       <View style={a.authContent}>
         <View style={a.authTopBar}><LanguageToggle darkMode={darkMode}/><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
-        <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={{ width: 252, height: 158, alignSelf: "center", backgroundColor: "transparent" }} resizeMode="contain" fadeDuration={0} resizeMethod="resize"/></View>
-        <Text style={[a.title, darkMode ? a.titleDark : a.titleLight]}>{mode === "signup" ? "Fungua akaunti" : mode === "forgot" ? "Umesahau password?" : mode === "reset" ? "Weka password mpya" : "Ingia kwenye akaunti yako"}</Text>
+        <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={{ width: 172, height: 108, alignSelf: "center", backgroundColor: "transparent" }} resizeMode="contain" fadeDuration={0} resizeMethod="resize"/></View>
+        <View style={a.heroCopy}>
+          <Text style={a.heroHeadline}>Simamia biashara yako.</Text>
+          <Text style={a.heroAccent}>Kwa akili na urahisi.</Text>
+          <Text style={a.heroSubtitle}>Dhibiti biashara, wafanyakazi na shughuli zako sehemu moja.</Text>
+        </View>
+        {mode !== "login" && <Text style={[a.title, darkMode ? a.titleDark : a.titleLight]}>{mode === "signup" ? "Fungua akaunti" : mode === "forgot" ? "Umesahau password?" : "Weka password mpya"}</Text>}
         <View style={[a.authCard, darkMode ? a.authCardDark : a.authCardLight]}>
           {mode === "login" && !phoneLogin && !inviteToken && <>
             <Pressable disabled={busy} onPress={signInWithGoogle} style={[a.googleButton, busy && a.buttonDisabled]}>
@@ -728,7 +733,7 @@ const a = StyleSheet.create({
   safe:{flex:1,backgroundColor:"#061522"},
   authBackground:{flex:1,minHeight:"100dvh",backgroundColor:"#061522",position:"relative"} as any,
   authBackgroundImage:{position:"absolute",top:0,bottom:0,left:0,right:0,width:"100%",height:"100%",alignSelf:"center"},
-  authBackgroundOverlay:{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:"rgba(6,14,26,0.62)",backgroundImage:"linear-gradient(180deg, rgba(6,14,26,0.52), rgba(6,14,26,0.72))"} as any,
+  authBackgroundOverlay:{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:"rgba(6,14,26,0.14)",backgroundImage:"linear-gradient(180deg, rgba(6,14,26,0.08), rgba(6,14,26,0.20))"} as any,
   themeToggle:{alignSelf:"flex-end",paddingHorizontal:10,paddingVertical:6,borderRadius:8,borderWidth:1,borderColor:"#35546B",backgroundColor:"#102438",marginBottom:0,minHeight:30,justifyContent:"center"},
   themeToggleText:{color:"#DCE8F5",fontSize:10,fontWeight:"800"},
   onboardingSafe:{flex:1,backgroundColor:"#FFFFFF"},
@@ -754,7 +759,7 @@ const a = StyleSheet.create({
   previewImage:{width:132,height:132,borderRadius:14},
   onboardingMessage:{color:"#8A5B00",fontSize:12,lineHeight:18,marginTop:14,textAlign:"center"},
   authScroll:{flexGrow:1,justifyContent:"center",paddingTop:12,paddingBottom:22,backgroundColor:"transparent"},
-  authContent:{width:"100%",maxWidth:460,alignSelf:"center",paddingHorizontal:20,paddingTop:8,paddingBottom:12},
+  authContent:{width:"100%",maxWidth:460,alignSelf:"center",paddingHorizontal:20,paddingTop:2,paddingBottom:12},
   logoImage:{width:252,height:158,alignSelf:"center",backgroundColor:"transparent"},
   title:{fontWeight:"900",fontSize:23,lineHeight:30,textAlign:"center",marginTop:0,marginBottom:17,letterSpacing:-.3,textShadowColor:"rgba(0,20,45,0.72)",textShadowOffset:{width:0,height:1},textShadowRadius:4},
   inputWrap:{minHeight:52,flexDirection:"row",alignItems:"center",borderWidth:1.2,borderColor:"#CBD5E1",borderRadius:11,backgroundColor:"#FFFFFF",marginTop:0,paddingHorizontal:12},
@@ -778,7 +783,7 @@ const a = StyleSheet.create({
   forgotLink:{color:"#0645D8",fontWeight:"700",fontSize:14},
   button:{minHeight:50,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:9,backgroundColor:"#078A5B",paddingVertical:14,borderRadius:11,marginTop:18,elevation:2,shadowColor:"#078A5B",shadowOpacity:.18,shadowRadius:7,shadowOffset:{width:0,height:3}},
   buttonText:{color:"#FFFFFF",fontWeight:"900",fontSize:14,letterSpacing:.45},
-  link:{color:"#0B8F68",textAlign:"center",marginTop:14,fontWeight:"800",fontSize:12},
+  link:{color:"#68E7B8",textAlign:"center",marginTop:14,fontWeight:"800",fontSize:12},
   signupWrap:{alignItems:"center",marginTop:18},
   signupText:{color:"#14264A",fontSize:14},
   signupLink:{color:"#0645D8",fontWeight:"900"},
@@ -797,12 +802,16 @@ const a = StyleSheet.create({
   authScrollLight:{backgroundColor:"transparent"},
   authTopBar:{height:34,flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:3},
   topBarSpacer:{flex:1},
-  logoStage:{height:164,width:"100%",alignItems:"center",justifyContent:"center",marginBottom:2},
+  logoStage:{height:112,width:"100%",alignItems:"center",justifyContent:"center",marginBottom:0},
   titleDark:{color:"#F4F7FA"},
   titleLight:{color:"#F4F7FA"},
+  heroCopy:{width:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:8,marginTop:0,marginBottom:15},
+  heroHeadline:{color:"#FFFFFF",fontSize:23,lineHeight:29,fontWeight:"900",textAlign:"center",letterSpacing:-.35,textShadowColor:"rgba(0,20,45,0.75)",textShadowOffset:{width:0,height:2},textShadowRadius:5},
+  heroAccent:{color:"#FFD21F",fontSize:23,lineHeight:29,fontWeight:"900",fontStyle:"italic",textAlign:"center",textShadowColor:"rgba(0,20,45,0.75)",textShadowOffset:{width:0,height:2},textShadowRadius:5},
+  heroSubtitle:{color:"#F3F8FF",fontSize:12,lineHeight:17,fontWeight:"700",textAlign:"center",marginTop:5,textShadowColor:"rgba(0,20,45,0.85)",textShadowOffset:{width:0,height:1},textShadowRadius:3},
   authCard:{width:"100%",borderWidth:1,borderRadius:20,padding:18,shadowColor:"#000000",shadowOpacity:.16,shadowRadius:18,shadowOffset:{width:0,height:8},elevation:5},
   authCardDark:{backgroundColor:"rgba(10,22,34,0.80)",borderColor:"rgba(214,181,112,0.48)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"} as any,
-  authCardLight:{backgroundColor:"rgba(10,22,34,0.80)",borderColor:"rgba(214,181,112,0.48)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"} as any,
+  authCardLight:{backgroundColor:"rgba(7,24,43,0.90)",borderColor:"rgba(255,210,31,0.62)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"} as any,
   fieldGroup:{marginTop:12,gap:6},
   fieldLabel:{fontSize:11,fontWeight:"900",letterSpacing:.35,marginLeft:2},
   fieldLabelDark:{color:"#DCE8F5"},
@@ -811,11 +820,11 @@ const a = StyleSheet.create({
   buttonDisabled:{opacity:.78},
   buttonSpinner:{marginRight:1},
   orTextDark:{color:"#B8C7D5"},
-  orTextLight:{color:"#64748B"},
+  orTextLight:{color:"#D8E5F2"},
   signupTextDark:{color:"#DCE8F5",fontSize:12},
-  signupTextLight:{color:"#475569",fontSize:12},
+  signupTextLight:{color:"#E5EEF8",fontSize:12},
   messageDark:{color:"#F2D99F"},
-  messageLight:{color:"#8A5B00"},
+  messageLight:{color:"#FFE19A"},
   authFooter:{fontSize:10,letterSpacing:.5,textAlign:"center",marginTop:16,fontWeight:"700"},
   footerDark:{color:"#70889A"},
   footerLight:{color:"#64748B"}
