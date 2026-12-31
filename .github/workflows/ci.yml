@@ -221,6 +221,8 @@ jobs:
         run: |
           npm run test:auth-empty-membership-recovery
           npm run test:safe-shop-onboarding-check
+      - name: Offline sales outbox read-safety and runtime regression checks
+        run: npm run test:offline-outbox-runtime
       - name: Refund allocation regression tests
         run: npm run test:refund-allocation
       - name: Employee invitation migration static security checks
