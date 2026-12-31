@@ -420,7 +420,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
         <View style={[s.photoPreview, darkMode && s.photoPreviewDark]}>
           {selectedImage?.uri || imageUrl
             ? <Image source={{ uri: selectedImage?.uri ?? imageUrl! }} style={s.photoImage} resizeMode="cover" />
-            : <View style={s.photoEmpty}><Text style={[s.photoGlyph, !darkMode && { color: "#64748B" }]}>▧</Text><Text style={[s.photoEmptyText, !darkMode && { color: "#64748B" }]}>NO PHOTO</Text></View>}
+            : <View style={s.photoEmpty}><Text style={[s.photoGlyph, !darkMode && { color: "#64748B" }]}>▧</Text><Text style={[s.photoEmptyText, !darkMode && { color: "#64748B" }]}>HAKUNA PICHA</Text></View>}
         </View>
         <View style={s.photoActions}>
           <View style={s.photoActionRow}>
