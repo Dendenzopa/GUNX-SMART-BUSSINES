@@ -638,7 +638,9 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }, []);
   if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode, themeMode, setThemeMode: applyThemeMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
   if (loading) return <SafeAreaView style={a.splashScreen}><View style={a.splashBrandStage}><Image accessibilityLabel="GUNX SMART BUSINESS" source={GUNX_OFFICIAL_LOGO} style={{ width: "100%", height: "82%", alignSelf: "center" }} resizeMode="contain"/><ActivityIndicator color="#43C99A" size="small" style={a.splashIndicator}/></View><View style={{alignItems:"center",paddingBottom:18}}><LanguageToggle darkMode={darkMode}/></View></SafeAreaView>;
-  if (!session || mode === "reset") return <SafeAreaView style={[a.safe, darkMode ? a.safeDark : a.safeLight]}>
+  if (!session || mode === "reset") return <SafeAreaView style={a.authBackground}>
+    <Image accessibilityLabel="GUNX business city background" source={require("../../assets/file_00000000321c920e915862ac18693aae.png")} style={a.authBackgroundImage} resizeMode="cover" fadeDuration={0}/>
+    <View pointerEvents="none" style={a.authBackgroundOverlay}/>
     <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
       <View style={a.authContent}>
         <View style={a.authTopBar}><LanguageToggle darkMode={darkMode}/><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
@@ -724,6 +726,9 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
 const a = StyleSheet.create({
   safe:{flex:1,backgroundColor:"#061522"},
+  authBackground:{flex:1,minHeight:"100dvh",backgroundColor:"#061522",position:"relative"} as any,
+  authBackgroundImage:{position:"absolute",top:0,bottom:0,left:0,right:0,width:"100%",height:"100%",alignSelf:"center"},
+  authBackgroundOverlay:{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:"rgba(6,14,26,0.62)",backgroundImage:"linear-gradient(180deg, rgba(6,14,26,0.52), rgba(6,14,26,0.72))"} as any,
   themeToggle:{alignSelf:"flex-end",paddingHorizontal:10,paddingVertical:6,borderRadius:8,borderWidth:1,borderColor:"#35546B",backgroundColor:"#102438",marginBottom:0,minHeight:30,justifyContent:"center"},
   themeToggleText:{color:"#DCE8F5",fontSize:10,fontWeight:"800"},
   onboardingSafe:{flex:1,backgroundColor:"#FFFFFF"},
@@ -748,10 +753,10 @@ const a = StyleSheet.create({
   uploadHint:{color:"#64748B",fontSize:13,textAlign:"center",marginTop:8},
   previewImage:{width:132,height:132,borderRadius:14},
   onboardingMessage:{color:"#8A5B00",fontSize:12,lineHeight:18,marginTop:14,textAlign:"center"},
-  authScroll:{flexGrow:1,justifyContent:"center",paddingTop:12,paddingBottom:22},
+  authScroll:{flexGrow:1,justifyContent:"center",paddingTop:12,paddingBottom:22,backgroundColor:"transparent"},
   authContent:{width:"100%",maxWidth:460,alignSelf:"center",paddingHorizontal:20,paddingTop:8,paddingBottom:12},
   logoImage:{width:252,height:158,alignSelf:"center",backgroundColor:"transparent"},
-  title:{fontWeight:"900",fontSize:23,lineHeight:30,textAlign:"center",marginTop:0,marginBottom:17,letterSpacing:-.3},
+  title:{fontWeight:"900",fontSize:23,lineHeight:30,textAlign:"center",marginTop:0,marginBottom:17,letterSpacing:-.3,textShadowColor:"rgba(0,20,45,0.72)",textShadowOffset:{width:0,height:1},textShadowRadius:4},
   inputWrap:{minHeight:52,flexDirection:"row",alignItems:"center",borderWidth:1.2,borderColor:"#CBD5E1",borderRadius:11,backgroundColor:"#FFFFFF",marginTop:0,paddingHorizontal:12},
   emailIcon:{width:22,height:17,borderWidth:1.8,borderColor:"#102B63",borderRadius:3,marginHorizontal:4,marginRight:8,position:"relative",overflow:"hidden"},
   emailFoldLeft:{position:"absolute",width:13,height:13,borderLeftWidth:1.6,borderBottomWidth:1.6,borderColor:"#102B63",left:1,top:-7,transform:[{rotate:"-45deg"}]},
@@ -788,20 +793,20 @@ const a = StyleSheet.create({
   splashIndicator:{position:"absolute",bottom:28,alignSelf:"center"},
   safeDark:{backgroundColor:"#061522"},
   safeLight:{backgroundColor:"#F3F7FA"},
-  authScrollDark:{backgroundColor:"#061522"},
-  authScrollLight:{backgroundColor:"#F3F7FA"},
+  authScrollDark:{backgroundColor:"transparent"},
+  authScrollLight:{backgroundColor:"transparent"},
   authTopBar:{height:34,flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:3},
   topBarSpacer:{flex:1},
   logoStage:{height:164,width:"100%",alignItems:"center",justifyContent:"center",marginBottom:2},
   titleDark:{color:"#F4F7FA"},
-  titleLight:{color:"#142D42"},
+  titleLight:{color:"#F4F7FA"},
   authCard:{width:"100%",borderWidth:1,borderRadius:20,padding:18,shadowColor:"#000000",shadowOpacity:.16,shadowRadius:18,shadowOffset:{width:0,height:8},elevation:5},
-  authCardDark:{backgroundColor:"#0D2233",borderColor:"#29475D"},
-  authCardLight:{backgroundColor:"#FFFFFF",borderColor:"#D8E2EA"},
+  authCardDark:{backgroundColor:"rgba(10,22,34,0.80)",borderColor:"rgba(214,181,112,0.48)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"} as any,
+  authCardLight:{backgroundColor:"rgba(10,22,34,0.80)",borderColor:"rgba(214,181,112,0.48)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"} as any,
   fieldGroup:{marginTop:12,gap:6},
   fieldLabel:{fontSize:11,fontWeight:"900",letterSpacing:.35,marginLeft:2},
   fieldLabelDark:{color:"#DCE8F5"},
-  fieldLabelLight:{color:"#334155"},
+  fieldLabelLight:{color:"#DCE8F5"},
   phoneIcon:{color:"#102B63",fontSize:17,fontWeight:"900",marginHorizontal:4,marginRight:8},
   buttonDisabled:{opacity:.78},
   buttonSpinner:{marginRight:1},
