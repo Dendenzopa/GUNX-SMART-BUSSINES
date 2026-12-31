@@ -15,6 +15,7 @@ import { supabase, supabaseConfigured } from "../lib/supabase";
 import { registerAppInstallation, recordSignedInActivity } from "../services/appAnalytics";
 import LanguageToggle from "./LanguageToggle";
 import { initializeInterfaceLanguage, syncInterfaceLanguageToProfile } from "../services/interfaceLanguage";
+import { useInterfaceLanguage } from "../services/interfaceLanguage";
 
 // Keep the native splash visible until the initial auth/session check completes.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -65,6 +66,7 @@ function normalizeEmployeePhone(value: string) {
 }
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
+  const { language } = useInterfaceLanguage();
   const [session, setSession] = useState<Session | null>(null);
   const systemColorScheme = useColorScheme();
   const [themeMode, setThemeModeState] = useState<"dark" | "light" | "system">("dark");
@@ -646,9 +648,9 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         <View style={a.authTopBar}><LanguageToggle darkMode={darkMode}/><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
         <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={{ width: 172, height: 108, alignSelf: "center", backgroundColor: "transparent" }} resizeMode="contain" fadeDuration={0} resizeMethod="resize"/></View>
         <View style={a.heroCopy}>
-          <Text style={a.heroHeadline}>Simamia biashara yako.</Text>
-          <Text style={a.heroAccent}>Kwa akili na urahisi.</Text>
-          <Text style={a.heroSubtitle}>Dhibiti biashara, wafanyakazi na shughuli zako sehemu moja.</Text>
+          <Text style={a.heroHeadline}>{language === "sw" ? "Simamia biashara yako." : "Manage your business."}</Text>
+          <Text style={a.heroAccent}>{language === "sw" ? "Kwa akili na urahisi." : "Smartly and with ease."}</Text>
+          <Text style={a.heroSubtitle}>{language === "sw" ? "Dhibiti biashara, wafanyakazi na shughuli zako sehemu moja." : "Manage your business, employees and operations in one place."}</Text>
         </View>
         {mode !== "login" && <Text style={[a.title, darkMode ? a.titleDark : a.titleLight]}>{mode === "signup" ? "Fungua akaunti" : mode === "forgot" ? "Umesahau password?" : "Weka password mpya"}</Text>}
         <View style={[a.authCard, darkMode ? a.authCardDark : a.authCardLight]}>
