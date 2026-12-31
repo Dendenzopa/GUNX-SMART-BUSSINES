@@ -638,7 +638,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }, []);
   if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode, themeMode, setThemeMode: applyThemeMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
   if (loading) return <SafeAreaView style={a.splashScreen}><View style={a.splashBrandStage}><Image accessibilityLabel="GUNX SMART BUSINESS" source={GUNX_OFFICIAL_LOGO} style={{ width: "100%", height: "82%", alignSelf: "center" }} resizeMode="contain"/><ActivityIndicator color="#43C99A" size="small" style={a.splashIndicator}/></View><View style={{alignItems:"center",paddingBottom:18}}><LanguageToggle darkMode={darkMode}/></View></SafeAreaView>;
-  if (!session || mode === "reset") return <SafeAreaView style={[a.safe, darkMode ? a.safeDark : a.safeLight]}>
+  if (!session || mode === "reset") return <SafeAreaView style={a.authBackground}>
+    <Image accessibilityLabel="GUNX business city background" source={require("../../assets/file_00000000321c920e915862ac18693aae.png")} style={a.authBackgroundImage} resizeMode="contain" fadeDuration={0}/>
     <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
       <View style={a.authContent}>
         <View style={a.authTopBar}><LanguageToggle darkMode={darkMode}/><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
@@ -724,6 +725,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
 const a = StyleSheet.create({
   safe:{flex:1,backgroundColor:"#061522"},
+  authBackground:{flex:1,backgroundColor:"#168FE8",position:"relative",overflow:"hidden"},
+  authBackgroundImage:{position:"absolute",top:0,bottom:0,left:0,right:0,width:"100%",height:"100%",alignSelf:"center"},
   themeToggle:{alignSelf:"flex-end",paddingHorizontal:10,paddingVertical:6,borderRadius:8,borderWidth:1,borderColor:"#35546B",backgroundColor:"#102438",marginBottom:0,minHeight:30,justifyContent:"center"},
   themeToggleText:{color:"#DCE8F5",fontSize:10,fontWeight:"800"},
   onboardingSafe:{flex:1,backgroundColor:"#FFFFFF"},
@@ -751,7 +754,7 @@ const a = StyleSheet.create({
   authScroll:{flexGrow:1,justifyContent:"center",paddingTop:12,paddingBottom:22},
   authContent:{width:"100%",maxWidth:460,alignSelf:"center",paddingHorizontal:20,paddingTop:8,paddingBottom:12},
   logoImage:{width:252,height:158,alignSelf:"center",backgroundColor:"transparent"},
-  title:{fontWeight:"900",fontSize:23,lineHeight:30,textAlign:"center",marginTop:0,marginBottom:17,letterSpacing:-.3},
+  title:{fontWeight:"900",fontSize:23,lineHeight:30,textAlign:"center",marginTop:0,marginBottom:17,letterSpacing:-.3,textShadowColor:"rgba(0,20,45,0.72)",textShadowOffset:{width:0,height:1},textShadowRadius:4},
   inputWrap:{minHeight:52,flexDirection:"row",alignItems:"center",borderWidth:1.2,borderColor:"#CBD5E1",borderRadius:11,backgroundColor:"#FFFFFF",marginTop:0,paddingHorizontal:12},
   emailIcon:{width:22,height:17,borderWidth:1.8,borderColor:"#102B63",borderRadius:3,marginHorizontal:4,marginRight:8,position:"relative",overflow:"hidden"},
   emailFoldLeft:{position:"absolute",width:13,height:13,borderLeftWidth:1.6,borderBottomWidth:1.6,borderColor:"#102B63",left:1,top:-7,transform:[{rotate:"-45deg"}]},
