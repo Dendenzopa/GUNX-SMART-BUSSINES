@@ -336,20 +336,20 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
     {activeStockTab === "summary" && <>
     <View style={s.stockMetrics}>
       <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
-        <Text style={s.stockMetricLabel}>MTAJI WA STOCK</Text>
-        <Text style={s.stockMetricValue}>{stockValueVisible ? formatTZS(stockCapital) : "—"}</Text>
+        <Text style={[s.stockMetricLabel,!darkMode&&{color:"#526477"}]}>MTAJI WA STOCK</Text>
+        <Text style={[s.stockMetricValue,!darkMode&&{color:"#142D42"}]}>{stockValueVisible ? formatTZS(stockCapital) : "—"}</Text>
       </View>
       <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
-        <Text style={s.stockMetricLabel}>MAUZO YANAYOTARAJIWA</Text>
-        <Text style={s.stockMetricValue}>{formatTZS(expectedSales)}</Text>
+        <Text style={[s.stockMetricLabel,!darkMode&&{color:"#526477"}]}>MAUZO YANAYOTARAJIWA</Text>
+        <Text style={[s.stockMetricValue,!darkMode&&{color:"#142D42"}]}>{formatTZS(expectedSales)}</Text>
       </View>
       <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
-        <Text style={s.stockMetricLabel}>FAIDA INAYOTARAJIWA</Text>
-        <Text style={[s.stockMetricValue, { color: "#8CE8C4" }]}>{stockValueVisible ? formatTZS(expectedProfit) : "—"}</Text>
+        <Text style={[s.stockMetricLabel,!darkMode&&{color:"#526477"}]}>FAIDA INAYOTARAJIWA</Text>
+        <Text style={[s.stockMetricValue, { color: darkMode ? "#8CE8C4" : "#087A5A" }]}>{stockValueVisible ? formatTZS(expectedProfit) : "—"}</Text>
       </View>
       <View style={[s.stockMetric, !darkMode && s.stockMetricLight]}>
-        <Text style={s.stockMetricLabel}>STOCK NDOGO</Text>
-        <Text style={[s.stockMetricValue, { color: lowStockItems.length ? "#F2C879" : "#8CE8C4" }]}>{lowStockItems.length} bidhaa</Text>
+        <Text style={[s.stockMetricLabel,!darkMode&&{color:"#526477"}]}>STOCK NDOGO</Text>
+        <Text style={[s.stockMetricValue, { color: lowStockItems.length ? (darkMode ? "#F2C879" : "#A16207") : (darkMode ? "#8CE8C4" : "#087A5A") }]}>{lowStockItems.length} bidhaa</Text>
       </View>
     </View>
     <View style={s.stockSection}>
@@ -610,12 +610,12 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 19, marginBottom: 3 },
   refresh: { color: "#86EFAC", fontWeight: "900", fontSize: 11 },
   item: { backgroundColor: "#10213D", borderColor: "#29466F", borderWidth: 1, borderRadius: 15, padding: 11, marginTop: 9, flexDirection: "row", alignItems: "center", gap: 10 },
-  itemPhoto: { width: 60, height: 60, borderRadius: 11, overflow: "hidden", backgroundColor: "#132B40", borderWidth: 1, borderColor: "#29466F", alignItems: "center", justifyContent: "center" },
+  itemPhoto: { width: 72, height: 72, borderRadius: 12, overflow: "hidden", backgroundColor: "#132B40", borderWidth: 1, borderColor: "#29466F", alignItems: "center", justifyContent: "center" },
   itemPhotoImage: { width: "100%", height: "100%" },
   itemPhotoPlaceholder: { color: "#F5C542", fontSize: 24 },
   itemDetails: { flex: 1, minWidth: 0 },
-  name: { color: "#F4F7FA", fontWeight: "900", fontSize: 13 },
-  price: { color: "#F5C542", fontSize: 10, marginTop: 5, fontWeight: "800" },
+  name: { color: "#F4F7FA", fontWeight: "900", fontSize: 14, lineHeight: 19 },
+  price: { color: "#F5C542", fontSize: 12, marginTop: 6, fontWeight: "900" },
   actions: { gap: 6 },
   small: { backgroundColor: "#173D36", paddingHorizontal: 11, paddingVertical: 9, borderRadius: 9, borderWidth: 1, borderColor: "#28634F" },
 });
