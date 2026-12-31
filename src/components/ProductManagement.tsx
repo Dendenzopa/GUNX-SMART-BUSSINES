@@ -154,6 +154,12 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
     }
   }
 
+  async function readBrowserImageBlob(uri: string): Promise<Blob> {
+    const response = await fetch(uri);
+    if (!response.ok) throw new Error("Picha haikuweza kusomwa kwenye browser. Chagua picha tena.");
+    return response.blob();
+  }
+
   async function uploadProductImage(productId: string) {
     if (!supabase || !shopId || !selectedImage) return;
     const { data: userResult, error: userError } = await supabase.auth.getUser();
@@ -163,9 +169,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
     let fileBody: Blob | Uint8Array;
     let detectedMimeType = selectedImage.mimeType || "";
     if (Platform.OS === "web") {
-      const response = await fetch(selectedImage.uri);
-      if (!response.ok) throw new Error("Picha haikuweza kusomwa kwenye browser. Chagua picha tena.");
-      const blob = await response.blob();
+      const blob = await readBrowserImageBlob(selectedImage.uri);
       if (!detectedMimeType) detectedMimeType = blob.type;
       fileBody = blob;
     } else {
