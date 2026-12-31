@@ -1,11 +1,13 @@
 import React, { useMemo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import type { Expense, Product, Sale } from "../domain/types";
+import { netProfit, type RefundRecord } from "../domain/money";
 
 type Props = {
   sales: Sale[];
   products: Product[];
   expenses: Expense[];
+  refunds: RefundRecord[];
   darkMode: boolean;
   language: "sw" | "en";
   online: boolean | null;
@@ -23,25 +25,26 @@ function Wave({ points, color }: { points: number[]; color: string }) {
   })}</View>;
 }
 
-export default function BusinessICUMonitor({ sales, products, expenses, darkMode, language, online, databaseConfigured }: Props) {
+export default function BusinessICUMonitor({ sales, products, expenses, refunds, darkMode, language, online, databaseConfigured }: Props) {
   const sw = language === "sw";
   const data = useMemo(() => {
     const now = new Date();
     const keys = Array.from({ length: 7 }, (_, index) => {
       const d = new Date(now); d.setDate(now.getDate() - (6 - index)); return dayKey(d);
     });
-    const completed = sales.filter(s => s.status !== "refunded" && s.status !== "voided" && s.status !== "pending_sync");
+    const countable = sales.filter(s => s.status !== "voided" && s.status !== "pending_sync");
     const todayKey = dayKey(now);
-    const todaySales = completed.filter(s => dayKey(new Date(s.createdAt)) === todayKey);
-    const todayRevenue = todaySales.reduce((sum, s) => sum + Number(s.total || 0), 0);
-    const todayProfit = todaySales.reduce((sum, s) => sum + s.lines.reduce((n, line) => n + (Number(line.unitPrice || 0) - Number(line.unitCost || 0)) * Number(line.quantity || 0), 0), 0)
-      - expenses.filter(e => !e.voidedAt && dayKey(new Date(e.expenseDate || e.createdAt)) === todayKey).reduce((sum, e) => sum + Number(e.amount || 0), 0);
-    const trend = keys.map(key => completed.filter(s => dayKey(new Date(s.createdAt)) === key).reduce((sum, s) => sum + Number(s.total || 0), 0));
+    const todaySales = countable.filter(s => dayKey(new Date(s.createdAt)) === todayKey);
+    const todayRefunds = refunds.filter(r => dayKey(new Date(r.createdAt)) === todayKey);
+    const todayExpenses = expenses.filter(e => !e.voidedAt && dayKey(new Date(e.expenseDate || e.createdAt)) === todayKey);
+    const todayRevenue = todaySales.reduce((sum, s) => sum + Number(s.total || 0), 0) - todayRefunds.reduce((sum, refund) => sum + Number(refund.amount || 0), 0);
+    const todayProfit = netProfit(todaySales, todayExpenses, todayRefunds);
+    const trend = keys.map(key => countable.filter(s => dayKey(new Date(s.createdAt)) === key).reduce((sum, s) => sum + Number(s.total || 0), 0) - refunds.filter(refund => dayKey(new Date(refund.createdAt)) === key).reduce((sum, refund) => sum + Number(refund.amount || 0), 0));
     const low = products.filter(p => p.active && Number(p.stockQuantity) <= Number(p.reorderLevel));
     const totalUnits = products.filter(p => p.active).reduce((sum, p) => sum + Math.max(0, Number(p.stockQuantity) || 0), 0);
     const risk = products.filter(p => p.active).length ? Math.round((low.length / products.filter(p => p.active).length) * 100) : 0;
     return { todayRevenue, todayProfit, trend, low, totalUnits, risk, saleCount: todaySales.length, productCount: products.filter(p => p.active).length };
-  }, [sales, products, expenses]);
+  }, [sales, products, expenses, refunds]);
 
   const bg = darkMode ? "#071A35" : "#F1F5F9";
   const card = darkMode ? "#0D2B52" : "#FFFFFF";
@@ -72,7 +75,7 @@ export default function BusinessICUMonitor({ sales, products, expenses, darkMode
       {[
         { label: labels[0], value: money(data.todayRevenue), color: "#35D399", wave: data.trend },
         { label: labels[1], value: data.totalUnits.toLocaleString("en-TZ") + " pcs", color: "#FBBF24", wave: products.map(p => Math.max(0, p.stockQuantity)).slice(0, 7) },
-        { label: labels[2], value: money(data.todayProfit), color: "#38BDF8", wave: [data.todayProfit, data.todayProfit * .72, data.todayProfit * 1.08, data.todayProfit * .86, data.todayProfit * 1.12, data.todayProfit * .92, data.todayProfit] },
+        { label: labels[2], value: data.todayProfit === null ? (sw ? "Haijapatikana" : "Unavailable") : money(data.todayProfit), color: "#38BDF8", wave: data.todayProfit === null ? [0,0,0,0,0,0,0] : [data.todayProfit, data.todayProfit * .72, data.todayProfit * 1.08, data.todayProfit * .86, data.todayProfit * 1.12, data.todayProfit * .92, data.todayProfit] },
         { label: labels[3], value: data.risk + "%", color: data.risk > 35 ? "#F87171" : "#FBBF24", wave: [data.risk, data.risk * .8, data.risk * 1.1, data.risk * .7, data.risk * .9, data.risk, data.risk] }
       ].map((item, index) => <View key={item.label} style={[styles.kpi, panel]}>
         <Text style={[styles.kpiLabel, { color: muted }]}>{item.label}</Text>
@@ -86,7 +89,7 @@ export default function BusinessICUMonitor({ sales, products, expenses, darkMode
       {[
         { name: sw ? "ECG ya Mauzo" : "Sales ECG", desc: sw ? "Mauzo ya siku 7" : "7-day sales trend", points: data.trend, color: "#35D399" },
         { name: sw ? "ECG ya Stock" : "Stock ECG", desc: sw ? "Bidhaa zinazopatikana" : "Available inventory", points: products.slice(0, 7).map(p => p.stockQuantity), color: "#FBBF24" },
-        { name: sw ? "ECG ya Faida" : "Profit ECG", desc: sw ? "Faida ya leo" : "Today's gross profit", points: [data.todayProfit, data.todayProfit*.6, data.todayProfit*.9, data.todayProfit*.7, data.todayProfit*1.1, data.todayProfit*.85, data.todayProfit], color: "#38BDF8" },
+        { name: sw ? "ECG ya Faida" : "Profit ECG", desc: sw ? "Faida ya leo" : "Today's gross profit", points: data.todayProfit === null ? [0,0,0,0,0,0,0] : [data.todayProfit, data.todayProfit*.6, data.todayProfit*.9, data.todayProfit*.7, data.todayProfit*1.1, data.todayProfit*.85, data.todayProfit], color: "#38BDF8" },
         { name: sw ? "ECG ya Hatari" : "Risk ECG", desc: sw ? "Kiwango cha stock alert" : "Stock alert ratio", points: [data.risk*.6,data.risk*.8,data.risk,data.risk*.7,data.risk*.9,data.risk,data.risk], color: "#F87171" }
       ].map(item => <View key={item.name} style={[styles.channel, panel]}>
         <View style={styles.channelHeader}><Text style={[styles.channelTitle, { color: fg }]}>{item.name}</Text><View style={[styles.channelDot, { backgroundColor: item.color }]} /></View>
