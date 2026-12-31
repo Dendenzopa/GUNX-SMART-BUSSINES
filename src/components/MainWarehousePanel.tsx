@@ -31,6 +31,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [warehouseTab, setWarehouseTab] = useState<"receive" | "transfer">("receive");
 
   const palette = useMemo(() => ({
     bg: darkMode ? "#10213D" : "#FFFFFF",
@@ -142,10 +143,15 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
       <Text style={[s.summaryLabel, { color: palette.muted }]}>BIDHAA ZENYE STOCK STOO KUU</Text>
       <Text style={[s.summaryValue, { color: palette.text }]}>{Object.values(balances).filter(value => value.quantity > 0).length}</Text>
     </View>
-    <Text style={[s.section, { color: palette.text }]}>Hamisha kwenda tawi</Text>
+    <View style={[s.branchRow,{marginTop:12,marginBottom:4}]}>
+      {([{id:"receive",label:"Pokea Stoo Kuu"},{id:"transfer",label:"Hamisha kwenda tawi"}] as const).map(tab=><Pressable key={tab.id} onPress={()=>setWarehouseTab(tab.id)} style={[s.chip,{borderColor:warehouseTab===tab.id?palette.green:palette.border,backgroundColor:warehouseTab===tab.id?(darkMode?"#173D36":"#DCFCE7"):palette.card}]}><Text style={{color:warehouseTab===tab.id?(darkMode?"#8CE8C4":"#166534"):palette.text,fontSize:11,fontWeight:"900"}}>{tab.label}</Text></Pressable>)}
+    </View>
+    {warehouseTab==="transfer"&&<>
+    <Text style={[s.section, { color: palette.text }]}>Chagua tawi la kupokea</Text>
     <View style={s.branchRow}>
       {branches.map(branch => <Pressable key={branch.id} disabled={hasPendingTransfer} onPress={() => { setDestinationBranchId(branch.id); setTransferDrafts({}); }} style={[s.chip, { borderColor: destinationBranchId === branch.id ? palette.green : palette.border, backgroundColor: destinationBranchId === branch.id ? (darkMode ? "#173D36" : "#DCFCE7") : palette.card }]}><Text style={{ color: destinationBranchId === branch.id ? (darkMode ? "#8CE8C4" : "#166534") : palette.text, fontSize: 11, fontWeight: "800" }}>{branch.name}</Text></Pressable>)}
     </View>
+    </>}
     {loading && <ActivityIndicator color={palette.green} />}
     {activeProducts.map(product => {
       const balance = balances[product.id]?.quantity ?? 0;
@@ -169,6 +175,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
           </View>
         </View>
         {branches.map(branch => <Text key={branch.id} style={[s.muted, { color: palette.muted }]}>• {branch.name}: {branchLoadErrors[branch.id] ? "Haijapatikana" : (branchBalances[branch.id]?.[product.id] ?? 0) + " " + product.unit}</Text>)}
+        {warehouseTab==="receive"&&<>
         <Text style={[s.section, { color: palette.text }]}>Pokea mzigo</Text>
         <View style={s.fieldRow}>
           <TextInput value={receiveDraft.quantity} editable={!receiveDraft.key} onChangeText={value => updateDraft(setReceiveDrafts, product.id, { quantity: value })} keyboardType="decimal-pad" placeholder="Idadi" placeholderTextColor={palette.muted} style={[s.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.input }]} />
@@ -180,6 +187,8 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
         </View>
         <Text style={[s.muted, { color: palette.muted }]}>Bei ya kununua ni kwa kipimo ulichochagua. {receiveUnit ? "Jumla ya base units: " + (Number(receiveDraft.quantity || 0) * receiveUnit.conversionFactor).toLocaleString("en-US") : "Stock itahifadhiwa kwa kipimo cha msingi."}</Text>
         <Pressable disabled={busyId === product.id + ":receive"} onPress={() => void receive(product)} style={[s.action, { backgroundColor: palette.green }, busyId === product.id + ":receive" && { opacity: 0.55 }]}><Text style={s.actionText}>{busyId === product.id + ":receive" ? "Inapokea..." : "Pokea Stoo Kuu"}</Text></Pressable>
+        </>}
+        {warehouseTab==="transfer"&&<>
         <Text style={[s.section, { color: palette.text }]}>Hamisha kwenda tawi</Text>
         <View style={s.fieldRow}>
           <TextInput value={transferDraft.quantity} editable={!transferDraft.key} onChangeText={value => updateDraft(setTransferDrafts, product.id, { quantity: value })} keyboardType="decimal-pad" placeholder="Idadi" placeholderTextColor={palette.muted} style={[s.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.input }]} />
@@ -190,6 +199,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
           {options.map(option => <Pressable key={option.id} disabled={Boolean(transferDraft.key)} onPress={() => updateDraft(setTransferDrafts, product.id, { unitOptionId: option.id })} style={[s.chip, { borderColor: transferDraft.unitOptionId === option.id ? palette.green : palette.border }]}><Text style={{ color: palette.text, fontSize: 10 }}>{option.unitName} × {option.conversionFactor}</Text></Pressable>)}
         </View>
         <Pressable disabled={busyId === product.id + ":transfer" || !destinationBranchId} onPress={() => void transfer(product)} style={[s.action, { backgroundColor: "#A87519" }, busyId === product.id + ":transfer" && { opacity: 0.55 }]}><Text style={s.actionText}>{busyId === product.id + ":transfer" ? "Inahamisha..." : "Thibitisha uhamisho"}</Text></Pressable>
+        </>}
       </View>;
     })}
     {!loading && !activeProducts.length && <Text style={[s.muted, { color: palette.muted }]}>Hakuna bidhaa bado. Ongeza bidhaa kwenye katalogi kwanza.</Text>}
