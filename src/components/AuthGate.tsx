@@ -727,8 +727,6 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 }
 
 const a = StyleSheet.create({
-  loginSafe:{backgroundColor:"#06152F"},
-  loginBackground:{flex:1,width:"100%",backgroundColor:"#06152F"},
   loginScroll:{flexGrow:1,justifyContent:"center",paddingTop:4,paddingBottom:6},
   loginContent:{width:"100%",maxWidth:460,alignSelf:"center",paddingHorizontal:20,paddingTop:8,paddingBottom:12},
   loginHero:{alignItems:"center",justifyContent:"center",paddingTop:0,paddingBottom:10},
@@ -753,9 +751,9 @@ const a = StyleSheet.create({
   loginForgot:{color:"#20D6A4",fontSize:11,fontWeight:"800"},
   loginPrimaryButton:{minHeight:50,marginTop:17,borderRadius:14,backgroundColor:"#0879F9",shadowColor:"#00D6A1",shadowOpacity:.28,shadowRadius:9,elevation:4},
   loginGoogleButton:{minHeight:49,borderRadius:13,marginTop:0,backgroundColor:"rgba(35,61,94,0.94)",borderColor:"rgba(135,168,206,0.35)"},
-    loginSafe:{backgroundColor:"#06152F"},
-  loginBackground:{flex:1,width:"100%"},
-  loginShade:{position:"absolute",top:0,right:0,bottom:0,left:0,backgroundColor:"rgba(6,15,30,0.38)"},
+  loginSafe:{backgroundColor:"#06152F"},
+  loginBackground:{flex:1,width:"100%",backgroundColor:"#06152F"},
+  loginShade:{position:"absolute",top:0,right:0,bottom:0,left:0,backgroundColor:"rgba(6,15,30,0.22)"},
   safe:{flex:1,backgroundColor:"#061522"},
   themeToggle:{alignSelf:"flex-end",paddingHorizontal:10,paddingVertical:6,borderRadius:8,borderWidth:1,borderColor:"#35546B",backgroundColor:"#102438",marginBottom:0,minHeight:30,justifyContent:"center"},
   themeToggleText:{color:"#DCE8F5",fontSize:10,fontWeight:"800"},
@@ -821,8 +819,8 @@ const a = StyleSheet.create({
   splashIndicator:{position:"absolute",bottom:28,alignSelf:"center"},
   safeDark:{backgroundColor:"#061522"},
   safeLight:{backgroundColor:"#F3F7FA"},
-  authScrollDark:{backgroundColor:"#061522"},
-  authScrollLight:{backgroundColor:"#F3F7FA"},
+  authScrollDark:{backgroundColor:"transparent"},
+  authScrollLight:{backgroundColor:"transparent"},
   authTopBar:{height:34,flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:3},
   topBarSpacer:{flex:1},
   logoStage:{height:164,width:"100%",alignItems:"center",justifyContent:"center",marginBottom:2},
