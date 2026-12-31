@@ -640,8 +640,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode, themeMode, setThemeMode: applyThemeMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
   if (loading) return <SafeAreaView style={a.splashScreen}><View style={a.splashBrandStage}><Image accessibilityLabel="GUNX SMART BUSINESS" source={GUNX_OFFICIAL_LOGO} style={{ width: "100%", height: "82%", alignSelf: "center" }} resizeMode="contain"/><ActivityIndicator color="#43C99A" size="small" style={a.splashIndicator}/></View><View style={{alignItems:"center",paddingBottom:18}}><LanguageToggle darkMode={darkMode}/></View></SafeAreaView>;
   if (!session || mode === "reset") return <SafeAreaView style={[a.safe, a.loginSafe, darkMode ? a.safeDark : a.safeLight]}>
-    <ImageBackground source={LOGIN_BACKGROUND} style={a.loginBackground} resizeMode="cover">
-      <View pointerEvents="none" style={a.loginShade}/>
+    <ImageBackground source={LOGIN_BACKGROUND} style={a.loginBackground} resizeMode="contain">
     <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
       <View style={a.authContent}>
         <View style={a.authTopBar}><LanguageToggle darkMode={darkMode}/><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
@@ -753,7 +752,7 @@ const a = StyleSheet.create({
   loginGoogleButton:{minHeight:49,borderRadius:13,marginTop:0,backgroundColor:"rgba(35,61,94,0.94)",borderColor:"rgba(135,168,206,0.35)"},
   loginSafe:{backgroundColor:"#06152F"},
   loginBackground:{flex:1,width:"100%",backgroundColor:"#06152F"},
-  loginShade:{position:"absolute",top:0,right:0,bottom:0,left:0,backgroundColor:"rgba(6,15,30,0.22)"},
+
   safe:{flex:1,backgroundColor:"#061522"},
   themeToggle:{alignSelf:"flex-end",paddingHorizontal:10,paddingVertical:6,borderRadius:8,borderWidth:1,borderColor:"#35546B",backgroundColor:"#102438",marginBottom:0,minHeight:30,justifyContent:"center"},
   themeToggleText:{color:"#DCE8F5",fontSize:10,fontWeight:"800"},
