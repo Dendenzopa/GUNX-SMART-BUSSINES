@@ -120,7 +120,7 @@ export default function BusinessICUMonitor({ sales, products, expenses, refunds,
       {[
         { name: sw ? "ECG ya Mauzo" : "Sales ECG", desc: sw ? "Mauzo ya siku 7" : "7-day sales trend", points: data.trend, color: "#35D399" },
         { name: sw ? "ECG ya Stock" : "Stock ECG", desc: sw ? "Bidhaa zinazopatikana" : "Available inventory", points: products.slice(0, 7).map(p => p.stockQuantity), color: "#FBBF24" },
-        { name: sw ? "ECG ya Faida" : "Profit ECG", desc: sw ? "Faida ya leo" : "Today's gross profit", points: data.profitTrend.filter((value): value is number => value !== null), color: "#38BDF8" },
+        { name: sw ? "ECG ya Faida" : "Profit ECG", desc: sw ? "Mwenendo wa faida ya siku 7" : "7-day net profit trend", points: data.profitTrend.filter((value): value is number => value !== null), color: "#38BDF8" },
         { name: sw ? "ECG ya Hatari" : "Risk ECG", desc: sw ? "Kiwango cha stock alert" : "Stock alert ratio", points: [data.risk], color: "#F87171" }
       ].map(item => <View key={item.name} style={[styles.channel, panel]}>
         <View style={styles.channelHeader}><Text style={[styles.channelTitle, { color: fg }]}>{item.name}</Text><View style={[styles.channelDot, { backgroundColor: item.color }]} /></View>
