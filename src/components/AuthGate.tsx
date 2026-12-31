@@ -638,8 +638,9 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }, []);
   if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode, themeMode, setThemeMode: applyThemeMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
   if (loading) return <SafeAreaView style={a.splashScreen}><View style={a.splashBrandStage}><Image accessibilityLabel="GUNX SMART BUSINESS" source={GUNX_OFFICIAL_LOGO} style={{ width: "100%", height: "82%", alignSelf: "center" }} resizeMode="contain"/><ActivityIndicator color="#43C99A" size="small" style={a.splashIndicator}/></View><View style={{alignItems:"center",paddingBottom:18}}><LanguageToggle darkMode={darkMode}/></View></SafeAreaView>;
-  if (!session || mode === "reset") return <SafeAreaView style={[a.safe, darkMode ? a.safeDark : a.safeLight]}>
-    <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
+  if (!session || mode === "reset") return <SafeAreaView style={[a.safe, { backgroundColor: "#063B8C" }]}>
+    <Image accessibilityLabel="GUNX SMART BUSINESS login background" source={require("../../assets/file_00000000321c920e915862ac18693aae.png")} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%", alignSelf: "center" }} resizeMode="contain" fadeDuration={0} />
+    <ScrollView contentContainerStyle={[a.authScroll, { backgroundColor: "transparent" }]} keyboardShouldPersistTaps="handled">
       <View style={a.authContent}>
         <View style={a.authTopBar}><LanguageToggle darkMode={darkMode}/><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
         <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={{ width: 252, height: 158, alignSelf: "center", backgroundColor: "transparent" }} resizeMode="contain" fadeDuration={0} resizeMethod="resize"/></View>
