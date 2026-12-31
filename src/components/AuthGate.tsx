@@ -646,7 +646,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
       <View style={a.authContent}>
         <View style={a.authTopBar}><LanguageToggle darkMode={darkMode}/><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
-        <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={{ width: 172, height: 108, alignSelf: "center", backgroundColor: "transparent" }} resizeMode="contain" fadeDuration={0} resizeMethod="resize"/></View>
+        <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={{ width: 276, height: 174, alignSelf: "center", backgroundColor: "transparent" }} resizeMode="contain" fadeDuration={0} resizeMethod="resize"/></View>
         <View style={a.heroCopy}>
           <Text style={a.heroHeadline}>{language === "sw" ? "Simamia biashara yako." : "Manage your business."}</Text>
           <Text style={a.heroAccent}>{language === "sw" ? "Kwa akili na urahisi." : "Smartly and with ease."}</Text>
@@ -735,7 +735,7 @@ const a = StyleSheet.create({
   safe:{flex:1,backgroundColor:"#061522"},
   authBackground:{flex:1,minHeight:"100dvh",backgroundColor:"#061522",position:"relative"} as any,
   authBackgroundImage:{position:"absolute",top:0,bottom:0,left:0,right:0,width:"100%",height:"100%",alignSelf:"center"},
-  authBackgroundOverlay:{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:"rgba(6,14,26,0.14)",backgroundImage:"linear-gradient(180deg, rgba(6,14,26,0.08), rgba(6,14,26,0.20))"} as any,
+  authBackgroundOverlay:{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:"rgba(6,14,26,0.015)",backgroundImage:"linear-gradient(180deg, rgba(6,14,26,0.00), rgba(6,14,26,0.04))"} as any,
   themeToggle:{alignSelf:"flex-end",paddingHorizontal:10,paddingVertical:6,borderRadius:8,borderWidth:1,borderColor:"#35546B",backgroundColor:"#102438",marginBottom:0,minHeight:30,justifyContent:"center"},
   themeToggleText:{color:"#DCE8F5",fontSize:10,fontWeight:"800"},
   onboardingSafe:{flex:1,backgroundColor:"#FFFFFF"},
@@ -804,7 +804,7 @@ const a = StyleSheet.create({
   authScrollLight:{backgroundColor:"transparent"},
   authTopBar:{height:34,flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:3},
   topBarSpacer:{flex:1},
-  logoStage:{height:112,width:"100%",alignItems:"center",justifyContent:"center",marginBottom:0},
+  logoStage:{height:178,width:"100%",alignItems:"center",justifyContent:"center",marginTop:0,marginBottom:0},
   titleDark:{color:"#F4F7FA"},
   titleLight:{color:"#F4F7FA"},
   heroCopy:{width:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:8,marginTop:0,marginBottom:15},
