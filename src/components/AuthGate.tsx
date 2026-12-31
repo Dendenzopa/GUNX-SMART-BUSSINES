@@ -646,7 +646,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
       <View style={a.authContent}>
         <View style={a.authTopBar}><LanguageToggle darkMode={darkMode}/><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
-        <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={{ width: 276, height: 174, alignSelf: "center", backgroundColor: "transparent" }} resizeMode="contain" fadeDuration={0} resizeMethod="resize"/></View>
+        <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={{ width: 340, height: 210, alignSelf: "center", backgroundColor: "transparent" }} resizeMode="contain" fadeDuration={0} resizeMethod="resize"/></View>
         <View style={a.heroCopy}>
           <Text style={a.heroHeadline}>{language === "sw" ? "Simamia biashara yako." : "Manage your business."}</Text>
           <Text style={a.heroAccent}>{language === "sw" ? "Kwa akili na urahisi." : "Smartly and with ease."}</Text>
@@ -654,13 +654,6 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         </View>
         {mode !== "login" && <Text style={[a.title, darkMode ? a.titleDark : a.titleLight]}>{mode === "signup" ? "Fungua akaunti" : mode === "forgot" ? "Umesahau password?" : "Weka password mpya"}</Text>}
         <View style={[a.authCard, darkMode ? a.authCardDark : a.authCardLight]}>
-          {mode === "login" && !phoneLogin && !inviteToken && <>
-            <Pressable disabled={busy} onPress={signInWithGoogle} style={[a.googleButton, busy && a.buttonDisabled]}>
-              {googleBusy ? <ActivityIndicator color="#4285F4" size="small"/> : <Image accessibilityLabel="Google logo" source={{ uri: GOOGLE_G_LOGO_URL }} style={a.googleGLogo} resizeMode="contain" fadeDuration={0}/>}
-              <Text style={a.googleText}>{googleBusy ? "Inaelekeza kwenye Google..." : "Endelea kwa Google (Gmail)"}</Text>
-            </Pressable>
-            <View style={a.orRow}><View style={a.orLine}/><Text style={[a.orText, darkMode ? a.orTextDark : a.orTextLight]}>AU</Text><View style={a.orLine}/></View>
-          </>}
           {inviteToken && <Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Mwaliko wa mfanyakazi umepatikana. Tumia namba ya simu iliyowekwa na mmiliki wa biashara.</Text>}
           {mode !== "reset" && <View style={a.fieldGroup}>
             <Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>{phoneLogin ? "Namba ya simu" : "Barua pepe"}</Text>
@@ -682,6 +675,13 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
           {phoneOtpPending && phoneOtpLogin && <Pressable onPress={()=>{setPhoneOtpPending(false);setPhoneOtpLogin(false);setPhoneOtp("");setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kutumia password</Text></Pressable>}
           {mode !== "login" && mode !== "reset" && <Pressable onPress={()=>{setMode("login");setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kwenye Login</Text></Pressable>}
           {mode === "login" && <Pressable onPress={()=>{setMode("signup");if(!inviteToken)setPhoneLogin(false);setMessage("");}} style={a.signupWrap}><Text style={darkMode ? a.signupTextDark : a.signupTextLight}>Huna akaunti? <Text style={[a.signupLink, darkMode && { color: "#75E0B8" }]}>Jisajili hapa</Text></Text></Pressable>}
+          {mode === "login" && !phoneLogin && !inviteToken && <>
+            <View style={[a.orRow,{marginTop:15,marginBottom:10}]}><View style={a.orLine}/><Text style={[a.orText,darkMode ? a.orTextDark : a.orTextLight]}>AU INGIA KWA GOOGLE</Text><View style={a.orLine}/></View>
+            <Pressable disabled={busy} onPress={signInWithGoogle} style={[a.googleButton,busy && a.buttonDisabled]}>
+              {googleBusy ? <ActivityIndicator color="#4285F4" size="small"/> : <Image accessibilityLabel="Google logo" source={{ uri: GOOGLE_G_LOGO_URL }} style={a.googleGLogo} resizeMode="contain" fadeDuration={0}/>}
+              <Text style={a.googleText}>{googleBusy ? "Inaelekeza kwenye Google..." : "Endelea kwa Google (Gmail)"}</Text>
+            </Pressable>
+          </>}
           {mode === "reset" && <Pressable onPress={()=>{setMode("login");setMessage("Omba link mpya kama link hii imeisha muda wake.");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kwenye Login</Text></Pressable>}
           {!!message && <Text accessibilityLiveRegion="polite" style={[a.message, darkMode ? a.messageDark : a.messageLight]}>{message}</Text>}
         </View>
@@ -804,13 +804,13 @@ const a = StyleSheet.create({
   authScrollLight:{backgroundColor:"transparent"},
   authTopBar:{height:34,flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:3},
   topBarSpacer:{flex:1},
-  logoStage:{height:178,width:"100%",alignItems:"center",justifyContent:"center",marginTop:0,marginBottom:0},
+  logoStage:{height:208,width:"100%",alignItems:"center",justifyContent:"center",marginTop:-12,marginBottom:0},
   titleDark:{color:"#F4F7FA"},
   titleLight:{color:"#F4F7FA"},
-  heroCopy:{width:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:10,paddingVertical:7,marginTop:0,marginBottom:15,borderRadius:12,backgroundColor:"rgba(3,15,35,0.34)"},
-  heroHeadline:{color:"#FFFFFF",fontSize:23,lineHeight:29,fontWeight:"900",textAlign:"center",letterSpacing:-.35,textShadowColor:"rgba(0,20,45,0.75)",textShadowOffset:{width:0,height:2},textShadowRadius:5},
-  heroAccent:{color:"#FFD21F",fontSize:23,lineHeight:29,fontWeight:"900",fontStyle:"italic",textAlign:"center",textShadowColor:"rgba(0,20,45,0.75)",textShadowOffset:{width:0,height:2},textShadowRadius:5},
-  heroSubtitle:{color:"#F3F8FF",fontSize:12,lineHeight:17,fontWeight:"700",textAlign:"center",marginTop:5,textShadowColor:"rgba(0,20,45,0.85)",textShadowOffset:{width:0,height:1},textShadowRadius:3},
+  heroCopy:{width:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:12,paddingVertical:10,marginTop:0,marginBottom:15,borderRadius:16,borderWidth:1,borderColor:"rgba(255,210,31,0.48)",backgroundColor:"rgba(2,18,48,0.76)"},
+  heroHeadline:{color:"#FFFFFF",fontSize:25,lineHeight:32,fontWeight:"900",textAlign:"center",letterSpacing:-.35,textShadowColor:"rgba(0,0,0,0.95)",textShadowOffset:{width:0,height:2},textShadowRadius:6},
+  heroAccent:{color:"#FFD21F",fontSize:25,lineHeight:32,fontWeight:"900",fontStyle:"italic",textAlign:"center",textShadowColor:"rgba(0,0,0,0.95)",textShadowOffset:{width:0,height:2},textShadowRadius:6},
+  heroSubtitle:{color:"#FFFFFF",fontSize:13,lineHeight:19,fontWeight:"800",textAlign:"center",marginTop:7,textShadowColor:"#000000",textShadowOffset:{width:0,height:1},textShadowRadius:5},
   authCard:{width:"100%",borderWidth:1,borderRadius:20,padding:18,shadowColor:"#000000",shadowOpacity:.16,shadowRadius:18,shadowOffset:{width:0,height:8},elevation:5},
   authCardDark:{backgroundColor:"rgba(10,22,34,0.80)",borderColor:"rgba(214,181,112,0.48)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"} as any,
   authCardLight:{backgroundColor:"rgba(7,24,43,0.90)",borderColor:"rgba(255,210,31,0.62)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"} as any,
