@@ -3,7 +3,7 @@ import { Text as NativeText, type TextProps } from "react-native";
 import { useInterfaceLanguage } from "../services/interfaceLanguage";
 
 const translations: Record<string, string> = {
-  "ADD YOUR LOGO": "ONGEZA NEMBO YAKO",
+  "ONGEZA NEMBO YAKO": "ADD YOUR LOGO",
   "Toka": "Sign out",
   "WELCOME BACK": "KARIBU TENA",
   "Takwimu hizi zinahusu mauzo yaliyohusishwa na akaunti yako pekee.": "These figures relate only to sales associated with your account.",
@@ -612,6 +612,7 @@ const translations: Record<string, string> = {
   "mauzo yatasawazishwa mtandao utakaporejea.": "sales will sync when the connection returns.",
   "Taarifa mpya zitasawazishwa mtandao utakaporejea.": "New information will sync when the connection returns.",
   "HAKUNA PICHA": "NO PHOTO",
+  "Msaidizi Mahiri wa Biashara · Kusoma Pekee": "Intelligent Business Assistant · Read-only",
   "Ongeza bidhaa mpya": "Add New Product",
   "Hariri bidhaa": "Edit Product",
   "VIPIMO VYA BIDHAA": "PRODUCT UNITS",
