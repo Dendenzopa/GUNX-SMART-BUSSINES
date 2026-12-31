@@ -80,7 +80,6 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
   const launcher = (
     <Pressable accessibilityRole="button" accessibilityLabel="Fungua GUNX AI" onPress={() => setVisible(true)} style={s.launcher}>
       <View style={s.launcherIconWrap}><Animated.View pointerEvents="none" style={[s.starHalo, { opacity: sparklePulse, transform: [{ scale: sparklePulse.interpolate({ inputRange: [0.28, 1], outputRange: [0.85, 1.35] }) }] }]} /><Animated.View style={[s.orbitRing, { transform: [{ rotate: orbitRotation.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }]}><Text style={s.orbitSparkTop}>✦</Text><Text style={s.orbitSparkRight}>✧</Text><Text style={s.orbitSparkBottom}>✦</Text><Text style={s.orbitSparkLeft}>✧</Text></Animated.View><Animated.View style={{ transform: [{ scale: starPulse }] }}><Text style={s.launcherIcon}>✦</Text></Animated.View></View>
-      <Text style={s.launcherText}>GUNX AI</Text>
     </Pressable>
   );
 
@@ -138,15 +137,15 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
 }
 
 const s = StyleSheet.create({
-  launcher: { position: Platform.OS === "web" ? ("fixed" as any) : "absolute", right: 16, bottom: Platform.OS === "web" ? 92 : 76, zIndex: 9999, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#0B1F4A", borderColor: "#D7B56D", borderWidth: 1.5, borderRadius: 24, paddingHorizontal: 17, paddingVertical: 12, elevation: 8 },
-  launcherIconWrap: { position: "relative", width: 52, height: 52, alignItems: "center", justifyContent: "center", overflow: "visible" },
+  launcher: { position: Platform.OS === "web" ? ("fixed" as any) : "absolute", right: 5, bottom: Platform.OS === "web" ? 82 : 68, zIndex: 9999, width: 54, height: 54, alignItems: "center", justifyContent: "center", backgroundColor: "transparent", borderWidth: 0, borderRadius: 27, padding: 0, elevation: 0 },
+  launcherIconWrap: { position: "relative", width: 48, height: 48, alignItems: "center", justifyContent: "center", overflow: "visible" },
   starHalo: { position: "absolute", width: 30, height: 30, borderRadius: 20, backgroundColor: "#EAF3FA", shadowColor: "#DCEBFA", shadowOpacity: 1, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, elevation: 12 },
   orbitRing: { position: "absolute", width: 58, height: 58, left: -8, top: -8, alignItems: "center", justifyContent: "center" },
   orbitSparkTop: { position: "absolute", top: 0, color: "#FFF5C2", fontSize: 11, textShadowColor: "#FFD76A", textShadowRadius: 8 },
   orbitSparkRight: { position: "absolute", right: 0, color: "#FFFFFF", fontSize: 10, textShadowColor: "#FFD76A", textShadowRadius: 7 },
   orbitSparkBottom: { position: "absolute", bottom: 0, color: "#FFE08A", fontSize: 9, textShadowColor: "#FFD76A", textShadowRadius: 8 },
   orbitSparkLeft: { position: "absolute", left: 0, color: "#FFFFFF", fontSize: 8, textShadowColor: "#FFD76A", textShadowRadius: 7 },
-  launcherIcon: { color: "#F8FCFF", fontSize: 38, fontWeight: "900", textShadowColor: "#DCEBFA", textShadowRadius: 24 },
+  launcherIcon: { color: "#F8FCFF", fontSize: 34, fontWeight: "900", textShadowColor: "#DCEBFA", textShadowRadius: 24 },
   launcherText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.4 },
   screen: { flex: 1, paddingTop: Platform.OS === "ios" ? 48 : 24 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 17, paddingVertical: 14, borderBottomWidth: 1 },

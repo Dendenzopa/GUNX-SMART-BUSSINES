@@ -15,6 +15,7 @@ import { supabase, supabaseConfigured } from "../lib/supabase";
 import { registerAppInstallation, recordSignedInActivity } from "../services/appAnalytics";
 import LanguageToggle from "./LanguageToggle";
 import { initializeInterfaceLanguage, syncInterfaceLanguageToProfile } from "../services/interfaceLanguage";
+import { useInterfaceLanguage } from "../services/interfaceLanguage";
 
 // Keep the native splash visible until the initial auth/session check completes.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -65,6 +66,7 @@ function normalizeEmployeePhone(value: string) {
 }
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
+  const { language } = useInterfaceLanguage();
   const [session, setSession] = useState<Session | null>(null);
   const systemColorScheme = useColorScheme();
   const [themeMode, setThemeModeState] = useState<"dark" | "light" | "system">("dark");
@@ -644,16 +646,14 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
       <View style={a.authContent}>
         <View style={a.authTopBar}><LanguageToggle darkMode={darkMode}/><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
-        <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={{ width: 252, height: 158, alignSelf: "center", backgroundColor: "transparent" }} resizeMode="contain" fadeDuration={0} resizeMethod="resize"/></View>
-        <Text style={[a.title, darkMode ? a.titleDark : a.titleLight]}>{mode === "signup" ? "Fungua akaunti" : mode === "forgot" ? "Umesahau password?" : mode === "reset" ? "Weka password mpya" : "Ingia kwenye akaunti yako"}</Text>
+        <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={{ width: 340, height: 210, alignSelf: "center", backgroundColor: "transparent" }} resizeMode="contain" fadeDuration={0} resizeMethod="resize"/></View>
+        <View style={a.heroCopy}>
+          <Text style={a.heroHeadline}>{language === "sw" ? "Simamia biashara yako." : "Manage your business."}</Text>
+          <Text style={a.heroAccent}>{language === "sw" ? "Kwa akili na urahisi." : "Smartly and with ease."}</Text>
+          <Text style={a.heroSubtitle}>{language === "sw" ? "Dhibiti biashara, wafanyakazi na shughuli zako sehemu moja." : "Manage your business, employees and operations in one place."}</Text>
+        </View>
+        {mode !== "login" && <Text style={[a.title, darkMode ? a.titleDark : a.titleLight]}>{mode === "signup" ? "Fungua akaunti" : mode === "forgot" ? "Umesahau password?" : "Weka password mpya"}</Text>}
         <View style={[a.authCard, darkMode ? a.authCardDark : a.authCardLight]}>
-          {mode === "login" && !phoneLogin && !inviteToken && <>
-            <Pressable disabled={busy} onPress={signInWithGoogle} style={[a.googleButton, busy && a.buttonDisabled]}>
-              {googleBusy ? <ActivityIndicator color="#4285F4" size="small"/> : <Image accessibilityLabel="Google logo" source={{ uri: GOOGLE_G_LOGO_URL }} style={a.googleGLogo} resizeMode="contain" fadeDuration={0}/>}
-              <Text style={a.googleText}>{googleBusy ? "Inaelekeza kwenye Google..." : "Endelea kwa Google (Gmail)"}</Text>
-            </Pressable>
-            <View style={a.orRow}><View style={a.orLine}/><Text style={[a.orText, darkMode ? a.orTextDark : a.orTextLight]}>AU</Text><View style={a.orLine}/></View>
-          </>}
           {inviteToken && <Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Mwaliko wa mfanyakazi umepatikana. Tumia namba ya simu iliyowekwa na mmiliki wa biashara.</Text>}
           {mode !== "reset" && <View style={a.fieldGroup}>
             <Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>{phoneLogin ? "Namba ya simu" : "Barua pepe"}</Text>
@@ -675,6 +675,13 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
           {phoneOtpPending && phoneOtpLogin && <Pressable onPress={()=>{setPhoneOtpPending(false);setPhoneOtpLogin(false);setPhoneOtp("");setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kutumia password</Text></Pressable>}
           {mode !== "login" && mode !== "reset" && <Pressable onPress={()=>{setMode("login");setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kwenye Login</Text></Pressable>}
           {mode === "login" && <Pressable onPress={()=>{setMode("signup");if(!inviteToken)setPhoneLogin(false);setMessage("");}} style={a.signupWrap}><Text style={darkMode ? a.signupTextDark : a.signupTextLight}>Huna akaunti? <Text style={[a.signupLink, darkMode && { color: "#75E0B8" }]}>Jisajili hapa</Text></Text></Pressable>}
+          {mode === "login" && !phoneLogin && !inviteToken && <>
+            <View style={[a.orRow,{marginTop:15,marginBottom:10}]}><View style={a.orLine}/><Text style={[a.orText,darkMode ? a.orTextDark : a.orTextLight]}>AU INGIA KWA GOOGLE</Text><View style={a.orLine}/></View>
+            <Pressable disabled={busy} onPress={signInWithGoogle} style={[a.googleButton,busy && a.buttonDisabled]}>
+              {googleBusy ? <ActivityIndicator color="#4285F4" size="small"/> : <Image accessibilityLabel="Google logo" source={{ uri: GOOGLE_G_LOGO_URL }} style={a.googleGLogo} resizeMode="contain" fadeDuration={0}/>}
+              <Text style={a.googleText}>{googleBusy ? "Inaelekeza kwenye Google..." : "Endelea kwa Google (Gmail)"}</Text>
+            </Pressable>
+          </>}
           {mode === "reset" && <Pressable onPress={()=>{setMode("login");setMessage("Omba link mpya kama link hii imeisha muda wake.");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kwenye Login</Text></Pressable>}
           {!!message && <Text accessibilityLiveRegion="polite" style={[a.message, darkMode ? a.messageDark : a.messageLight]}>{message}</Text>}
         </View>
@@ -728,7 +735,7 @@ const a = StyleSheet.create({
   safe:{flex:1,backgroundColor:"#061522"},
   authBackground:{flex:1,minHeight:"100dvh",backgroundColor:"#061522",position:"relative"} as any,
   authBackgroundImage:{position:"absolute",top:0,bottom:0,left:0,right:0,width:"100%",height:"100%",alignSelf:"center"},
-  authBackgroundOverlay:{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:"rgba(6,14,26,0.62)",backgroundImage:"linear-gradient(180deg, rgba(6,14,26,0.52), rgba(6,14,26,0.72))"} as any,
+  authBackgroundOverlay:{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:"rgba(6,14,26,0.015)",backgroundImage:"linear-gradient(180deg, rgba(6,14,26,0.00), rgba(6,14,26,0.04))"} as any,
   themeToggle:{alignSelf:"flex-end",paddingHorizontal:10,paddingVertical:6,borderRadius:8,borderWidth:1,borderColor:"#35546B",backgroundColor:"#102438",marginBottom:0,minHeight:30,justifyContent:"center"},
   themeToggleText:{color:"#DCE8F5",fontSize:10,fontWeight:"800"},
   onboardingSafe:{flex:1,backgroundColor:"#FFFFFF"},
@@ -754,7 +761,7 @@ const a = StyleSheet.create({
   previewImage:{width:132,height:132,borderRadius:14},
   onboardingMessage:{color:"#8A5B00",fontSize:12,lineHeight:18,marginTop:14,textAlign:"center"},
   authScroll:{flexGrow:1,justifyContent:"center",paddingTop:12,paddingBottom:22,backgroundColor:"transparent"},
-  authContent:{width:"100%",maxWidth:460,alignSelf:"center",paddingHorizontal:20,paddingTop:8,paddingBottom:12},
+  authContent:{width:"100%",maxWidth:460,alignSelf:"center",paddingHorizontal:20,paddingTop:2,paddingBottom:12},
   logoImage:{width:252,height:158,alignSelf:"center",backgroundColor:"transparent"},
   title:{fontWeight:"900",fontSize:23,lineHeight:30,textAlign:"center",marginTop:0,marginBottom:17,letterSpacing:-.3,textShadowColor:"rgba(0,20,45,0.72)",textShadowOffset:{width:0,height:1},textShadowRadius:4},
   inputWrap:{minHeight:52,flexDirection:"row",alignItems:"center",borderWidth:1.2,borderColor:"#CBD5E1",borderRadius:11,backgroundColor:"#FFFFFF",marginTop:0,paddingHorizontal:12},
@@ -778,7 +785,7 @@ const a = StyleSheet.create({
   forgotLink:{color:"#0645D8",fontWeight:"700",fontSize:14},
   button:{minHeight:50,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:9,backgroundColor:"#078A5B",paddingVertical:14,borderRadius:11,marginTop:18,elevation:2,shadowColor:"#078A5B",shadowOpacity:.18,shadowRadius:7,shadowOffset:{width:0,height:3}},
   buttonText:{color:"#FFFFFF",fontWeight:"900",fontSize:14,letterSpacing:.45},
-  link:{color:"#0B8F68",textAlign:"center",marginTop:14,fontWeight:"800",fontSize:12},
+  link:{color:"#68E7B8",textAlign:"center",marginTop:14,fontWeight:"800",fontSize:12},
   signupWrap:{alignItems:"center",marginTop:18},
   signupText:{color:"#14264A",fontSize:14},
   signupLink:{color:"#0645D8",fontWeight:"900"},
@@ -797,12 +804,16 @@ const a = StyleSheet.create({
   authScrollLight:{backgroundColor:"transparent"},
   authTopBar:{height:34,flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:3},
   topBarSpacer:{flex:1},
-  logoStage:{height:164,width:"100%",alignItems:"center",justifyContent:"center",marginBottom:2},
+  logoStage:{height:208,width:"100%",alignItems:"center",justifyContent:"center",marginTop:-12,marginBottom:0},
   titleDark:{color:"#F4F7FA"},
   titleLight:{color:"#F4F7FA"},
-  authCard:{width:"100%",borderWidth:1,borderRadius:20,padding:18,shadowColor:"#000000",shadowOpacity:.16,shadowRadius:18,shadowOffset:{width:0,height:8},elevation:5},
-  authCardDark:{backgroundColor:"rgba(10,22,34,0.80)",borderColor:"rgba(214,181,112,0.48)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"} as any,
-  authCardLight:{backgroundColor:"rgba(10,22,34,0.80)",borderColor:"rgba(214,181,112,0.48)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"} as any,
+  heroCopy:{width:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:12,paddingVertical:10,marginTop:0,marginBottom:15,borderRadius:18,borderWidth:1.5,borderColor:"rgba(255,225,110,0.82)",backgroundColor:"rgba(2,18,48,0.84)",shadowColor:"#FFD21F",shadowOpacity:.24,shadowRadius:14,shadowOffset:{width:0,height:0},elevation:7},
+  heroHeadline:{color:"#FFFFFF",fontSize:25,lineHeight:32,fontWeight:"900",textAlign:"center",letterSpacing:-.35,textShadowColor:"rgba(0,0,0,0.95)",textShadowOffset:{width:0,height:2},textShadowRadius:6},
+  heroAccent:{color:"#FFD21F",fontSize:25,lineHeight:32,fontWeight:"900",fontStyle:"italic",textAlign:"center",textShadowColor:"rgba(0,0,0,0.95)",textShadowOffset:{width:0,height:2},textShadowRadius:6},
+  heroSubtitle:{color:"#FFFFFF",fontSize:13,lineHeight:19,fontWeight:"800",textAlign:"center",marginTop:7,textShadowColor:"#000000",textShadowOffset:{width:0,height:1},textShadowRadius:5},
+  authCard:{width:"100%",borderWidth:1.5,borderRadius:24,padding:18,shadowColor:"#42DFFF",shadowOpacity:.34,shadowRadius:25,shadowOffset:{width:0,height:0},elevation:12},
+  authCardDark:{backgroundColor:"rgba(3,24,58,0.30)",borderColor:"rgba(255,224,112,0.92)",backdropFilter:"blur(18px)",WebkitBackdropFilter:"blur(18px)"} as any,
+  authCardLight:{backgroundColor:"rgba(3,24,58,0.32)",borderColor:"rgba(255,224,112,0.96)",backdropFilter:"blur(18px)",WebkitBackdropFilter:"blur(18px)"} as any,
   fieldGroup:{marginTop:12,gap:6},
   fieldLabel:{fontSize:11,fontWeight:"900",letterSpacing:.35,marginLeft:2},
   fieldLabelDark:{color:"#DCE8F5"},
@@ -811,11 +822,11 @@ const a = StyleSheet.create({
   buttonDisabled:{opacity:.78},
   buttonSpinner:{marginRight:1},
   orTextDark:{color:"#B8C7D5"},
-  orTextLight:{color:"#64748B"},
+  orTextLight:{color:"#D8E5F2"},
   signupTextDark:{color:"#DCE8F5",fontSize:12},
-  signupTextLight:{color:"#475569",fontSize:12},
+  signupTextLight:{color:"#E5EEF8",fontSize:12},
   messageDark:{color:"#F2D99F"},
-  messageLight:{color:"#8A5B00"},
+  messageLight:{color:"#FFE19A"},
   authFooter:{fontSize:10,letterSpacing:.5,textAlign:"center",marginTop:16,fontWeight:"700"},
   footerDark:{color:"#70889A"},
   footerLight:{color:"#64748B"}
