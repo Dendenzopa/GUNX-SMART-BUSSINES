@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Pressable as NativePressable, ScrollView, StyleSheet, TextInput as NativeTextInput, View, type DimensionValue } from "react-native";
+import { ActivityIndicator, Image, Platform, Pressable as NativePressable, ScrollView, StyleSheet, TextInput as NativeTextInput, View, type DimensionValue } from "react-native";
 import LocalizedPressable from "./LocalizedPressable";
 const Pressable = LocalizedPressable;
 import LocalizedTextInput from "./LocalizedTextInput";
@@ -158,20 +158,32 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
     if (!supabase || !shopId || !selectedImage) return;
     const { data: userResult, error: userError } = await supabase.auth.getUser();
     if (userError || !userResult.user) throw new Error("Akaunti haijathibitishwa. Ingia tena kisha ujaribu kupakia picha.");
-    // React Native must upload raw file bytes; Blob/fetch(uri).blob() is unreliable
-    // on native platforms and can result in a failed or malformed Storage upload.
-    const localFile = new File(selectedImage.uri);
-    if (!localFile.exists) throw new Error("Picha haipatikani kwenye simu. Chagua picha tena.");
-    const mimeType = selectedImage.mimeType || localFile.type || "image/jpeg";
+    // Expo File APIs are native-only here. Browser preview uploads a Blob;
+    // Android/iOS keep the native raw-byte upload path.
+    let fileBody: Blob | Uint8Array;
+    let detectedMimeType = selectedImage.mimeType || "";
+    if (Platform.OS === "web") {
+      const response = await fetch(selectedImage.uri);
+      if (!response.ok) throw new Error("Picha haikuweza kusomwa kwenye browser. Chagua picha tena.");
+      const blob = await response.blob();
+      if (!detectedMimeType) detectedMimeType = blob.type;
+      fileBody = blob;
+    } else {
+      const localFile = new File(selectedImage.uri);
+      if (!localFile.exists) throw new Error("Picha haipatikani kwenye simu. Chagua picha tena.");
+      if (!detectedMimeType) detectedMimeType = localFile.type;
+      fileBody = await localFile.bytes();
+    }
+    const mimeType = detectedMimeType || "image/jpeg";
     if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
       throw new Error("Tumia picha ya JPG, PNG au WEBP.");
     }
     const extension = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
-    const fileBytes = await localFile.bytes();
-    if (!fileBytes.byteLength) throw new Error("Picha haina data inayoweza kusomwa.");
-    if (fileBytes.byteLength > 5 * 1024 * 1024) throw new Error("Picha imezidi 5 MB. Punguza ukubwa wake kisha ujaribu tena.");
+    const fileSize = fileBody instanceof Blob ? fileBody.size : fileBody.byteLength;
+    if (!fileSize) throw new Error("Picha haina data inayoweza kusomwa.");
+    if (fileSize > 5 * 1024 * 1024) throw new Error("Picha imezidi 5 MB. Punguza ukubwa wake kisha ujaribu tena.");
     const path = shopId + "/" + userResult.user.id + "/products/" + productId + "." + extension;
-    const { error: uploadError } = await supabase.storage.from("business-assets").upload(path, fileBytes, {
+    const { error: uploadError } = await supabase.storage.from("business-assets").upload(path, fileBody, {
       contentType: mimeType,
       cacheControl: "3600",
       upsert: true,
@@ -419,7 +431,7 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
       <View style={[s.photoEditor, darkMode && s.photoEditorDark]}>
         <View style={[s.photoPreview, darkMode && s.photoPreviewDark]}>
           {selectedImage?.uri || imageUrl
-            ? <Image source={{ uri: selectedImage?.uri ?? imageUrl! }} style={s.photoImage} resizeMode="cover" />
+            ? <Image source={{ uri: selectedImage?.uri ?? imageUrl! }} style={s.photoImage} resizeMode="contain" />
             : <View style={s.photoEmpty}><Text style={[s.photoGlyph, !darkMode && { color: "#64748B" }]}>▧</Text><Text style={[s.photoEmptyText, !darkMode && { color: "#64748B" }]}>NO PHOTO</Text></View>}
         </View>
         <View style={s.photoActions}>
