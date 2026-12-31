@@ -640,8 +640,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode, themeMode, setThemeMode: applyThemeMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
   if (loading) return <SafeAreaView style={a.splashScreen}><View style={a.splashBrandStage}><Image accessibilityLabel="GUNX SMART BUSINESS" source={GUNX_OFFICIAL_LOGO} style={{ width: "100%", height: "82%", alignSelf: "center" }} resizeMode="contain"/><ActivityIndicator color="#43C99A" size="small" style={a.splashIndicator}/></View><View style={{alignItems:"center",paddingBottom:18}}><LanguageToggle darkMode={darkMode}/></View></SafeAreaView>;
   if (!session || mode === "reset") return <SafeAreaView style={[a.safe, a.loginSafe, darkMode ? a.safeDark : a.safeLight]}>
-    <ImageBackground source={LOGIN_BACKGROUND} style={a.loginBackground} resizeMode="cover">
-      <View pointerEvents="none" style={a.loginShade}/>
+    <ImageBackground source={LOGIN_BACKGROUND} style={a.loginBackground} resizeMode="contain">
       <ScrollView contentContainerStyle={[a.authScroll, a.loginScroll]} keyboardShouldPersistTaps="handled" bounces={false}>
         <View style={[a.authContent, a.loginContent]}>
           <View style={a.authTopBar}><LanguageToggle darkMode={darkMode}/><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
@@ -654,7 +653,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
             <Text style={a.loginSubheadline}>Kwa akili na urahisi.</Text>
             <Text style={a.loginDescription}>Dhibiti biashara, wafanyakazi na shughuli zako sehemu moja.</Text>
           </View>
-          <View style={[a.authCard, a.loginCard, darkMode ? a.authCardDark : a.authCardLight]}>
+          <View style={[a.authCard, darkMode ? a.authCardDark : a.authCardLight]}>
             <View style={a.loginTabs}>
               <Pressable accessibilityRole="button" accessibilityState={{ selected: mode === "login" && !phoneLogin }} onPress={()=>{setMode("login");setPhoneLogin(false);setPhoneOtpPending(false);setMessage("");}} style={[a.loginTab, mode === "login" && !phoneLogin && a.loginTabActive]}>
                 <Text style={[a.loginTabText, mode === "login" && !phoneLogin && a.loginTabTextActive]}>♙ Mmiliki</Text>
@@ -746,10 +745,9 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
 const a = StyleSheet.create({
   loginSafe:{backgroundColor:"#06152F"},
-  loginBackground:{flex:1,width:"100%"},
-  loginShade:{position:"absolute",top:0,right:0,bottom:0,left:0,backgroundColor:"rgba(2,12,35,0.52)"},
+  loginBackground:{flex:1,width:"100%",backgroundColor:"#06152F"},
   loginScroll:{flexGrow:1,justifyContent:"center",paddingTop:4,paddingBottom:6},
-  loginContent:{maxWidth:720,paddingHorizontal:16,paddingTop:2,paddingBottom:4},
+  loginContent:{width:"100%",maxWidth:460,alignSelf:"center",paddingHorizontal:20,paddingTop:8,paddingBottom:12},
   loginHero:{alignItems:"center",justifyContent:"center",paddingTop:0,paddingBottom:10},
   loginLogo:{width:150,height:112,alignSelf:"center"},
   loginBrand:{color:"#F8FAFC",fontSize:23,fontWeight:"900",letterSpacing:.2,textAlign:"center",marginTop:-2},
@@ -761,7 +759,6 @@ const a = StyleSheet.create({
   loginHeadline:{color:"#FFFFFF",fontSize:21,fontWeight:"900",fontStyle:"italic",textAlign:"center",marginTop:12},
   loginSubheadline:{color:"#F5C400",fontSize:22,fontWeight:"900",fontStyle:"italic",textAlign:"center",marginTop:0},
   loginDescription:{color:"#E3ECF8",fontSize:11,fontWeight:"600",textAlign:"center",marginTop:5},
-  loginCard:{backgroundColor:"rgba(5,25,54,0.94)",borderColor:"rgba(113,164,215,0.42)",borderRadius:24,padding:15,shadowColor:"#000000",shadowOpacity:.32,shadowRadius:20,elevation:9},
   loginTabs:{flexDirection:"row",alignItems:"stretch",gap:7,marginBottom:11},
   loginTab:{flex:1,minHeight:48,borderRadius:13,borderWidth:1,borderColor:"rgba(122,159,205,0.35)",backgroundColor:"rgba(31,57,91,0.88)",alignItems:"center",justifyContent:"center",paddingHorizontal:5,paddingVertical:6},
   loginTabActive:{backgroundColor:"#08C99B",borderColor:"#0BE2AE"},
