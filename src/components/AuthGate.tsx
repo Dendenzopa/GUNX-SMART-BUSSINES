@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, AppState, Linking, Platform, SafeAreaView, ScrollView, StyleSheet, TextInput as NativeTextInput, View, Image, useColorScheme } from "react-native";
+import { ActivityIndicator, AppState, Linking, Platform, SafeAreaView, ScrollView, StyleSheet, TextInput as NativeTextInput, View, Image, ImageBackground, useColorScheme } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import LocalizedPressable from "./LocalizedPressable";
 const Pressable = LocalizedPressable;
@@ -10,6 +10,7 @@ import LocalizedText from "./LocalizedText";
 const Text = LocalizedText;
 import * as ImagePicker from "expo-image-picker";
 import { GUNX_OFFICIAL_LOGO } from "../branding";
+const LOGIN_BACKGROUND = require("../../assets/gunx-login-background.png");
 import type { Session } from "@supabase/supabase-js";
 import { supabase, supabaseConfigured } from "../lib/supabase";
 import { registerAppInstallation, recordSignedInActivity } from "../services/appAnalytics";
@@ -638,7 +639,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }, []);
   if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode, themeMode, setThemeMode: applyThemeMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
   if (loading) return <SafeAreaView style={a.splashScreen}><View style={a.splashBrandStage}><Image accessibilityLabel="GUNX SMART BUSINESS" source={GUNX_OFFICIAL_LOGO} style={{ width: "100%", height: "82%", alignSelf: "center" }} resizeMode="contain"/><ActivityIndicator color="#43C99A" size="small" style={a.splashIndicator}/></View><View style={{alignItems:"center",paddingBottom:18}}><LanguageToggle darkMode={darkMode}/></View></SafeAreaView>;
-  if (!session || mode === "reset") return <SafeAreaView style={[a.safe, darkMode ? a.safeDark : a.safeLight]}>
+  if (!session || mode === "reset") return <SafeAreaView style={[a.safe, a.loginSafe, darkMode ? a.safeDark : a.safeLight]}>
+    <ImageBackground source={LOGIN_BACKGROUND} style={a.loginBackground} resizeMode="contain">
     <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
       <View style={a.authContent}>
         <View style={a.authTopBar}><LanguageToggle darkMode={darkMode}/><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
@@ -679,6 +681,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         <Text style={[a.authFooter, darkMode ? a.footerDark : a.footerLight]}>Your Business, Your Data, Your Privacy.</Text>
       </View>
     </ScrollView>
+    </ImageBackground>
   </SafeAreaView>;
   if (session && inviteToken && !shopLoading) return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}><View style={a.authContent}><View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><LanguageToggle darkMode={darkMode}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View><Text style={[a.title, darkMode && { color: "#F4F7FA" }]}>Thibitisha akaunti ya mfanyakazi</Text><Text style={[a.message, darkMode && { color: "#F2D99F" }]}>{message || "Mwaliko huu unahitaji akaunti ya simu inayolingana na namba iliyoalikwa."}</Text><Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Ikiwa umeingia kwa akaunti nyingine, toka kisha ingia kwa namba ya mfanyakazi iliyopokea mwaliko.</Text><Pressable disabled={busy} onPress={signOut} style={a.button}><Text style={a.buttonText}>TOKA NA BADILISHA AKAUNTI</Text></Pressable></View></SafeAreaView>;
   if (session && shopLoading) return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}><View style={{padding:14,flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><LanguageToggle darkMode={darkMode}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View><ActivityIndicator color="#43C99A" size="large"/><Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Inathibitisha ruhusa za akaunti...</Text></SafeAreaView>;
@@ -723,6 +726,33 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 }
 
 const a = StyleSheet.create({
+  loginScroll:{flexGrow:1,justifyContent:"center",paddingTop:4,paddingBottom:6},
+  loginContent:{width:"100%",maxWidth:460,alignSelf:"center",paddingHorizontal:20,paddingTop:8,paddingBottom:12},
+  loginHero:{alignItems:"center",justifyContent:"center",paddingTop:0,paddingBottom:10},
+  loginLogo:{width:150,height:112,alignSelf:"center"},
+  loginBrand:{color:"#F8FAFC",fontSize:23,fontWeight:"900",letterSpacing:.2,textAlign:"center",marginTop:-2},
+  loginBrandGold:{color:"#F5C400"},
+  loginMotto:{color:"#E5EDF8",fontSize:12,fontStyle:"italic",fontWeight:"700",marginTop:3,textAlign:"center"},
+  platformBadge:{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8,borderWidth:1,borderColor:"#0CBF91",borderRadius:22,paddingHorizontal:14,paddingVertical:6,marginTop:10,backgroundColor:"rgba(2,34,57,0.72)"},
+  platformDot:{width:8,height:8,borderRadius:5,backgroundColor:"#13D69B"},
+  platformBadgeText:{color:"#21D6A4",fontSize:10,fontWeight:"900",letterSpacing:.4},
+  loginHeadline:{color:"#FFFFFF",fontSize:21,fontWeight:"900",fontStyle:"italic",textAlign:"center",marginTop:12},
+  loginSubheadline:{color:"#F5C400",fontSize:22,fontWeight:"900",fontStyle:"italic",textAlign:"center",marginTop:0},
+  loginDescription:{color:"#E3ECF8",fontSize:11,fontWeight:"600",textAlign:"center",marginTop:5},
+  loginTabs:{flexDirection:"row",alignItems:"stretch",gap:7,marginBottom:11},
+  loginTab:{flex:1,minHeight:48,borderRadius:13,borderWidth:1,borderColor:"rgba(122,159,205,0.35)",backgroundColor:"rgba(31,57,91,0.88)",alignItems:"center",justifyContent:"center",paddingHorizontal:5,paddingVertical:6},
+  loginTabActive:{backgroundColor:"#08C99B",borderColor:"#0BE2AE"},
+  loginTabText:{color:"#DDE8F7",fontSize:11,fontWeight:"800",textAlign:"center"},
+  loginTabTextActive:{color:"#052D4A"},
+  loginRoleHint:{color:"#D7E4F5",fontSize:11,lineHeight:16,backgroundColor:"rgba(35,65,101,0.76)",borderRadius:12,paddingHorizontal:12,paddingVertical:9,overflow:"hidden"},
+  loginWelcome:{fontSize:20,lineHeight:25,textAlign:"left",marginTop:14,marginBottom:4,color:"#FFFFFF"},
+  passwordLabelRow:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
+  loginForgot:{color:"#20D6A4",fontSize:11,fontWeight:"800"},
+  loginPrimaryButton:{minHeight:50,marginTop:17,borderRadius:14,backgroundColor:"#0879F9",shadowColor:"#00D6A1",shadowOpacity:.28,shadowRadius:9,elevation:4},
+  loginGoogleButton:{minHeight:49,borderRadius:13,marginTop:0,backgroundColor:"rgba(35,61,94,0.94)",borderColor:"rgba(135,168,206,0.35)"},
+  loginSafe:{backgroundColor:"#06152F"},
+  loginBackground:{flex:1,width:"100%",backgroundColor:"#06152F"},
+
   safe:{flex:1,backgroundColor:"#061522"},
   themeToggle:{alignSelf:"flex-end",paddingHorizontal:10,paddingVertical:6,borderRadius:8,borderWidth:1,borderColor:"#35546B",backgroundColor:"#102438",marginBottom:0,minHeight:30,justifyContent:"center"},
   themeToggleText:{color:"#DCE8F5",fontSize:10,fontWeight:"800"},
@@ -788,8 +818,8 @@ const a = StyleSheet.create({
   splashIndicator:{position:"absolute",bottom:28,alignSelf:"center"},
   safeDark:{backgroundColor:"#061522"},
   safeLight:{backgroundColor:"#F3F7FA"},
-  authScrollDark:{backgroundColor:"#061522"},
-  authScrollLight:{backgroundColor:"#F3F7FA"},
+  authScrollDark:{backgroundColor:"transparent"},
+  authScrollLight:{backgroundColor:"transparent"},
   authTopBar:{height:34,flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:3},
   topBarSpacer:{flex:1},
   logoStage:{height:164,width:"100%",alignItems:"center",justifyContent:"center",marginBottom:2},
