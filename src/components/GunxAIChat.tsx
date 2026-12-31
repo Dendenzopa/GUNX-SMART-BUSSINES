@@ -80,7 +80,7 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
   const launcher = (
     <Pressable accessibilityRole="button" accessibilityLabel="Fungua GUNX AI" onPress={() => setVisible(true)} style={s.launcher}>
       <View style={s.launcherIconWrap}><Animated.View pointerEvents="none" style={[s.starHalo, { opacity: sparklePulse, transform: [{ scale: sparklePulse.interpolate({ inputRange: [0.28, 1], outputRange: [0.85, 1.35] }) }] }]} /><Animated.View style={[s.orbitRing, { transform: [{ rotate: orbitRotation.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }]}><Text style={s.orbitSparkTop}>✦</Text><Text style={s.orbitSparkRight}>✧</Text><Text style={s.orbitSparkBottom}>✦</Text><Text style={s.orbitSparkLeft}>✧</Text></Animated.View><Animated.View style={{ transform: [{ scale: starPulse }] }}><Text style={s.launcherIcon}>★</Text></Animated.View></View>
-      <Text style={s.launcherText}>GUNX AI</Text>
+      <View style={s.launcherCopy}><Text style={s.launcherText}>GUNX AI</Text><Text style={s.launcherSubtitle}>Msaidizi Mahiri</Text></View>
     </Pressable>
   );
 
@@ -138,8 +138,8 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
 }
 
 const s = StyleSheet.create({
-  launcher: { position: Platform.OS === "web" ? ("fixed" as any) : "absolute", right: 16, bottom: Platform.OS === "web" ? 92 : 76, zIndex: 9999, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#0B1F4A", borderColor: "#D7B56D", borderWidth: 1.5, borderRadius: 24, paddingHorizontal: 17, paddingVertical: 12, elevation: 8 },
-  launcherIconWrap: { position: "relative", width: 42, height: 42, alignItems: "center", justifyContent: "center", overflow: "visible" },
+  launcher: { position: Platform.OS === "web" ? ("fixed" as any) : "absolute", right: 16, bottom: Platform.OS === "web" ? 92 : 76, zIndex: 9999, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#FFFFFF", borderColor: "#79D9C3", borderWidth: 1.5, borderRadius: 28, paddingHorizontal: 10, paddingVertical: 7, elevation: 10, shadowColor: "#0B806B", shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+  launcherIconWrap: { position: "relative", width: 42, height: 42, borderRadius: 22, backgroundColor: "#0B1F4A", borderWidth: 1.5, borderColor: "#D7B56D", alignItems: "center", justifyContent: "center", overflow: "visible" },
   starHalo: { position: "absolute", width: 30, height: 30, borderRadius: 20, backgroundColor: "#FFD76A", shadowColor: "#FFD76A", shadowOpacity: 1, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, elevation: 12 },
   orbitRing: { position: "absolute", width: 58, height: 58, left: -8, top: -8, alignItems: "center", justifyContent: "center" },
   orbitSparkTop: { position: "absolute", top: 0, color: "#FFF5C2", fontSize: 11, textShadowColor: "#FFD76A", textShadowRadius: 8 },
@@ -147,7 +147,7 @@ const s = StyleSheet.create({
   orbitSparkBottom: { position: "absolute", bottom: 0, color: "#FFE08A", fontSize: 9, textShadowColor: "#FFD76A", textShadowRadius: 8 },
   orbitSparkLeft: { position: "absolute", left: 0, color: "#FFFFFF", fontSize: 8, textShadowColor: "#FFD76A", textShadowRadius: 7 },
   launcherIcon: { color: "#FFF4C2", fontSize: 27, fontWeight: "900", textShadowColor: "#FFD45A", textShadowRadius: 20 },
-  launcherText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.4 },
+  launcherCopy: { minWidth: 78, paddingRight: 3, justifyContent: "center" },\n  launcherText: { color: "#10243A", fontSize: 13, fontWeight: "900", letterSpacing: 0.35 },\n  launcherSubtitle: { color: "#159A70", fontSize: 9, fontWeight: "800", marginTop: 1, letterSpacing: 0.1 },
   screen: { flex: 1, paddingTop: Platform.OS === "ios" ? 48 : 24 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 17, paddingVertical: 14, borderBottomWidth: 1 },
   brand: { flexDirection: "row", alignItems: "center", gap: 11, flex: 1 },
