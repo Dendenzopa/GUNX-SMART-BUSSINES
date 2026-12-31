@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo, useRef } from "react";
+import { Animated, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { Expense, Product, Sale } from "../domain/types";
 import { netProfit, type RefundRecord } from "../domain/money";
 
@@ -17,12 +17,48 @@ type Props = {
 const money = (value: number) => "TZS " + Math.round(value).toLocaleString("en-TZ");
 const dayKey = (date: Date) => date.toLocaleDateString("en-CA", { timeZone: "Africa/Dar_es_Salaam" });
 
-function Wave({ points, color }: { points: number[]; color: string }) {
-  const max = Math.max(1, ...points);
-  return <View style={styles.wave}>{points.map((point, index) => {
-    const height = 8 + Math.round((point / max) * 25);
-    return <View key={index} style={[styles.waveBar, { height, backgroundColor: color, opacity: 0.58 + (index / Math.max(1, points.length)) * 0.42 }]} />;
-  })}</View>;
+const ECG_CYCLE: [number, number][] = [
+  [0, 22], [12, 22], [18, 21], [23, 17], [28, 20], [34, 22],
+  [43, 22], [47, 28], [51, 4], [56, 39], [61, 22], [73, 22],
+  [80, 21], [86, 17], [92, 19], [98, 22], [120, 22]
+];
+
+function ecgSegments(color: string) {
+  const segments: React.ReactNode[] = [];
+  for (let cycle = 0; cycle < 4; cycle++) {
+    const points = ECG_CYCLE.map(([x, y]) => [x + cycle * 120, y] as [number, number]);
+    for (let i = 0; i < points.length - 1; i++) {
+      const [x1, y1] = points[i];
+      const [x2, y2] = points[i + 1];
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const length = Math.sqrt(dx * dx + dy * dy);
+      const angle = Math.atan2(dy, dx) + "rad";
+      segments.push(<View key={String(cycle) + "-" + String(i)} style={{
+        position: "absolute", left: (x1 + x2) / 2 - length / 2,
+        top: (y1 + y2) / 2 - 1, width: length, height: 2,
+        borderRadius: 2, backgroundColor: color, opacity: 0.96,
+        shadowColor: color, shadowOpacity: 0.9, shadowRadius: 5,
+        elevation: 3, transform: [{ rotate: angle }]
+      }} />);
+    }
+  }
+  return segments;
+}
+
+function Wave({ color }: { points: number[]; color: string }) {
+  const offset = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(offset, { toValue: -240, duration: 4200, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [offset]);
+  const segments = useMemo(() => ecgSegments(color), [color]);
+  return <View style={styles.wave}>
+    <View style={styles.ecgClip}>
+      <Animated.View style={[styles.ecgTrack, { transform: [{ translateX: offset }] }]}>{segments}</Animated.View>
+    </View>
+  </View>;
 }
 
 export default function BusinessICUMonitor({ sales, products, expenses, refunds, darkMode, language, online, databaseConfigured }: Props) {
@@ -84,7 +120,7 @@ export default function BusinessICUMonitor({ sales, products, expenses, refunds,
       </View>)}
     </View>
 
-    <Text style={[styles.section, { color: fg }]}>{sw ? "Mifumo minne ya ufuatiliaji" : "Four monitoring channels"}</Text>
+    <Text style={[styles.section, { color: fg }]}>{sw ? "Mifumo minne ya ufuatiliaji · LIVE" : "Four monitoring channels · LIVE"}</Text>
     <View style={styles.channels}>
       {[
         { name: sw ? "ECG ya Mauzo" : "Sales ECG", desc: sw ? "Mauzo ya siku 7" : "7-day sales trend", points: data.trend, color: "#35D399" },
@@ -113,7 +149,7 @@ export default function BusinessICUMonitor({ sales, products, expenses, refunds,
       <View style={styles.systemItem}><Text style={[styles.systemLabel, { color: muted }]}>{sw ? "Bidhaa hai" : "Active products"}</Text><Text style={[styles.systemValue, { color: fg }]}>{data.productCount}</Text></View>
       <View style={styles.systemItem}><Text style={[styles.systemLabel, { color: muted }]}>{sw ? "Bidhaa za tahadhari" : "Products needing attention"}</Text><Text style={[styles.systemValue, { color: data.low.length ? "#FBBF24" : "#35D399" }]}>{data.low.length}</Text></View>
     </View>
-    <Text style={[styles.footer, { color: muted }]}>{sw ? "Takwimu zinatokana na data ya biashara iliyopo kwenye akaunti hii. ICU haibuni mauzo wala faida." : "Metrics are derived from this business account's available data. ICU does not fabricate sales or profit."}</Text>
+    <Text style={[styles.footer, { color: muted }]}>{sw ? "Mstari wa ECG ni uigaji wa ufuatiliaji wa biashara; si kipimo cha ECG ya mgonjwa. Takwimu zinatokana na data ya biashara." : "ECG traces are simulated business-monitor visuals, not patient ECG measurements. Metrics are derived from business data."}</Text>
   </ScrollView>;
 }
 
@@ -131,8 +167,9 @@ const styles = StyleSheet.create({
   kpi: { width: "48%", flexGrow: 1, minWidth: 135, borderRadius: 15, borderWidth: 1, padding: 12, minHeight: 104, justifyContent: "space-between" },
   kpiLabel: { fontSize: 11, fontWeight: "800" },
   kpiValue: { fontSize: 17, fontWeight: "900", marginTop: 5 },
-  wave: { height: 42, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 3, marginTop: 7 },
-  waveBar: { flex: 1, borderRadius: 3, minHeight: 4 },
+  wave: { height: 42, marginTop: 7, overflow: "hidden", justifyContent: "center", backgroundColor: "#020A12", borderRadius: 7, paddingHorizontal: 2 },
+  ecgClip: { height: 42, overflow: "hidden", width: "100%" },
+  ecgTrack: { width: 480, height: 42, position: "absolute", left: 0, top: 0 },
   section: { fontSize: 15, fontWeight: "900", marginTop: 4 },
   channels: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
   channel: { width: "48%", flexGrow: 1, minWidth: 145, borderRadius: 15, borderWidth: 1, padding: 12 },

@@ -356,7 +356,7 @@ export default function PosDashboard(p: Props) {
             return (
               <View key={product.id} style={s.productCard}>
                 <View style={s.productImage}>
-                  {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : <Text style={{ color: "#F2C879", fontSize: 25 }}>▣</Text>}
+                  {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={{ width: "100%", height: "100%" }} resizeMode="contain" /> : <Text style={{ color: "#F2C879", fontSize: 25 }}>▣</Text>}
                 </View>
                 <Text numberOfLines={2} style={s.productCardName}>{product.name}</Text>
                 <Text style={s.productUnit}>{t("Kipimo", "Unit")}: {product.unit}</Text>
@@ -584,7 +584,7 @@ function createStyles(darkMode: boolean) {
   search: { backgroundColor: tone("#132B40", "#F8FAFC"), borderWidth: 1, borderColor: tone("rgba(255,255,255,0.18)", "#CBD5E1"), borderRadius: 12, color: tone("#F1F5F9", "#0F172A"), paddingHorizontal: 15, paddingVertical: 13, minHeight: 52, marginVertical: 12, fontSize: 14 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   productCard: { width: "47%", backgroundColor: tone("#132B40", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29466F", "#E2E8F0"), borderRadius: 15, padding: 12, minHeight: 174 },
-  productImage: { height: 88, backgroundColor: tone("#173247", "#E2E8F0"), borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 8 },
+  productImage: { height: 112, width: "100%", backgroundColor: tone("#173247", "#E2E8F0"), borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 8, padding: 4 },
   productMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5, marginTop: 4 },
   productCardName: { color: tone("#F7F9FF", "#1557B7"), fontSize: 15, fontWeight: "900", letterSpacing: 0.2, lineHeight: 20, textShadowColor: tone("#75C9FF", "#1557B7"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 5 },
   productUnit: { color: tone("#75C9FF", "#087FD1"), fontSize: 13, fontWeight: "800", lineHeight: 18, textShadowColor: tone("#267BB0", "#087FD1"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
