@@ -22,6 +22,7 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
   const scrollRef = useRef<ScrollView>(null);
   const starPulse = useRef(new Animated.Value(1)).current;
   const sparklePulse = useRef(new Animated.Value(0.35)).current;
+  const sparkleOrbit = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const heartbeat = Animated.loop(Animated.sequence([
@@ -36,10 +37,12 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
       Animated.timing(sparklePulse, { toValue: 0.28, duration: 620, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
       Animated.delay(450),
     ]));
+    const orbit = Animated.loop(Animated.timing(sparkleOrbit, { toValue: 1, duration: 5200, easing: Easing.linear, useNativeDriver: true }));
     heartbeat.start();
     sparkle.start();
-    return () => { heartbeat.stop(); sparkle.stop(); };
-  }, [starPulse, sparklePulse]);
+    orbit.start();
+    return () => { heartbeat.stop(); sparkle.stop(); orbit.stop(); };
+  }, [starPulse, sparklePulse, sparkleOrbit]);
 
   const send = async () => {
     const prompt = question.trim();
@@ -76,7 +79,7 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
 
   const launcher = (
     <Pressable accessibilityRole="button" accessibilityLabel="Fungua GUNX AI" onPress={() => setVisible(true)} style={s.launcher}>
-      <View style={s.launcherIconWrap}><Animated.View style={{ transform: [{ scale: starPulse }] }}><Text style={s.launcherIcon}>✦</Text></Animated.View><Animated.Text style={[s.launcherSmallSpark, { opacity: sparklePulse, transform: [{ scale: sparklePulse }] }]}>✨</Animated.Text></View>
+      <View style={s.launcherIconWrap}><Animated.View pointerEvents="none" style={[s.starHalo, { opacity: sparklePulse, transform: [{ scale: sparklePulse.interpolate({ inputRange: [0.28, 1], outputRange: [0.8, 1.35] }) }] }]} /><Animated.View pointerEvents="none" style={[s.sparkleOrbit, { transform: [{ rotate: sparkleOrbit.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }]}><Animated.Text style={[s.sparkleTop, { opacity: sparklePulse }]}>✦</Animated.Text><Animated.Text style={[s.sparkleRight, { opacity: sparklePulse.interpolate({ inputRange: [0.28, 1], outputRange: [1, 0.35] }) }]}>✧</Animated.Text><Animated.Text style={[s.sparkleBottom, { opacity: sparklePulse.interpolate({ inputRange: [0.28, 1], outputRange: [0.35, 1] }) }]}>✦</Animated.Text><Animated.Text style={[s.sparkleLeft, { opacity: sparklePulse }]}>✧</Animated.Text></Animated.View><Animated.View style={{ transform: [{ scale: starPulse }] }}><Text style={s.launcherIcon}>✦</Text></Animated.View></View>
       <Text style={s.launcherText}>GUNX AI</Text>
     </Pressable>
   );
@@ -87,7 +90,7 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
       <KeyboardAvoidingView style={[s.screen, { backgroundColor: darkMode ? "#081522" : "#F3F7FA" }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[s.header, { backgroundColor: panel, borderColor: darkMode ? "#2B4B61" : "#E2E8F0" }]}>
           <View style={s.brand}>
-            <View style={s.brandIcon}><Animated.View style={{ transform: [{ scale: starPulse }] }}><Text style={s.brandSpark}>✦</Text></Animated.View><Animated.Text style={[s.brandSmallSpark, { opacity: sparklePulse, transform: [{ scale: sparklePulse }] }]}>✨</Animated.Text></View>
+            <View style={s.brandIcon}><Animated.View pointerEvents="none" style={[s.brandHalo, { opacity: sparklePulse, transform: [{ scale: sparklePulse.interpolate({ inputRange: [0.28, 1], outputRange: [0.8, 1.3] }) }] }]} /><Animated.View pointerEvents="none" style={[s.brandSparkleOrbit, { transform: [{ rotate: sparkleOrbit.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }]}><Animated.Text style={[s.brandSparkleTop, { opacity: sparklePulse }]}>✦</Animated.Text><Animated.Text style={[s.brandSparkleRight, { opacity: sparklePulse.interpolate({ inputRange: [0.28, 1], outputRange: [1, 0.35] }) }]}>✧</Animated.Text><Animated.Text style={[s.brandSparkleBottom, { opacity: sparklePulse.interpolate({ inputRange: [0.28, 1], outputRange: [0.35, 1] }) }]}>✦</Animated.Text><Animated.Text style={[s.brandSparkleLeft, { opacity: sparklePulse }]}>✧</Animated.Text></Animated.View><Animated.View style={{ transform: [{ scale: starPulse }] }}><Text style={s.brandSpark}>✦</Text></Animated.View></View>
             <View style={{ flex: 1 }}>
               <Text style={[s.title, { color: ink }]}>GUNX AI</Text>
               <Text style={[s.subtitle, { color: muted }]}>Msaidizi Mahiri wa Biashara · Kusoma Pekee</Text>
@@ -136,16 +139,26 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
 
 const s = StyleSheet.create({
   launcher: { position: Platform.OS === "web" ? ("fixed" as any) : "absolute", right: 16, bottom: Platform.OS === "web" ? 92 : 76, zIndex: 9999, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#0B1F4A", borderColor: "#D7B56D", borderWidth: 1.5, borderRadius: 24, paddingHorizontal: 17, paddingVertical: 12, elevation: 8 },
-  launcherIconWrap: { width: 38, height: 38, borderRadius: 13, backgroundColor: "#11121B", borderWidth: 1, borderColor: "#00E5FF75", alignItems: "center", justifyContent: "center", shadowColor: "#00E5FF", shadowOpacity: 0.32, shadowRadius: 9, shadowOffset: { width: 0, height: 0 }, elevation: 5 },
+  launcherIconWrap: { position: "relative", width: 46, height: 46, borderRadius: 23, backgroundColor: "#11121B", borderWidth: 1.5, borderColor: "#00E5FF99", alignItems: "center", justifyContent: "center", shadowColor: "#00E5FF", shadowOpacity: 0.48, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 7 },
+  starHalo: { position: "absolute", width: 25, height: 25, borderRadius: 20, backgroundColor: "#00DFFF", shadowColor: "#00E5FF", shadowOpacity: 0.95, shadowRadius: 15, shadowOffset: { width: 0, height: 0 }, elevation: 9 },
+  sparkleOrbit: { position: "absolute", width: 58, height: 58, left: -7, top: -7, alignItems: "center", justifyContent: "center" },
+  sparkleTop: { position: "absolute", top: -1, color: "#FFFFFF", fontSize: 11, textShadowColor: "#00E5FF", textShadowRadius: 8 },
+  sparkleRight: { position: "absolute", right: -1, color: "#8EF7FF", fontSize: 10, textShadowColor: "#00E5FF", textShadowRadius: 7 },
+  sparkleBottom: { position: "absolute", bottom: -1, color: "#FFFFFF", fontSize: 9, textShadowColor: "#7C4DFF", textShadowRadius: 8 },
+  sparkleLeft: { position: "absolute", left: -1, color: "#B8FFFF", fontSize: 8, textShadowColor: "#00E5FF", textShadowRadius: 7 },
   launcherIcon: { color: "#00E5FF", fontSize: 28, fontWeight: "900", textShadowColor: "#00E5FF", textShadowRadius: 12 },
-  launcherSmallSpark: { position: "absolute", right: -5, top: -7, color: "#FFFFFF", fontSize: 13, fontWeight: "900", textShadowColor: "#7C4DFF", textShadowRadius: 9 },
   launcherText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.4 },
   screen: { flex: 1, paddingTop: Platform.OS === "ios" ? 48 : 24 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 17, paddingVertical: 14, borderBottomWidth: 1 },
   brand: { flexDirection: "row", alignItems: "center", gap: 11, flex: 1 },
-  brandIcon: { position: "relative", width: 42, height: 42, borderRadius: 13, backgroundColor: "#11121B", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#00E5FF75", shadowColor: "#00E5FF", shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 0 }, elevation: 5 },
+  brandIcon: { position: "relative", width: 48, height: 48, borderRadius: 24, backgroundColor: "#11121B", alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "#00E5FF99", shadowColor: "#00E5FF", shadowOpacity: 0.42, shadowRadius: 11, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
+  brandHalo: { position: "absolute", width: 25, height: 25, borderRadius: 20, backgroundColor: "#00DFFF", shadowColor: "#00E5FF", shadowOpacity: 0.9, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  brandSparkleOrbit: { position: "absolute", width: 58, height: 58, left: -5, top: -5, alignItems: "center", justifyContent: "center" },
+  brandSparkleTop: { position: "absolute", top: -1, color: "#FFFFFF", fontSize: 11, textShadowColor: "#00E5FF", textShadowRadius: 8 },
+  brandSparkleRight: { position: "absolute", right: -1, color: "#8EF7FF", fontSize: 10, textShadowColor: "#00E5FF", textShadowRadius: 7 },
+  brandSparkleBottom: { position: "absolute", bottom: -1, color: "#FFFFFF", fontSize: 9, textShadowColor: "#7C4DFF", textShadowRadius: 8 },
+  brandSparkleLeft: { position: "absolute", left: -1, color: "#B8FFFF", fontSize: 8, textShadowColor: "#00E5FF", textShadowRadius: 7 },
   brandSpark: { color: "#00E5FF", fontSize: 29, fontWeight: "900", textShadowColor: "#00E5FF", textShadowRadius: 12 },
-  brandSmallSpark: { position: "absolute", right: -5, top: -7, color: "#FFFFFF", fontSize: 13, fontWeight: "900", textShadowColor: "#7C4DFF", textShadowRadius: 9 },
   title: { fontSize: 19, fontWeight: "900" },
   subtitle: { fontSize: 10, marginTop: 3 },
   close: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
