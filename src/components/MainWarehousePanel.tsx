@@ -157,7 +157,7 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
       const isLow = balance <= (balances[product.id]?.reorderLevel ?? product.reorderLevel) && (balances[product.id]?.reorderLevel ?? product.reorderLevel) > 0;
       return <View key={product.id} style={[s.product, { backgroundColor: palette.card, borderColor: palette.border }]}>
         <View style={s.productTop}>
-          {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={[s.imageWrap, { borderColor: palette.border }]} resizeMode="cover" /> : <View style={[s.imageWrap, { borderColor: palette.border }]}><Text style={{ color: palette.gold, fontSize: 21, fontWeight: "900" }}>{product.name.slice(0, 1).toUpperCase()}</Text></View>}
+          {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={[s.imageWrap, { borderColor: palette.border }]} resizeMode="contain" /> : <View style={[s.imageWrap, { borderColor: palette.border }]}><Text style={{ color: palette.gold, fontSize: 21, fontWeight: "900" }}>{product.name.slice(0, 1).toUpperCase()}</Text></View>}
           <View style={{ flex: 1 }}>
             <Text style={[s.productName, { color: palette.text }]}>{product.name}</Text>
             <Text style={[s.muted, { color: palette.muted }]}>{product.sku || "Hakuna SKU"} · Kipimo cha msingi: {product.unit}</Text>
@@ -200,16 +200,16 @@ export default function MainWarehousePanel({ shopId, products, branches, unitOpt
 const s = StyleSheet.create({
   panel: { marginTop: 14, padding: 15, borderRadius: 18, borderWidth: 1 },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },
-  eyebrow: { fontSize: 9, fontWeight: "900", letterSpacing: 1.4 },
+  eyebrow: { fontSize: 11, fontWeight: "900", letterSpacing: 1.4 },
   title: { fontSize: 22, fontWeight: "900", marginTop: 3 },
-  muted: { fontSize: 11, lineHeight: 17, marginTop: 4 },
+  muted: { fontSize: 15, lineHeight: 19, marginTop: 4 },
   refresh: { paddingHorizontal: 11, paddingVertical: 9, borderWidth: 1, borderRadius: 10 },
   summary: { marginTop: 13, padding: 12, borderWidth: 1, borderRadius: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  summaryLabel: { fontSize: 10, fontWeight: "900", letterSpacing: 0.6 },
+  summaryLabel: { fontSize: 12, fontWeight: "900", letterSpacing: 0.6 },
   summaryValue: { fontSize: 20, fontWeight: "900" },
-  section: { fontSize: 12, fontWeight: "900", marginTop: 13, marginBottom: 7 },
+  section: { fontSize: 14, fontWeight: "900", marginTop: 13, marginBottom: 7 },
   branchRow: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 7 },
-  chip: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 10, paddingVertical: 8 },
+  chip: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 10, paddingVertical: 10 },
   product: { marginTop: 11, padding: 12, borderRadius: 14, borderWidth: 1 },
   productTop: { flexDirection: "row", alignItems: "center", gap: 9 },
   imageWrap: { width: 44, height: 44, borderWidth: 1, borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden" },
