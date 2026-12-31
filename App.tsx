@@ -32,11 +32,12 @@ import PosDashboard from "./src/components/PosDashboard";
 import BusinessCalculator from "./src/components/BusinessCalculator";
 import BusinessBrandBlock from "./src/components/BusinessBrandBlock";
 import GunxAIChat from "./src/components/GunxAIChat";
+import BusinessICUMonitor from "./src/components/BusinessICUMonitor";
 import { useInterfaceLanguage } from "./src/services/interfaceLanguage";
 import { LanguageProvider } from "./src/i18n/LanguageContext";
 import LanguageToggle from "./src/components/LanguageToggle";
 import { playStockAlertSound, disposeStockAlertSound } from "./src/services/stockAlertSound";
-type Screen = "Home" | "POS" | "Stock" | "Debts" | "Expenses" | "Returns" | "Sync" | "Payments" | "Reports" | "Staff" | "Subscription" | "Settings" | "Calculator" | "Owner";
+type Screen = "Home" | "POS" | "Stock" | "ICU" | "Debts" | "Expenses" | "Returns" | "Sync" | "Payments" | "Reports" | "Staff" | "Subscription" | "Settings" | "Calculator" | "Owner";
 type CartLine = { productId: string; quantity: number; unit?: string; unitMultiplier?: number; unitOptionId?: string; unitPrice?: number };
 function Button({label,onPress,quiet=false,large=false,disabled=false}:{label:string;onPress:()=>void;quiet?:boolean;large?:boolean;disabled?:boolean}) { return <Pressable onPress={onPress} disabled={disabled} style={[s.button,quiet&&s.quiet,disabled&&{opacity:0.5}]}><Text style={[s.buttonText,large&&{fontSize:14}]}>{label}</Text></Pressable>; }
 function Metric({label,value,darkMode=true}:{label:string;value:string;darkMode?:boolean}) { return <View style={[s.metric,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={[s.label,!darkMode&&{color:"#334155"}]}>{label}</Text><Text style={[s.value,!darkMode&&{color:"#142D42"}]}>{value}</Text></View>; }
@@ -51,7 +52,7 @@ function Dashboard() {
  const { runExternalIntent } = useAppLock();
  const effectiveRole = shopRole ?? "owner";
  const allowedScreens: Record<"owner"|"manager"|"cashier"|"stockkeeper", Screen[]> = {
-  owner: ["Home","POS","Stock","Debts","Expenses","Returns","Sync","Payments","Reports","Staff","Subscription"],
+  owner: ["Home","POS","Stock","ICU","Debts","Expenses","Returns","Sync","Payments","Reports","Staff","Subscription"],
   manager: ["Home"],
   cashier: ["Home","POS","Debts","Expenses","Sync"],
   stockkeeper: ["Home","Stock"]
@@ -888,6 +889,7 @@ function Dashboard() {
      <Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Management Tools</Text><View style={s.actionGrid}>{(effectiveRole==="cashier"?[["＋","New Sale","POS"],["▤","My Debts","Debts"],["⇄","Sync Status","Sync"]]:effectiveRole==="stockkeeper"?[["▤","Stock Check","Stock"],["⇄","Sync Status","Sync"]]:[["▣","Sales & POS","POS"],["▤","Stock Inventory","Stock"],["♙","Employees","Staff"],["▥","Business Reports","Reports"]]).filter(item=>visibleScreens.includes(item[2] as Screen)).map(([icon,label,target])=><Pressable key={target} onPress={()=>navigateTo(target as Screen)} style={[s.actionTile,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={s.actionIcon}>{icon}</Text><Text style={[s.actionLabel,!darkMode&&{color:"#142D42"}]}>{label}</Text></Pressable>)}</View>
      <Text style={s.notice}>{isConnected===false?"OFFLINE · ":isConnected===true?"ONLINE · ":""}{pendingOutbox.length>0?pendingOutbox.length+" mauzo yanasubiri kusawazishwa. ":""}{notice}</Text>
     </>}
+   {screen==="ICU"&&effectiveRole==="owner"&&!isPlatformAdmin&&<BusinessICUMonitor sales={sales} products={products} expenses={expenses} refunds={refunds} darkMode={darkMode} language={language} online={isConnected} databaseConfigured={supabaseConfigured}/>}
    {screen==="POS"&&<PosDashboard
       language={language}
       darkMode={darkMode}
