@@ -807,7 +807,7 @@ const a = StyleSheet.create({
   logoStage:{height:178,width:"100%",alignItems:"center",justifyContent:"center",marginTop:0,marginBottom:0},
   titleDark:{color:"#F4F7FA"},
   titleLight:{color:"#F4F7FA"},
-  heroCopy:{width:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:8,marginTop:0,marginBottom:15},
+  heroCopy:{width:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:10,paddingVertical:7,marginTop:0,marginBottom:15,borderRadius:12,backgroundColor:"rgba(3,15,35,0.34)"},
   heroHeadline:{color:"#FFFFFF",fontSize:23,lineHeight:29,fontWeight:"900",textAlign:"center",letterSpacing:-.35,textShadowColor:"rgba(0,20,45,0.75)",textShadowOffset:{width:0,height:2},textShadowRadius:5},
   heroAccent:{color:"#FFD21F",fontSize:23,lineHeight:29,fontWeight:"900",fontStyle:"italic",textAlign:"center",textShadowColor:"rgba(0,20,45,0.75)",textShadowOffset:{width:0,height:2},textShadowRadius:5},
   heroSubtitle:{color:"#F3F8FF",fontSize:12,lineHeight:17,fontWeight:"700",textAlign:"center",marginTop:5,textShadowColor:"rgba(0,20,45,0.85)",textShadowOffset:{width:0,height:1},textShadowRadius:3},
