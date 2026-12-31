@@ -49,14 +49,17 @@ function ecgSegments(color: string) {
 function Wave({ color }: { points: number[]; color: string }) {
   const offset = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const loop = Animated.loop(Animated.timing(offset, { toValue: -240, duration: 4200, useNativeDriver: true }));
+    const loop = Animated.loop(Animated.timing(offset, { toValue: -480, duration: 8400, useNativeDriver: true }));
     loop.start();
     return () => loop.stop();
   }, [offset]);
   const segments = useMemo(() => ecgSegments(color), [color]);
   return <View style={styles.wave}>
     <View style={styles.ecgClip}>
-      <Animated.View style={[styles.ecgTrack, { transform: [{ translateX: offset }] }]}>{segments}</Animated.View>
+      <Animated.View style={[styles.ecgTrack, { transform: [{ translateX: offset }] }]}>
+        {segments}
+        <View pointerEvents="none" style={{ position: "absolute", left: 480, top: 0, width: 480, height: 42 }}>{segments}</View>
+      </Animated.View>
     </View>
   </View>;
 }
@@ -169,7 +172,7 @@ const styles = StyleSheet.create({
   kpiValue: { fontSize: 17, fontWeight: "900", marginTop: 5 },
   wave: { height: 42, marginTop: 7, overflow: "hidden", justifyContent: "center", backgroundColor: "#020A12", borderRadius: 7, paddingHorizontal: 2 },
   ecgClip: { height: 42, overflow: "hidden", width: "100%" },
-  ecgTrack: { width: 480, height: 42, position: "absolute", left: 0, top: 0 },
+  ecgTrack: { width: 960, height: 42, position: "absolute", left: 0, top: 0 },
   section: { fontSize: 15, fontWeight: "900", marginTop: 4 },
   channels: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
   channel: { width: "48%", flexGrow: 1, minWidth: 145, borderRadius: 15, borderWidth: 1, padding: 12 },
