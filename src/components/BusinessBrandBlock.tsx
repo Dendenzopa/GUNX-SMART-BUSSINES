@@ -28,7 +28,7 @@ export default function BusinessBrandBlock({
         ) : (
           <View style={styles.placeholder}>
             <View style={styles.mark}><Text style={styles.markText}>G</Text></View>
-            <Text style={styles.addLabel}>ADD YOUR LOGO</Text>
+            <Text style={styles.addLabel}>ONGEZA NEMBO YAKO</Text>
             <Text style={styles.hint}>Nembo ya biashara</Text>
           </View>
         )}
