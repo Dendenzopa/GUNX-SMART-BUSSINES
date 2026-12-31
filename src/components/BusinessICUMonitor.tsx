@@ -71,7 +71,7 @@ export default function BusinessICUMonitor({ sales, products, expenses, darkMode
     <View style={styles.kpis}>
       {[
         { label: labels[0], value: money(data.todayRevenue), color: "#35D399", wave: data.trend },
-        { label: labels[1], value: data.totalUnits.toLocaleString("en-TZ") + " pcs", color: "#FBBF24", wave: data.products.map(p => Math.max(0, p.stockQuantity)).slice(0, 7) },
+        { label: labels[1], value: data.totalUnits.toLocaleString("en-TZ") + " pcs", color: "#FBBF24", wave: products.map(p => Math.max(0, p.stockQuantity)).slice(0, 7) },
         { label: labels[2], value: money(data.todayProfit), color: "#38BDF8", wave: [data.todayProfit, data.todayProfit * .72, data.todayProfit * 1.08, data.todayProfit * .86, data.todayProfit * 1.12, data.todayProfit * .92, data.todayProfit] },
         { label: labels[3], value: data.risk + "%", color: data.risk > 35 ? "#F87171" : "#FBBF24", wave: [data.risk, data.risk * .8, data.risk * 1.1, data.risk * .7, data.risk * .9, data.risk, data.risk] }
       ].map((item, index) => <View key={item.label} style={[styles.kpi, panel]}>
