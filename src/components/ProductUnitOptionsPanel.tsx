@@ -10,6 +10,20 @@ import { saveProductUnitOption, type ProductUnitOption } from "../services/produ
 const Pressable = LocalizedPressable;
 const TextInput = LocalizedTextInput;
 const Text = LocalizedText;
+const PRODUCT_UNIT_COLORS: Record<string, string> = {
+  piece: "#333333", pc: "#333333", kipande: "#333333",
+  crate: "#D94141", kreti: "#D94141",
+  dozen: "#2878D0", dazeni: "#2878D0", doz: "#2878D0",
+  pack: "#239653", pakiti: "#239653", pkt: "#239653",
+  box: "#E58B21", sanduku: "#E58B21",
+  carton: "#8755C5", katoni: "#8755C5", ctn: "#8755C5",
+  pair: "#9A704D", jozi: "#9A704D",
+  bale: "#168C8C", bala: "#168C8C",
+  sack: "#C52A9D", gunia: "#C52A9D",
+  bundle: "#344F91", fungu: "#344F91",
+};
+const productUnitColor = (name: string) => PRODUCT_UNIT_COLORS[name.trim().toLowerCase()] ?? "#344F91";
+
 
 type Props = {
   shopId: string | null;
@@ -148,7 +162,7 @@ export default function ProductUnitOptionsPanel({ shopId, product, canManage, da
       </View>
 
       {options.map(option => (
-        <View key={option.id} style={s.optionRow}>
+        <View key={option.id} style={[s.optionRow, { borderLeftWidth: 3, borderLeftColor: productUnitColor(option.unitName), paddingLeft: 8 }]}>
           <View style={{ flex: 1 }}>
             <Text style={[s.optionName, { color: colors.text }]}>{option.unitName} {!option.active ? t("(Kimefichwa)", "(Hidden)") : ""}</Text>
             <Text style={[s.hint, { color: colors.muted }]}>1 {option.unitName} = {option.conversionFactor} {product.unit} · {formatTZS(option.sellingPrice)}</Text>
