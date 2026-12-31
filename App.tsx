@@ -889,7 +889,7 @@ function Dashboard() {
      <Text style={[s.heading,!darkMode&&{color:"#142D42"}]}>Management Tools</Text><View style={s.actionGrid}>{(effectiveRole==="cashier"?[["＋","New Sale","POS"],["▤","My Debts","Debts"],["⇄","Sync Status","Sync"]]:effectiveRole==="stockkeeper"?[["▤","Stock Check","Stock"],["⇄","Sync Status","Sync"]]:[["▣","Sales & POS","POS"],["▤","Stock Inventory","Stock"],["♙","Employees","Staff"],["▥","Business Reports","Reports"]]).filter(item=>visibleScreens.includes(item[2] as Screen)).map(([icon,label,target])=><Pressable key={target} onPress={()=>navigateTo(target as Screen)} style={[s.actionTile,!darkMode&&{backgroundColor:"#F1F5F9",borderColor:"#DCE5EC"}]}><Text style={s.actionIcon}>{icon}</Text><Text style={[s.actionLabel,!darkMode&&{color:"#142D42"}]}>{label}</Text></Pressable>)}</View>
      <Text style={s.notice}>{isConnected===false?"OFFLINE · ":isConnected===true?"ONLINE · ":""}{pendingOutbox.length>0?pendingOutbox.length+" mauzo yanasubiri kusawazishwa. ":""}{notice}</Text>
     </>}
-   {screen==="ICU"&&effectiveRole==="owner"&&!isPlatformAdmin&&<BusinessICUMonitor sales={sales} products={products} expenses={expenses} darkMode={darkMode} language={language} online={isConnected} databaseConfigured={supabaseConfigured}/>}
+   {screen==="ICU"&&effectiveRole==="owner"&&!isPlatformAdmin&&<BusinessICUMonitor sales={sales} products={products} expenses={expenses} refunds={refunds} darkMode={darkMode} language={language} online={isConnected} databaseConfigured={supabaseConfigured}/>}
    {screen==="POS"&&<PosDashboard
       language={language}
       darkMode={darkMode}
