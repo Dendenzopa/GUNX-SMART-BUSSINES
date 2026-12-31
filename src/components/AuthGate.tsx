@@ -640,65 +640,48 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   if (!supabaseConfigured) return <ShopContext.Provider value={{ shopId: null, isPlatformAdmin: false, userId: null, shopRole: null, businessMode: "general_business", darkMode, themeMode, setThemeMode: applyThemeMode, toggleTheme, signOut }}>{children}</ShopContext.Provider>;
   if (loading) return <SafeAreaView style={a.splashScreen}><View style={a.splashBrandStage}><Image accessibilityLabel="GUNX SMART BUSINESS" source={GUNX_OFFICIAL_LOGO} style={{ width: "100%", height: "82%", alignSelf: "center" }} resizeMode="contain"/><ActivityIndicator color="#43C99A" size="small" style={a.splashIndicator}/></View><View style={{alignItems:"center",paddingBottom:18}}><LanguageToggle darkMode={darkMode}/></View></SafeAreaView>;
   if (!session || mode === "reset") return <SafeAreaView style={[a.safe, a.loginSafe, darkMode ? a.safeDark : a.safeLight]}>
-    <ImageBackground source={LOGIN_BACKGROUND} style={a.loginBackground} resizeMode="contain">
-      <ScrollView contentContainerStyle={[a.authScroll, a.loginScroll]} keyboardShouldPersistTaps="handled" bounces={false}>
-        <View style={[a.authContent, a.loginContent]}>
-          <View style={a.authTopBar}><LanguageToggle darkMode={darkMode}/><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
-          <View style={a.loginHero}>
-            <Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={a.loginLogo} resizeMode="contain" fadeDuration={0} resizeMethod="resize"/>
-            <Text style={a.loginBrand}><Text style={a.loginBrandGold}>GUNX</Text> SMART BUSINESS</Text>
-            <Text style={a.loginMotto}>Your Business, Your Data, Your Privacy.</Text>
-            <View style={a.platformBadge}><View style={a.platformDot}/><Text style={a.platformBadgeText}>BUSINESS MANAGEMENT PLATFORM</Text></View>
-            <Text style={a.loginHeadline}>Simamia biashara yako.</Text>
-            <Text style={a.loginSubheadline}>Kwa akili na urahisi.</Text>
-            <Text style={a.loginDescription}>Dhibiti biashara, wafanyakazi na shughuli zako sehemu moja.</Text>
-          </View>
-          <View style={[a.authCard, darkMode ? a.authCardDark : a.authCardLight]}>
-            <View style={a.loginTabs}>
-              <Pressable accessibilityRole="button" accessibilityState={{ selected: mode === "login" && !phoneLogin }} onPress={()=>{setMode("login");setPhoneLogin(false);setPhoneOtpPending(false);setMessage("");}} style={[a.loginTab, mode === "login" && !phoneLogin && a.loginTabActive]}>
-                <Text style={[a.loginTabText, mode === "login" && !phoneLogin && a.loginTabTextActive]}>♙ Mmiliki</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityState={{ selected: mode === "signup" }} onPress={()=>{setMode("signup");setPhoneLogin(false);setPhoneOtpPending(false);setMessage("");}} style={[a.loginTab, mode === "signup" && a.loginTabActive]}>
-                <Text style={[a.loginTabText, mode === "signup" && a.loginTabTextActive]}>＋ Fungua akaunti</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityState={{ selected: mode === "login" && phoneLogin }} onPress={()=>{setMode("login");setPhoneLogin(true);setPhoneOtpPending(false);setPhoneOtpLogin(false);setMessage("");}} style={[a.loginTab, mode === "login" && phoneLogin && a.loginTabActive]}>
-                <Text style={[a.loginTabText, mode === "login" && phoneLogin && a.loginTabTextActive]}>▣ Mfanyakazi · Simu</Text>
-              </Pressable>
+    <ImageBackground source={LOGIN_BACKGROUND} style={a.loginBackground} resizeMode="cover">
+      <View pointerEvents="none" style={a.loginShade}/>
+    <ScrollView contentContainerStyle={[a.authScroll, darkMode ? a.authScrollDark : a.authScrollLight]} keyboardShouldPersistTaps="handled">
+      <View style={a.authContent}>
+        <View style={a.authTopBar}><LanguageToggle darkMode={darkMode}/><View style={a.topBarSpacer}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View>
+        <View style={a.logoStage}><Image accessibilityLabel="GUNX SMART BUSINESS official logo" source={GUNX_OFFICIAL_LOGO} style={{ width: 252, height: 158, alignSelf: "center", backgroundColor: "transparent" }} resizeMode="contain" fadeDuration={0} resizeMethod="resize"/></View>
+        <Text style={[a.title, darkMode ? a.titleDark : a.titleLight]}>{mode === "signup" ? "Fungua akaunti" : mode === "forgot" ? "Umesahau password?" : mode === "reset" ? "Weka password mpya" : "Ingia kwenye akaunti yako"}</Text>
+        <View style={[a.authCard, darkMode ? a.authCardDark : a.authCardLight]}>
+          {mode === "login" && !phoneLogin && !inviteToken && <>
+            <Pressable disabled={busy} onPress={signInWithGoogle} style={[a.googleButton, busy && a.buttonDisabled]}>
+              {googleBusy ? <ActivityIndicator color="#4285F4" size="small"/> : <Image accessibilityLabel="Google logo" source={{ uri: GOOGLE_G_LOGO_URL }} style={a.googleGLogo} resizeMode="contain" fadeDuration={0}/>}
+              <Text style={a.googleText}>{googleBusy ? "Inaelekeza kwenye Google..." : "Endelea kwa Google (Gmail)"}</Text>
+            </Pressable>
+            <View style={a.orRow}><View style={a.orLine}/><Text style={[a.orText, darkMode ? a.orTextDark : a.orTextLight]}>AU</Text><View style={a.orLine}/></View>
+          </>}
+          {inviteToken && <Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Mwaliko wa mfanyakazi umepatikana. Tumia namba ya simu iliyowekwa na mmiliki wa biashara.</Text>}
+          {mode !== "reset" && <View style={a.fieldGroup}>
+            <Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>{phoneLogin ? "Namba ya simu" : "Barua pepe"}</Text>
+            <View style={a.inputWrap}>{phoneLogin ? <Text style={a.phoneIcon}>☎</Text> : <EmailIcon/>}
+              {phoneLogin ? <TextInput value={phone} onChangeText={setPhone} autoCapitalize="none" keyboardType="phone-pad" autoComplete="tel" placeholder="07XXXXXXXX au +2557XXXXXXXX" placeholderTextColor="#65758B" style={a.input}/> : <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="jina@example.com" placeholderTextColor="#65758B" style={a.input}/>}
             </View>
-            <Text style={[a.loginRoleHint, darkMode && {color:"#C6D6E8"}]}>{mode === "signup" ? "Fungua akaunti yako ya biashara kwa usalama." : phoneLogin ? "Ingia kwa namba ya simu uliyopewa na mmiliki." : "Unaingia kama Mmiliki wa Biashara mwenye ufikiaji wa ripoti na mipangilio."}</Text>
-            <Text style={[a.title, a.loginWelcome, darkMode ? a.titleDark : a.titleLight]}>{mode === "signup" ? "Fungua akaunti" : mode === "forgot" ? "Umesahau password?" : mode === "reset" ? "Weka password mpya" : "Karibu tena"}</Text>
-            {inviteToken && <Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Mwaliko wa mfanyakazi umepatikana. Tumia namba ya simu iliyowekwa na mmiliki wa biashara.</Text>}
-            {mode !== "reset" && <View style={a.fieldGroup}>
-              <Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>{phoneLogin ? "Namba ya simu" : "Barua pepe"}</Text>
-              <View style={a.inputWrap}>{phoneLogin ? <Text style={a.phoneIcon}>☎</Text> : <EmailIcon/>}
-                {phoneLogin ? <TextInput value={phone} onChangeText={setPhone} autoCapitalize="none" keyboardType="phone-pad" autoComplete="tel" placeholder="07XXXXXXXX au +2557XXXXXXXX" placeholderTextColor="#8298B4" style={a.input}/> : <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="jina@example.com" placeholderTextColor="#8298B4" style={a.input}/>}
-              </View>
-            </View>}
-            {(mode === "login" || mode === "signup") && !(phoneOtpPending && phoneOtpLogin) && <View style={a.fieldGroup}>
-              <View style={a.passwordLabelRow}><Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>Nenosiri</Text>{mode === "login" && !phoneLogin && <Pressable onPress={()=>{setMode("forgot");setMessage("");}}><Text style={a.loginForgot}>Umesahau nenosiri?</Text></Pressable>}</View>
-              <View style={a.inputWrap}><LockIcon/><TextInput value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="Weka nenosiri lako" placeholderTextColor="#8298B4" style={a.input}/><Pressable onPress={()=>setShowPassword(v=>!v)} accessibilityLabel={showPassword ? "Ficha nenosiri" : "Onyesha nenosiri"} style={a.eyeButton}><Text style={a.eyeIcon}>{showPassword ? "◉" : "◎"}</Text></Pressable></View>
-            </View>}
-            {phoneOtpPending && <View style={a.fieldGroup}><Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>Code ya SMS</Text><View style={a.inputWrap}><Text style={a.phoneIcon}>SMS</Text><TextInput value={phoneOtp} onChangeText={setPhoneOtp} keyboardType="number-pad" placeholder="Ingiza code ya SMS" placeholderTextColor="#8298B4" style={a.input}/></View></View>}
-            {mode === "reset" && <View style={a.fieldGroup}><Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>Password mpya</Text><View style={a.inputWrap}><LockIcon/><TextInput value={newPassword} onChangeText={setNewPassword} secureTextEntry={!showPassword} placeholder="Password mpya (angalau herufi 8)" placeholderTextColor="#8298B4" style={a.input}/><Pressable onPress={()=>setShowPassword(v=>!v)} accessibilityLabel={showPassword ? "Ficha password" : "Onyesha password"} style={a.eyeButton}><Text style={a.eyeIcon}>{showPassword ? "◉" : "◎"}</Text></Pressable></View></View>}
-            <Pressable disabled={busy} onPress={phoneOtpPending ? verifyPhoneOtp : mode === "signup" || mode === "login" ? authenticate : mode === "forgot" ? sendPasswordReset : saveNewPassword} style={[a.button, a.loginPrimaryButton, busy && a.buttonDisabled]}>{busy && <ActivityIndicator color="#FFFFFF" size="small" style={a.buttonSpinner}/>}<Text style={a.buttonText}>{busy ? "Inachakata..." : phoneOtpPending ? "THIBITISHA SMS" : phoneLogin && mode === "signup" ? "JISAJILI KWA SIMU" : phoneLogin ? "INGIA KWA SIMU" : mode === "signup" ? "FUNGUA AKAUNTI" : mode === "forgot" ? "TUMA LINK YA PASSWORD" : mode === "reset" ? "HIFADHI PASSWORD MPYA" : "INGIA KWENYE AKAUNTI"}</Text></Pressable>
-            {mode === "login" && !phoneLogin && !inviteToken && <>
-              <View style={a.orRow}><View style={a.orLine}/><Text style={[a.orText, darkMode ? a.orTextDark : a.orTextLight]}>AU</Text><View style={a.orLine}/></View>
-              <Pressable disabled={busy} onPress={signInWithGoogle} style={[a.googleButton, a.loginGoogleButton, busy && a.buttonDisabled]}>
-                {googleBusy ? <ActivityIndicator color="#4285F4" size="small"/> : <Image accessibilityLabel="Google logo" source={{ uri: GOOGLE_G_LOGO_URL }} style={a.googleGLogo} resizeMode="contain" fadeDuration={0}/>}
-                <Text style={a.googleText}>{googleBusy ? "Inaelekeza kwenye Google..." : "Ingia kwa Google"}</Text>
-              </Pressable>
-            </>}
-            {mode === "signup" && !phoneLogin && <Pressable disabled={busy} onPress={resendConfirmation}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Tuma tena email ya uthibitisho</Text></Pressable>}
-            {mode === "login" && phoneLogin && !phoneOtpPending && <Pressable disabled={busy} onPress={()=>void requestPhoneLoginOtp()}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>{busy ? "Inatuma OTP..." : "Ingia kwa OTP ya SMS (simu mpya)"}</Text></Pressable>}
-            {phoneOtpPending && phoneOtpLogin && <Pressable onPress={()=>{setPhoneOtpPending(false);setPhoneOtpLogin(false);setPhoneOtp("");setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kutumia password</Text></Pressable>}
-            {mode !== "login" && mode !== "reset" && <Pressable onPress={()=>{setMode("login");setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kwenye Login</Text></Pressable>}
-            {mode === "login" && <Pressable onPress={()=>{setMode("signup");if(!inviteToken)setPhoneLogin(false);setMessage("");}} style={a.signupWrap}><Text style={darkMode ? a.signupTextDark : a.signupTextLight}>Huna akaunti bado? <Text style={[a.signupLink, darkMode && { color: "#19D6A0" }]}>Fungua akaunti</Text></Text></Pressable>}
-            {mode === "reset" && <Pressable onPress={()=>{setMode("login");setMessage("Omba link mpya kama link hii imeisha muda wake.");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kwenye Login</Text></Pressable>}
-            {!!message && <Text accessibilityLiveRegion="polite" style={[a.message, darkMode ? a.messageDark : a.messageLight]}>{message}</Text>}
-          </View>
-          <Text style={a.authFooter}>Your Business, Your Data, Your Privacy.</Text>
+          </View>}
+          {(mode === "login" || mode === "signup") && !(phoneOtpPending && phoneOtpLogin) && <View style={a.fieldGroup}>
+            <Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>Password</Text>
+            <View style={a.inputWrap}><LockIcon/><TextInput value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="Password (angalau herufi 8)" placeholderTextColor="#65758B" style={a.input}/><Pressable onPress={()=>setShowPassword(v=>!v)} accessibilityLabel={showPassword ? "Ficha password" : "Onyesha password"} style={a.eyeButton}><Text style={a.eyeIcon}>{showPassword ? "◉" : "◎"}</Text></Pressable></View>
+          </View>}
+          {phoneOtpPending && <View style={a.fieldGroup}><Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>Code ya SMS</Text><View style={a.inputWrap}><Text style={a.phoneIcon}>SMS</Text><TextInput value={phoneOtp} onChangeText={setPhoneOtp} keyboardType="number-pad" placeholder="Ingiza code ya SMS" placeholderTextColor="#65758B" style={a.input}/></View></View>}
+          {mode === "reset" && <View style={a.fieldGroup}><Text style={[a.fieldLabel, darkMode ? a.fieldLabelDark : a.fieldLabelLight]}>Password mpya</Text><View style={a.inputWrap}><LockIcon/><TextInput value={newPassword} onChangeText={setNewPassword} secureTextEntry={!showPassword} placeholder="Password mpya (angalau herufi 8)" placeholderTextColor="#65758B" style={a.input}/><Pressable onPress={()=>setShowPassword(v=>!v)} accessibilityLabel={showPassword ? "Ficha password" : "Onyesha password"} style={a.eyeButton}><Text style={a.eyeIcon}>{showPassword ? "◉" : "◎"}</Text></Pressable></View></View>}
+          {mode === "login" && !phoneLogin && <Pressable onPress={()=>{setMode("forgot");setMessage("");}} style={a.forgotWrap}><Text style={[a.forgotLink, darkMode && { color: "#75E0B8" }]}>Umesahau password?</Text></Pressable>}
+          <Pressable disabled={busy} onPress={phoneOtpPending ? verifyPhoneOtp : mode === "signup" || mode === "login" ? authenticate : mode === "forgot" ? sendPasswordReset : saveNewPassword} style={[a.button, busy && a.buttonDisabled]}>{busy && <ActivityIndicator color="#FFFFFF" size="small" style={a.buttonSpinner}/>}<Text style={a.buttonText}>{busy ? "Inachakata..." : phoneOtpPending ? "THIBITISHA SMS" : phoneLogin && mode === "signup" ? "JISAJILI KWA SIMU" : phoneLogin ? "INGIA KWA SIMU" : mode === "signup" ? "JISAJILI" : mode === "forgot" ? "TUMA LINK YA PASSWORD" : mode === "reset" ? "HIFADHI PASSWORD MPYA" : "INGIA"}</Text></Pressable>
+          {mode === "signup" && !phoneLogin && <Pressable disabled={busy} onPress={resendConfirmation}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Tuma tena email ya uthibitisho</Text></Pressable>}
+          {mode === "login" && !inviteToken && <Pressable onPress={()=>{setPhoneLogin(value=>!value);setPhoneOtpPending(false);setPhoneOtpLogin(false);setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>{phoneLogin ? "Ingia kwa Email" : "Ingia kwa namba ya simu"}</Text></Pressable>}
+          {mode === "login" && phoneLogin && !phoneOtpPending && <Pressable disabled={busy} onPress={()=>void requestPhoneLoginOtp()}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>{busy ? "Inatuma OTP..." : "Ingia kwa OTP ya SMS (simu mpya)"}</Text></Pressable>}
+          {phoneOtpPending && phoneOtpLogin && <Pressable onPress={()=>{setPhoneOtpPending(false);setPhoneOtpLogin(false);setPhoneOtp("");setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kutumia password</Text></Pressable>}
+          {mode !== "login" && mode !== "reset" && <Pressable onPress={()=>{setMode("login");setMessage("");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kwenye Login</Text></Pressable>}
+          {mode === "login" && <Pressable onPress={()=>{setMode("signup");if(!inviteToken)setPhoneLogin(false);setMessage("");}} style={a.signupWrap}><Text style={darkMode ? a.signupTextDark : a.signupTextLight}>Huna akaunti? <Text style={[a.signupLink, darkMode && { color: "#75E0B8" }]}>Jisajili hapa</Text></Text></Pressable>}
+          {mode === "reset" && <Pressable onPress={()=>{setMode("login");setMessage("Omba link mpya kama link hii imeisha muda wake.");}}><Text style={[a.link, darkMode && { color: "#75E0B8" }]}>Rudi kwenye Login</Text></Pressable>}
+          {!!message && <Text accessibilityLiveRegion="polite" style={[a.message, darkMode ? a.messageDark : a.messageLight]}>{message}</Text>}
         </View>
-      </ScrollView>
+        <Text style={[a.authFooter, darkMode ? a.footerDark : a.footerLight]}>Your Business, Your Data, Your Privacy.</Text>
+      </View>
+    </ScrollView>
     </ImageBackground>
   </SafeAreaView>;
   if (session && inviteToken && !shopLoading) return <SafeAreaView style={[a.safe, darkMode && { backgroundColor: "#081522" }]}><View style={a.authContent}><View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><LanguageToggle darkMode={darkMode}/><ThemeToggle darkMode={darkMode} onPress={toggleTheme}/></View><Text style={[a.title, darkMode && { color: "#F4F7FA" }]}>Thibitisha akaunti ya mfanyakazi</Text><Text style={[a.message, darkMode && { color: "#F2D99F" }]}>{message || "Mwaliko huu unahitaji akaunti ya simu inayolingana na namba iliyoalikwa."}</Text><Text style={[a.copy, darkMode && { color: "#C1CED8" }]}>Ikiwa umeingia kwa akaunti nyingine, toka kisha ingia kwa namba ya mfanyakazi iliyopokea mwaliko.</Text><Pressable disabled={busy} onPress={signOut} style={a.button}><Text style={a.buttonText}>TOKA NA BADILISHA AKAUNTI</Text></Pressable></View></SafeAreaView>;
@@ -770,7 +753,10 @@ const a = StyleSheet.create({
   loginForgot:{color:"#20D6A4",fontSize:11,fontWeight:"800"},
   loginPrimaryButton:{minHeight:50,marginTop:17,borderRadius:14,backgroundColor:"#0879F9",shadowColor:"#00D6A1",shadowOpacity:.28,shadowRadius:9,elevation:4},
   loginGoogleButton:{minHeight:49,borderRadius:13,marginTop:0,backgroundColor:"rgba(35,61,94,0.94)",borderColor:"rgba(135,168,206,0.35)"},
-    safe:{flex:1,backgroundColor:"#061522"},
+    loginSafe:{backgroundColor:"#06152F"},
+  loginBackground:{flex:1,width:"100%"},
+  loginShade:{position:"absolute",top:0,right:0,bottom:0,left:0,backgroundColor:"rgba(6,15,30,0.38)"},
+  safe:{flex:1,backgroundColor:"#061522"},
   themeToggle:{alignSelf:"flex-end",paddingHorizontal:10,paddingVertical:6,borderRadius:8,borderWidth:1,borderColor:"#35546B",backgroundColor:"#102438",marginBottom:0,minHeight:30,justifyContent:"center"},
   themeToggleText:{color:"#DCE8F5",fontSize:10,fontWeight:"800"},
   onboardingSafe:{flex:1,backgroundColor:"#FFFFFF"},
