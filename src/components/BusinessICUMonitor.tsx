@@ -17,43 +17,42 @@ type Props = {
 const money = (value: number) => "TZS " + Math.round(value).toLocaleString("en-TZ");
 const dayKey = (date: Date) => date.toLocaleDateString("en-CA", { timeZone: "Africa/Dar_es_Salaam" });
 
-const ECG_CYCLE: [number, number][] = [
-  [0, 22], [12, 22], [18, 21], [23, 17], [28, 20], [34, 22],
-  [43, 22], [47, 28], [51, 4], [56, 39], [61, 22], [73, 22],
-  [80, 21], [86, 17], [92, 19], [98, 22], [120, 22]
-];
-
-function ecgSegments(color: string) {
+function ecgSegments(values: number[], color: string) {
+  const samples = values.length ? values : [0, 0];
+  const min = Math.min(...samples);
+  const max = Math.max(...samples);
+  const span = max - min || 1;
+  const points = samples.map((value, index) => [
+    (index / Math.max(1, samples.length - 1)) * 480,
+    36 - ((value - min) / span) * 28
+  ] as [number, number]);
   const segments: React.ReactNode[] = [];
-  for (let cycle = 0; cycle < 4; cycle++) {
-    const points = ECG_CYCLE.map(([x, y]) => [x + cycle * 120, y] as [number, number]);
-    for (let i = 0; i < points.length - 1; i++) {
-      const [x1, y1] = points[i];
-      const [x2, y2] = points[i + 1];
-      const dx = x2 - x1;
-      const dy = y2 - y1;
-      const length = Math.sqrt(dx * dx + dy * dy);
-      const angle = Math.atan2(dy, dx) + "rad";
-      segments.push(<View key={String(cycle) + "-" + String(i)} style={{
-        position: "absolute", left: (x1 + x2) / 2 - length / 2,
-        top: (y1 + y2) / 2 - 1, width: length, height: 2,
-        borderRadius: 2, backgroundColor: color, opacity: 0.96,
-        shadowColor: color, shadowOpacity: 0.9, shadowRadius: 5,
-        elevation: 3, transform: [{ rotate: angle }]
-      }} />);
-    }
+  for (let i = 0; i < points.length - 1; i++) {
+    const [x1, y1] = points[i];
+    const [x2, y2] = points[i + 1];
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const length = Math.sqrt(dx * dx + dy * dy);
+    const angle = Math.atan2(dy, dx) + "rad";
+    segments.push(<View key={String(i)} style={{
+      position: "absolute", left: (x1 + x2) / 2 - length / 2,
+      top: (y1 + y2) / 2 - 1, width: length, height: 2,
+      borderRadius: 2, backgroundColor: color, opacity: 0.96,
+      shadowColor: color, shadowOpacity: 0.9, shadowRadius: 5,
+      elevation: 3, transform: [{ rotate: angle }]
+    }} />);
   }
   return segments;
 }
 
-function Wave({ color }: { points: number[]; color: string }) {
+function Wave({ points, color }: { points: number[]; color: string }) {
   const offset = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(offset, { toValue: -480, duration: 8400, useNativeDriver: true }));
     loop.start();
     return () => loop.stop();
   }, [offset]);
-  const segments = useMemo(() => ecgSegments(color), [color]);
+  const segments = useMemo(() => ecgSegments(points, color), [points, color]);
   return <View style={styles.wave}>
     <View style={styles.ecgClip}>
       <Animated.View style={[styles.ecgTrack, { transform: [{ translateX: offset }] }]}>
@@ -79,10 +78,15 @@ export default function BusinessICUMonitor({ sales, products, expenses, refunds,
     const todayRevenue = todaySales.reduce((sum, s) => sum + Number(s.total || 0), 0) - todayRefunds.reduce((sum, refund) => sum + Number(refund.amount || 0), 0);
     const todayProfit = netProfit(todaySales, todayExpenses, todayRefunds);
     const trend = keys.map(key => countable.filter(s => dayKey(new Date(s.createdAt)) === key).reduce((sum, s) => sum + Number(s.total || 0), 0) - refunds.filter(refund => dayKey(new Date(refund.createdAt)) === key).reduce((sum, refund) => sum + Number(refund.amount || 0), 0));
+    const profitTrend = keys.map(key => netProfit(
+      countable.filter(s => dayKey(new Date(s.createdAt)) === key),
+      expenses.filter(e => !e.voidedAt && dayKey(new Date(e.expenseDate || e.createdAt)) === key),
+      refunds.filter(r => dayKey(new Date(r.createdAt)) === key)
+    ));
     const low = products.filter(p => p.active && Number(p.stockQuantity) <= Number(p.reorderLevel));
     const totalUnits = products.filter(p => p.active).reduce((sum, p) => sum + Math.max(0, Number(p.stockQuantity) || 0), 0);
     const risk = products.filter(p => p.active).length ? Math.round((low.length / products.filter(p => p.active).length) * 100) : 0;
-    return { todayRevenue, todayProfit, trend, low, totalUnits, risk, saleCount: todaySales.length, productCount: products.filter(p => p.active).length };
+    return { todayRevenue, todayProfit, trend, profitTrend, low, totalUnits, risk, saleCount: todaySales.length, productCount: products.filter(p => p.active).length };
   }, [sales, products, expenses, refunds]);
 
   const bg = darkMode ? "#071A35" : "#F1F5F9";
@@ -114,8 +118,8 @@ export default function BusinessICUMonitor({ sales, products, expenses, refunds,
       {[
         { label: labels[0], value: money(data.todayRevenue), color: "#35D399", wave: data.trend },
         { label: labels[1], value: data.totalUnits.toLocaleString("en-TZ") + " pcs", color: "#FBBF24", wave: products.map(p => Math.max(0, p.stockQuantity)).slice(0, 7) },
-        { label: labels[2], value: data.todayProfit === null ? (sw ? "Haijapatikana" : "Unavailable") : money(data.todayProfit), color: "#38BDF8", wave: data.todayProfit === null ? [0,0,0,0,0,0,0] : [data.todayProfit, data.todayProfit * .72, data.todayProfit * 1.08, data.todayProfit * .86, data.todayProfit * 1.12, data.todayProfit * .92, data.todayProfit] },
-        { label: labels[3], value: data.risk + "%", color: data.risk > 35 ? "#F87171" : "#FBBF24", wave: [data.risk, data.risk * .8, data.risk * 1.1, data.risk * .7, data.risk * .9, data.risk, data.risk] }
+        { label: labels[2], value: data.todayProfit === null ? (sw ? "Haijapatikana" : "Unavailable") : money(data.todayProfit), color: "#38BDF8", wave: data.profitTrend.map(value => value ?? 0) },
+        { label: labels[3], value: data.risk + "%", color: data.risk > 35 ? "#F87171" : "#FBBF24", wave: Array(7).fill(data.risk) }
       ].map((item, index) => <View key={item.label} style={[styles.kpi, panel]}>
         <Text style={[styles.kpiLabel, { color: muted }]}>{item.label}</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.kpiValue, { color: fg }]}>{item.value}</Text>
@@ -128,8 +132,8 @@ export default function BusinessICUMonitor({ sales, products, expenses, refunds,
       {[
         { name: sw ? "ECG ya Mauzo" : "Sales ECG", desc: sw ? "Mauzo ya siku 7" : "7-day sales trend", points: data.trend, color: "#35D399" },
         { name: sw ? "ECG ya Stock" : "Stock ECG", desc: sw ? "Bidhaa zinazopatikana" : "Available inventory", points: products.slice(0, 7).map(p => p.stockQuantity), color: "#FBBF24" },
-        { name: sw ? "ECG ya Faida" : "Profit ECG", desc: sw ? "Faida ya leo" : "Today's gross profit", points: data.todayProfit === null ? [0,0,0,0,0,0,0] : [data.todayProfit, data.todayProfit*.6, data.todayProfit*.9, data.todayProfit*.7, data.todayProfit*1.1, data.todayProfit*.85, data.todayProfit], color: "#38BDF8" },
-        { name: sw ? "ECG ya Hatari" : "Risk ECG", desc: sw ? "Kiwango cha stock alert" : "Stock alert ratio", points: [data.risk*.6,data.risk*.8,data.risk,data.risk*.7,data.risk*.9,data.risk,data.risk], color: "#F87171" }
+        { name: sw ? "ECG ya Faida" : "Profit ECG", desc: sw ? "Faida ya leo" : "Today's gross profit", points: data.profitTrend.map(value => value ?? 0), color: "#38BDF8" },
+        { name: sw ? "ECG ya Hatari" : "Risk ECG", desc: sw ? "Kiwango cha stock alert" : "Stock alert ratio", points: Array(7).fill(data.risk), color: "#F87171" }
       ].map(item => <View key={item.name} style={[styles.channel, panel]}>
         <View style={styles.channelHeader}><Text style={[styles.channelTitle, { color: fg }]}>{item.name}</Text><View style={[styles.channelDot, { backgroundColor: item.color }]} /></View>
         <Text style={[styles.channelDesc, { color: muted }]}>{item.desc}</Text>
