@@ -309,12 +309,12 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
 
       <View style={[s.kpiGrid,isLandscapeDashboard&&s.landscapeFull]}>
         <View style={[s.kpiCard,darkMode&&s.kpiCardDark]}>
-          <Text style={[s.kpiIcon,{color:"#2563EB"}]}>▦</Text>
+          <Text style={[s.kpiIcon,{color:"#16A34A"}]}>▦</Text>
           <Text style={[s.kpiLabel,darkMode&&s.dashboardMuted]}>Bidhaa Hai</Text>
           <Text style={[s.kpiValue,darkMode&&{color:"#F1F5F9"}]}>{activeProducts}</Text>
         </View>
         <View style={[s.kpiCard,darkMode&&s.kpiCardDark]}>
-          <Text style={[s.kpiIcon,{color:"#A855F7"}]}>◉</Text>
+          <Text style={[s.kpiIcon,{color:"#D6A84F"}]}>◉</Text>
           <Text style={[s.kpiLabel,darkMode&&s.dashboardMuted]}>Madeni</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit style={[s.kpiValue,darkMode&&{color:"#F1F5F9"}]}>{formatTZS(debts.reduce((sum, item) => sum + item.balance, 0))}</Text>
         </View>
@@ -383,7 +383,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
                 <Text style={[s.chartYAxisValue,darkMode&&s.dashboardMuted,{top:y-6}]}>{compactMoney(value)}</Text>
               </React.Fragment>;
             })}
-            {[{points:previousPeriodChartPoints,color:"#DC4C4C",previous:true},{points:periodChartPoints,color:"#159A70",previous:false}].map(series => series.points.map((point,index) => {
+            {[{points:previousPeriodChartPoints,color:"#DC4C4C",previous:true},{points:periodChartPoints,color:"#16A34A",previous:false}].map(series => series.points.map((point,index) => {
               const plotWidth = Math.max(0, lineChartWidth - 54);
               const x = 46 + (series.points.length < 2 ? plotWidth/2 : (index/(series.points.length-1))*plotWidth);
               const y = 12 + (1 - point.amount/chartMax)*150;
@@ -452,11 +452,11 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
 
     <Modal visible={notificationsOpen} transparent animationType="fade" onRequestClose={() => setNotificationsOpen(false)}>
       <Pressable style={s.modalBackdrop} onPress={() => setNotificationsOpen(false)}>
-        <Pressable style={[s.notificationPanel,darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}]} onPress={() => {}}>
+        <Pressable style={[s.notificationPanel,darkMode&&{backgroundColor:"#102A43",borderColor:"#2B4B61"}]} onPress={() => {}}>
           <View style={s.drawerHeader}><Text style={[s.drawerTitle,darkMode&&{color:"#F4F7FA"}]}>Arifa za Biashara</Text><Pressable onPress={() => setNotificationsOpen(false)}><Text style={s.closeText}>✕</Text></Pressable></View>
           {lowStock.length === 0 && pendingSales.length === 0 && !notice ? <Text style={[s.emptyNotice,darkMode&&{color:"#F4F7FA"}]}>Hakuna arifa mpya kwa sasa.</Text> : <>
-            {lowStock.length > 0 && <Pressable onPress={() => { setNotificationsOpen(false); onNavigate("Stock"); }} style={[s.noticeRow,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={[s.noticeHeading,darkMode&&{color:"#F4F7FA"}]}>Stock inakaribia kuisha</Text><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{lowStock.length} bidhaa ziko chini ya kiwango cha kuagiza.</Text></Pressable>}
-            {pendingSales.length > 0 && <View style={[s.noticeRow,darkMode&&{backgroundColor:"#173247",borderColor:"#2B4B61"}]}><Text style={[s.noticeHeading,darkMode&&{color:"#F4F7FA"}]}>Mauzo yanasubiri kusawazishwa</Text><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{pendingSales.length} mauzo yanasubiri muunganisho wa mtandao.</Text></View>}
+            {lowStock.length > 0 && <Pressable onPress={() => { setNotificationsOpen(false); onNavigate("Stock"); }} style={[s.noticeRow,darkMode&&{backgroundColor:"#102A43",borderColor:"#2B4B61"}]}><Text style={[s.noticeHeading,darkMode&&{color:"#F4F7FA"}]}>Stock inakaribia kuisha</Text><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{lowStock.length} bidhaa ziko chini ya kiwango cha kuagiza.</Text></Pressable>}
+            {pendingSales.length > 0 && <View style={[s.noticeRow,darkMode&&{backgroundColor:"#102A43",borderColor:"#2B4B61"}]}><Text style={[s.noticeHeading,darkMode&&{color:"#F4F7FA"}]}>Mauzo yanasubiri kusawazishwa</Text><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{pendingSales.length} mauzo yanasubiri muunganisho wa mtandao.</Text></View>}
             {!!notice && <View style={s.noticeRow}><Text style={[s.noticeHeading,darkMode&&{color:"#F4F7FA"}]}>Taarifa ya mfumo</Text><Text style={[s.noticeBody,darkMode&&{color:"#F4F7FA"}]}>{notice}</Text></View>}
           </>}
         </Pressable>
@@ -470,7 +470,7 @@ const s = StyleSheet.create({
   hero: { backgroundColor: "#FFFFFF", paddingHorizontal: 13, paddingTop: 4, paddingBottom: 15 },
   topBar: { flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between", minHeight: 44, gap: 5 },
   topBarRight: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 9, flex: 1, minWidth: 0 },
-  ownerWelcomeBanner: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, minHeight: 112, borderRadius: 18, borderWidth: 1, borderColor: "#DCE5EE", backgroundColor: "#102A4C", marginTop: 12, marginBottom: 4, elevation: 2, shadowColor: "#102438", shadowOpacity: 0.12, shadowRadius: 7, shadowOffset: { width: 0, height: 3 } },
+  ownerWelcomeBanner: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, minHeight: 112, borderRadius: 18, borderWidth: 1, borderColor: "#DCE5EE", backgroundColor: "#102A4C", marginTop: 12, marginBottom: 4, elevation: 2, shadowColor: "#102A43", shadowOpacity: 0.12, shadowRadius: 7, shadowOffset: { width: 0, height: 3 } },
   ownerAvatarPicker: { position: "relative" },
   ownerAvatarPhoto: { width: 60, height: 60, borderRadius: 30 },
   ownerWelcomeAvatar: { width: 66, height: 66, borderRadius: 33, overflow: "visible", backgroundColor: "#173F70", borderWidth: 2, borderColor: "#D8B65A", alignItems: "center", justifyContent: "center" },
@@ -485,11 +485,11 @@ const s = StyleSheet.create({
   ownerRoleDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#4ADE80" },
   ownerRoleText: { color: "#F0FFF8", fontSize: 13, fontWeight: "900", letterSpacing: 1.1 },
   googleProfile: { flexDirection: "row", alignItems: "center", gap: 7, maxWidth: 190, minWidth: 0 },
-  googleAvatar: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: "#D7B56D", backgroundColor: "#E2E8F0" },
-  googleAvatarFallback: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: "#D7B56D", backgroundColor: "#102438", alignItems: "center", justifyContent: "center" },
-  googleAvatarInitial: { color: "#F2D99F", fontSize: 16, fontWeight: "900" },
+  googleAvatar: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: "#D6A84F", backgroundColor: "#E2E8F0" },
+  googleAvatarFallback: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: "#D6A84F", backgroundColor: "#102A43", alignItems: "center", justifyContent: "center" },
+  googleAvatarInitial: { color: "#F3D58A", fontSize: 16, fontWeight: "900" },
   googleProfileCopy: { flexShrink: 1, minWidth: 0 },
-  googleProfileName: { color: "#0B1F4A", fontSize: 11, fontWeight: "900" },
+  googleProfileName: { color: "#102A43", fontSize: 11, fontWeight: "900" },
   googleProfileEmail: { color: "#64748B", fontSize: 8, marginTop: 1 },
   
   
@@ -500,18 +500,18 @@ const s = StyleSheet.create({
   
   brandLogo: { width: 190, height: 110 },
   headerIcon: { width: 34, height: 34, borderRadius: 18, backgroundColor: "#EFF6FF", borderWidth: 1, borderColor: "#DBEAFE", alignItems: "center", justifyContent: "center" },
-  headerIconText: { color: "#0B1F4A", fontSize: 22, fontWeight: "900" },
+  headerIconText: { color: "#102A43", fontSize: 22, fontWeight: "900" },
   notificationDot: { position: "absolute", right: 4, top: 4, width: 7, height: 7, borderRadius: 4, backgroundColor: "#FACC15", borderWidth: 1, borderColor: "#FFFFFF" },
   heroIdentity: { flexDirection: "row", alignItems: "center", justifyContent: "flex-start", marginTop: 8, gap: 13, minHeight: 82 },
   logoUploadBanner: { width: "100%", minHeight: 82, flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 13, borderWidth: 1, borderStyle: "dashed", borderColor: "#60A5FA", backgroundColor: "#FFFFFF" },
   logoPreview: { width: 58, height: 58, borderRadius: 10, backgroundColor: "#DBEAFE", alignItems: "center", justifyContent: "center", overflow: "hidden" },
   logoUploadCopy: { flex: 1, minWidth: 0 },
-  logoUploadTitle: { color: "#0B1F4A", fontSize: 14, fontWeight: "900" },
+  logoUploadTitle: { color: "#102A43", fontSize: 14, fontWeight: "900" },
   logoUploadSubtitle: { color: "#475569", fontSize: 9, marginTop: 2 },
   heroCopy: { flex: 1 },
   ownerEmailText: { color: "#CBD5E1", fontSize: 8, marginTop: 2 },
   heroTag: { color: "#E0F2FE", fontSize: 10, fontWeight: "800", marginTop: 4 },
-  heroMedia: { width: 76, height: 76, borderRadius: 15, borderWidth: 2, borderColor: "#F2D99F", backgroundColor: "#075985", alignItems: "center", justifyContent: "center" },
+  heroMedia: { width: 76, height: 76, borderRadius: 15, borderWidth: 2, borderColor: "#F3D58A", backgroundColor: "#075985", alignItems: "center", justifyContent: "center" },
   heroImage: { width: 72, height: 72, borderRadius: 13 },
   heroPlaceholder: { color: "#155EEF", fontSize: 27, fontWeight: "900" },
   cameraBadge: { position: "absolute", right: -5, bottom: -5, width: 21, height: 21, borderRadius: 11, backgroundColor: "#15803D", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#FFFFFF" },
@@ -522,29 +522,29 @@ const s = StyleSheet.create({
   landscapeFull: { width: "100%" },
   serviceGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "space-between" },
   serviceTile: { width: "48%", minHeight: 104, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 12, justifyContent: "center", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0", elevation: 1, shadowColor: "#0F172A", shadowOpacity: 0.04, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } },
-  serviceTileDark: { backgroundColor: "#102438", borderColor: "#1D3A50" },
-  serviceAccent: { width: 26, height: 3, borderRadius: 2, backgroundColor: "#159A70", marginBottom: 8 },
-  serviceIcon: { color: "#173247", fontSize: 32, fontWeight: "900" },
+  serviceTileDark: { backgroundColor: "#102A43", borderColor: "#1D3A50" },
+  serviceAccent: { width: 26, height: 3, borderRadius: 2, backgroundColor: "#16A34A", marginBottom: 8 },
+  serviceIcon: { color: "#102A43", fontSize: 32, fontWeight: "900" },
   serviceIconDark: { color: "#DCE8F5" },
-  serviceLabel: { color: "#102438", fontSize: 13, fontWeight: "800", marginTop: 5, textAlign: "center" },
+  serviceLabel: { color: "#102A43", fontSize: 13, fontWeight: "800", marginTop: 5, textAlign: "center" },
   serviceLabelDark: { color: "#F1F5F9" },
   
   summarySection: { gap: 12, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 16, padding: 14 },
   summaryHeading: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "transparent", paddingHorizontal: 1, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: "#E2E8F0" },
-  summaryIcon: { color: "#159A70", fontSize: 25, fontWeight: "900" },
-  summaryTitle: { color: "#102438", fontSize: 16, fontWeight: "900", flex: 1 },
-  summaryPeriod: { color: "#166B50", backgroundColor: "#EAF7F1", borderRadius: 14, overflow: "hidden", paddingHorizontal: 10, paddingVertical: 5, fontSize: 10, fontWeight: "900" },
+  summaryIcon: { color: "#16A34A", fontSize: 25, fontWeight: "900" },
+  summaryTitle: { color: "#102A43", fontSize: 16, fontWeight: "900", flex: 1 },
+  summaryPeriod: { color: "#166534", backgroundColor: "#E8F5EC", borderRadius: 14, overflow: "hidden", paddingHorizontal: 10, paddingVertical: 5, fontSize: 10, fontWeight: "900" },
   summaryGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "space-between" },
   summaryTile: { width: "48%", minHeight: 112, backgroundColor: "#FFFFFF", borderRadius: 12, borderWidth: 1, borderColor: "#E2E8F0", padding: 12, justifyContent: "center" },
-  summaryTileDark: { backgroundColor: "#173247", borderColor: "#2B4B61" },
+  summaryTileDark: { backgroundColor: "#102A43", borderColor: "#2B4B61" },
   summaryTileIcon: { fontSize: 28 },
   summaryTileLabel: { color: "#475569", fontSize: 12, fontWeight: "700", marginTop: 5 },
-  summaryTileValue: { color: "#102438", fontSize: 18, fontWeight: "900", marginTop: 4 },
+  summaryTileValue: { color: "#102A43", fontSize: 18, fontWeight: "900", marginTop: 4 },
   loadingValue: { minHeight: 28, flexDirection: "row", alignItems: "center", gap: 7, marginTop: 4 },
   loadingLabel: { color: "#475569", fontSize: 10, fontWeight: "700" },
   systemCard: { backgroundColor: "#FFFFFF", borderRadius: 15, padding: 16, borderWidth: 1, borderColor: "#E2E8F0", elevation: 1, gap: 4 },
   systemHeading: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 3 },
-  systemBell: { color: "#159A70", fontSize: 25, fontWeight: "900" },
+  systemBell: { color: "#16A34A", fontSize: 25, fontWeight: "900" },
   systemRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 9, borderTopWidth: 1, borderTopColor: "#F1F5F9" },
   systemDot: { width: 8, height: 8, borderRadius: 5 },
   systemText: { flex: 1, color: "#334155", fontSize: 13, fontWeight: "700" },
@@ -553,17 +553,17 @@ const s = StyleSheet.create({
   chartCard: { backgroundColor: "#FFFFFF", borderRadius: 15, padding: 16, borderWidth: 1, borderColor: "#E2E8F0", elevation: 1 },
   quickCard: { backgroundColor: "#FFFFFF", borderRadius: 15, padding: 16, borderWidth: 1, borderColor: "#E2E8F0", elevation: 1 },
   cardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 3 },
-  cardTitle: { color: "#0B1F4A", fontSize: 14, fontWeight: "900", flexShrink: 1 },
+  cardTitle: { color: "#102A43", fontSize: 14, fontWeight: "900", flexShrink: 1 },
   chartTitleRow: { flexDirection: "row", alignItems: "center", gap: 4, flex: 1 },
-  chartTitleIcon: { color: "#0B1F4A", fontSize: 34, fontWeight: "900" },
+  chartTitleIcon: { color: "#102A43", fontSize: 34, fontWeight: "900" },
   quickTitleRow: { flexDirection: "row", alignItems: "center", gap: 5, marginBottom: 2 },
-  quickBolt: { color: "#159A70", fontSize: 27, fontWeight: "900" },
+  quickBolt: { color: "#16A34A", fontSize: 27, fontWeight: "900" },
   periodSelect: { backgroundColor: "#EFF6FF", paddingHorizontal: 7, paddingVertical: 5, borderRadius: 7 },
   periodSelectText: { color: "#155EEF", fontSize: 9, fontWeight: "900" },
   periodOptions: { position: "absolute", zIndex: 5, right: 8, top: 35, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DBEAFE", borderRadius: 7, elevation: 4 },
   periodOption: { paddingHorizontal: 12, paddingVertical: 7 },
-  periodOptionText: { color: "#0B1F4A", fontSize: 10, fontWeight: "800" },
-  chartTotal: { color: "#0B1F4A", fontSize: 13, fontWeight: "900", marginTop: 8 },
+  periodOptionText: { color: "#102A43", fontSize: 10, fontWeight: "800" },
+  chartTotal: { color: "#102A43", fontSize: 13, fontWeight: "900", marginTop: 8 },
   chartTotalRow: { minHeight: 31, flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
   chartLoadingText: { color: "#334155", fontSize: 11, fontWeight: "700" },
   chartLoadingPanel: { height: 105, marginTop: 7, borderRadius: 10, borderWidth: 1, borderColor: "#E2E8F0", backgroundColor: "#F8FAFC", alignItems: "center", justifyContent: "center", gap: 6 },
@@ -575,7 +575,7 @@ const s = StyleSheet.create({
   chartYAxis: { position: "absolute", left: 0, top: 0, bottom: 0, justifyContent: "space-between", zIndex: 3 },
   axisSmall: { color: "#64748B", fontSize: 9 },
   areaColumn: { position: "absolute", bottom: 5, width: 21, opacity: 0.13, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
-  lineSegment: { position: "absolute", height: 2.5, borderRadius: 3, zIndex: 2, backgroundColor:"#159A70" },
+  lineSegment: { position: "absolute", height: 2.5, borderRadius: 3, zIndex: 2, backgroundColor:"#16A34A" },
   lineSegmentPrevious: { backgroundColor:"#DC4C4C" },
   chartDot: { position: "absolute", width: 7, height: 7, borderRadius: 4, backgroundColor: "#FFFFFF", borderWidth: 2, zIndex: 3 },
   chartCallout: { position: "absolute", top: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderRadius: 8, paddingHorizontal: 4, paddingVertical: 2, zIndex: 4 },
@@ -592,37 +592,37 @@ const s = StyleSheet.create({
   alertText: { color: "#5B4826", fontSize: 11, paddingVertical: 3 },
   alertLink: { color: "#8A5A00", fontSize: 11, fontWeight: "900", marginTop: 5 },
   bottomNav: { flexDirection: "row", gap: 4, justifyContent: "space-between", padding: 6, borderRadius: 14, borderWidth: 1, borderColor: "#E2E8F0", backgroundColor: "#F8FAFC" },
-  bottomNavDark: { backgroundColor: "#102438", borderColor: "#1D3A50" },
+  bottomNavDark: { backgroundColor: "#102A43", borderColor: "#1D3A50" },
   bottomNavItem: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingVertical: 5, paddingHorizontal: 2 },
-  bottomNavItemDark: { backgroundColor: "#173247" },
-  bottomNavIcon: { color: "#173247", fontSize: 20 },
+  bottomNavItemDark: { backgroundColor: "#102A43" },
+  bottomNavIcon: { color: "#102A43", fontSize: 20 },
   bottomNavLabel: { color: "#334155", fontSize: 10, fontWeight: "800", textAlign: "center", marginTop: 2 },
   bottomNavTextDark: { color: "#F1F5F9" },
   footer: { backgroundColor: "#FFFFFF", borderRadius: 12, padding: 11, flexDirection: "row", alignItems: "center", gap: 9, borderWidth: 1, borderColor: "#E2E8F0" },
-  footerLogo: { color: "#F2D99F", fontSize: 23, fontWeight: "900" },
+  footerLogo: { color: "#F3D58A", fontSize: 23, fontWeight: "900" },
   footerCopy: { flex: 1 },
-  footerName: { color: "#0B1F4A", fontSize: 11, fontWeight: "900" },
-  footerTag: { color: "#159A70", fontSize: 10, fontWeight: "700", marginTop: 3 },
-  footerValue: { color: "#166B50", fontSize: 11, fontWeight: "900" },
+  footerName: { color: "#102A43", fontSize: 11, fontWeight: "900" },
+  footerTag: { color: "#16A34A", fontSize: 10, fontWeight: "700", marginTop: 3 },
+  footerValue: { color: "#166534", fontSize: 11, fontWeight: "900" },
   goalCard: { width: "100%", backgroundColor: "#FFFFFF", borderRadius: 15, padding: 16, borderWidth: 1, borderColor: "#E2E8F0", elevation: 1, overflow: "hidden" },
   goalHeading: { flexDirection: "row", alignItems: "center", gap: 8 },
-  goalIcon: { color: "#159A70", fontSize: 30, fontWeight: "900" },
-  goalTitle: { color: "#102438", fontSize: 15, fontWeight: "900" },
-  goalMessage: { color: "#102438", fontSize: 16, fontWeight: "900", marginTop: 8 },
+  goalIcon: { color: "#16A34A", fontSize: 30, fontWeight: "900" },
+  goalTitle: { color: "#102A43", fontSize: 15, fontWeight: "900" },
+  goalMessage: { color: "#102A43", fontSize: 16, fontWeight: "900", marginTop: 8 },
   goalBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12, minHeight: 76 },
-  goalButton: { backgroundColor: "#159A70", borderRadius: 22, paddingHorizontal: 19, paddingVertical: 10, elevation: 2 },
+  goalButton: { backgroundColor: "#16A34A", borderRadius: 22, paddingHorizontal: 19, paddingVertical: 10, elevation: 2 },
   goalButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   goalChart: { flexDirection: "row", alignItems: "flex-end", gap: 6, height: 72, paddingRight: 15 },
   goalBar: { width: 13, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
-  goalArrow: { position: "absolute", right: -2, top: -2, color: "#159A70", fontSize: 50, fontWeight: "900" },
+  goalArrow: { position: "absolute", right: -2, top: -2, color: "#16A34A", fontSize: 50, fontWeight: "900" },
   footerPrivacy: { color: "#64748B", fontSize: 9, marginTop: 3 },
 
   notice: { color: "#166534", backgroundColor: "#DCFCE7", padding: 10, borderRadius: 9, fontSize: 10 },
   modalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(5,15,35,0.58)" },
-  drawer: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 23, borderTopRightRadius: 23, padding: 19, paddingBottom: 30, borderTopWidth: 3, borderColor: "#D7B56D" },
+  drawer: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 23, borderTopRightRadius: 23, padding: 19, paddingBottom: 30, borderTopWidth: 3, borderColor: "#D6A84F" },
   drawerHandle: { width: 42, height: 5, borderRadius: 4, backgroundColor: "#CBD5E1", alignSelf: "center", marginBottom: 17 },
   drawerHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  drawerTitle: { color: "#0B1F4A", fontSize: 19, fontWeight: "900" },
+  drawerTitle: { color: "#102A43", fontSize: 19, fontWeight: "900" },
   closeText: { color: "#334155", fontSize: 17, fontWeight: "900" },
   drawerBusiness: { color: "#64748B", fontSize: 12, fontWeight: "700", marginTop: 5, marginBottom: 15 },
   drawerSection: { color: "#64748B", fontSize: 10, fontWeight: "900", letterSpacing: 1.1, marginTop: 9, marginBottom: 4 },
@@ -630,9 +630,9 @@ const s = StyleSheet.create({
   drawerRowText: { color: "#243B53", fontSize: 13, fontWeight: "800" },
   drawerChevron: { color: "#94A3B8", fontSize: 21 },
   drawerFoot: { color: "#8A6415", fontSize: 10, fontWeight: "800", textAlign: "center", marginTop: 17 },
-  notificationPanel: { backgroundColor: "#FFFFFF", margin: 18, borderRadius: 18, padding: 17, borderTopWidth: 3, borderColor: "#D7B56D" },
+  notificationPanel: { backgroundColor: "#FFFFFF", margin: 18, borderRadius: 18, padding: 17, borderTopWidth: 3, borderColor: "#D6A84F" },
   noticeRow: { backgroundColor: "#F8FAFC", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 11, padding: 12, marginTop: 10 },
-  noticeHeading: { color: "#0B1F4A", fontSize: 13, fontWeight: "900" },
+  noticeHeading: { color: "#102A43", fontSize: 13, fontWeight: "900" },
   noticeBody: { color: "#475569", fontSize: 12, lineHeight: 18, marginTop: 4 },
   emptyNotice: { color: "#64748B", fontSize: 13, paddingVertical: 22, textAlign: "center" },
 
@@ -665,7 +665,7 @@ const s = StyleSheet.create({
   actionLabel: { color:"#243B53", fontSize:10, fontWeight:"700", textAlign:"center" },
   executiveHeading: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8 },
   executiveCaption: { color:"#64748B", fontSize:11, marginTop:8 },
-  executiveAmount: { color:"#102438", fontSize:27, fontWeight:"900", marginTop:5 },
+  executiveAmount: { color:"#102A43", fontSize:27, fontWeight:"900", marginTop:5 },
   executiveMeta: { flexDirection:"row", alignItems:"center", gap:8, marginTop:8 },
   executiveTrend: { borderRadius:14, paddingHorizontal:9, paddingVertical:4 },
   executiveTrendUp: { backgroundColor:"#DCFCE7" },
@@ -676,12 +676,12 @@ const s = StyleSheet.create({
   executiveTrendTextDown: { color:"#B91C1C" },
   executiveTrendTextNeutral: { color:"#475569" },
   executiveCompare: { color:"#64748B", fontSize:10 },
-  liveStatus: { flexDirection:"row", alignItems:"center", gap:5, backgroundColor:"#EAF7F1", borderRadius:12, paddingHorizontal:8, paddingVertical:4 },
-  liveDot: { width:6, height:6, borderRadius:4, backgroundColor:"#159A70" },
-  liveStatusText: { color:"#166B50", fontSize:9, fontWeight:"900" },
+  liveStatus: { flexDirection:"row", alignItems:"center", gap:5, backgroundColor:"#E8F5EC", borderRadius:12, paddingHorizontal:8, paddingVertical:4 },
+  liveDot: { width:6, height:6, borderRadius:4, backgroundColor:"#16A34A" },
+  liveStatusText: { color:"#166534", fontSize:9, fontWeight:"900" },
   periodTabs: { flexDirection:"row", gap:6, marginTop:14 },
   periodTab: { flex:1, alignItems:"center", justifyContent:"center", minHeight:32, borderRadius:8, backgroundColor:"#F1F5F9" },
-  periodTabActive: { backgroundColor:"#173247" },
+  periodTabActive: { backgroundColor:"#102A43" },
   periodTabDark: { backgroundColor:"#17293E" },
   periodTabText: { color:"#475569", fontSize:11, fontWeight:"800" },
   periodTabTextActive: { color:"#FFFFFF" },
@@ -690,15 +690,15 @@ const s = StyleSheet.create({
   chartGridRule: { position:"absolute", left:44, right:4, height:1, backgroundColor:"#E7EDF3" },
   chartGridRuleDark: { backgroundColor:"#26394B" },
   chartYAxisValue: { position:"absolute", left:0, width:38, color:"#8290A0", fontSize:9, fontWeight:"700", textAlign:"right" },
-  linePoint: { position:"absolute", width:9, height:9, marginLeft:-4.5, marginTop:-4.5, borderRadius:6, backgroundColor:"#FFFFFF", borderWidth:2.5, borderColor:"#159A70", zIndex:3 },
+  linePoint: { position:"absolute", width:9, height:9, marginLeft:-4.5, marginTop:-4.5, borderRadius:6, backgroundColor:"#FFFFFF", borderWidth:2.5, borderColor:"#16A34A", zIndex:3 },
   linePointPrevious: { borderColor:"#DC4C4C" },
-  linePointLatest: { width:12, height:12, marginLeft:-6, marginTop:-6, backgroundColor:"#159A70", borderColor:"#D6B66E", borderWidth:2.5 },
+  linePointLatest: { width:12, height:12, marginLeft:-6, marginTop:-6, backgroundColor:"#16A34A", borderColor:"#D6A84F", borderWidth:2.5 },
   linePointDark: { backgroundColor:"#0D1D2D" },
   lineAxisLabel: { position:"absolute", bottom:4, width:24, color:"#64748B", fontSize:9, fontWeight:"700", textAlign:"center" },
   chartLegendRow: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", marginTop:2 },
   chartLegendLeft: { flexDirection:"row", alignItems:"center", gap:10, flexWrap:"wrap" },
   chartLegendItem: { flexDirection:"row", alignItems:"center", gap:5 },
-  chartLegendStroke: { width:18, height:3, borderRadius:2, backgroundColor:"#159A70" },
+  chartLegendStroke: { width:18, height:3, borderRadius:2, backgroundColor:"#16A34A" },
   chartLegendStrokePrevious: { width:18, height:3, borderRadius:2, backgroundColor:"#DC4C4C" },
   chartLegendText: { color:"#64748B", fontSize:10, fontWeight:"700" },
   weekTotal: { color:"#15803D", fontSize:12, fontWeight:"900" },
