@@ -478,7 +478,6 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
         <Pressable onPress={() => onNavigate("Stock")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>▣</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Stock</Text></Pressable>
         <Pressable onPress={() => onNavigate("Reports")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>▤</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Ripoti</Text></Pressable>
         <Pressable onPress={() => onNavigate("Settings")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>⚙</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Zaidi</Text></Pressable>
-      </View>
       </View>}
       <Text style={[s.footerPrivacyNew,darkMode&&s.dashboardMuted]}>Your Business, Your Data, Your Privacy.</Text>
     </View>
