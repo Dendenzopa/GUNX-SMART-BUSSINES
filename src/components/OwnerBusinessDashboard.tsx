@@ -334,6 +334,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
         <Text style={[s.salesHeroFoot,darkMode&&s.dashboardMuted]}>{todaySales.length} miamala leo · Jana {formatTZS(yesterdayTotal)} · {refundsLoaded ? "NET baada ya marejesho" : "GROSS · marejesho yanasubiri"}</Text>
       </View>
 
+      <View style={[s.kpiSticky,darkMode&&s.kpiStickyDark]}>
       <View style={[s.kpiGrid,isLandscapeDashboard&&s.landscapeFull]}>
         <View style={[s.kpiCard,isLandscapeDashboard?s.kpiCardLandscape:s.kpiCardPortrait,darkMode&&s.kpiCardDark]}>
           <Text style={[s.kpiIcon,{color:"#16A34A"}]}>▦</Text>
@@ -355,6 +356,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           <Text style={[s.kpiLabel,darkMode&&s.dashboardMuted]}>Bidhaa Chini</Text>
           <Text style={[s.kpiValue,darkMode&&{color:"#F1F5F9"}]}>{lowStock.length}</Text>
         </View>
+      </View>
       </View>
 
       <View style={[s.sectionCard,darkMode&&s.sectionCardDark,isLandscapeDashboard&&s.landscapeHalf]}>
@@ -712,7 +714,9 @@ const s = StyleSheet.create({
   deltaText: { fontSize:10, fontWeight:"800" },
   deltaPositiveText: { color:"#15803D" },
   deltaNegativeText: { color:"#B91C1C" },
-  kpiGrid: { flexDirection:"row", flexWrap:"wrap", justifyContent:"space-between", gap:8, marginBottom:13 },
+  kpiSticky: ({ position:"sticky", top:0, zIndex:50, width:"100%", backgroundColor:"#F3F6FA", paddingTop:7, paddingBottom:7, borderBottomWidth:1, borderBottomColor:"#DCE5EE", elevation:8, shadowColor:"#0B1B30", shadowOpacity:0.08, shadowRadius:6, shadowOffset:{width:0,height:3} } as any),
+  kpiStickyDark: { backgroundColor:"#081522", borderBottomColor:"#233B54" },
+  kpiGrid: { flexDirection:"row", flexWrap:"wrap", justifyContent:"space-between", gap:8, marginBottom:0 },
   kpiCard: { flex:1, minWidth:0, backgroundColor:"#F6F8FB", borderColor:"#DDE4EC", borderWidth:1, borderRadius:12, padding:10, gap:4 },
   kpiCardLandscape: { flexGrow:1, flexBasis:0, minHeight:94, padding:14, borderRadius:15 },
   kpiCardPortrait: { flexGrow:0, flexBasis:"48%", width:"48%" },
