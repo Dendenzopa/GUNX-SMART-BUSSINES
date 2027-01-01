@@ -350,6 +350,11 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           <Text style={[s.kpiLabel,darkMode&&s.dashboardMuted]}>Thamani ya Stock</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit style={[s.kpiValue,darkMode&&{color:"#F1F5F9"}]}>{formatTZS(stockValue)}</Text>
         </View>
+        <View style={[s.kpiCard,isLandscapeDashboard?s.kpiCardLandscape:s.kpiCardPortrait,darkMode&&s.kpiCardDark]}>
+          <Text style={[s.kpiIcon,{color:"#D97706"}]}>!</Text>
+          <Text style={[s.kpiLabel,darkMode&&s.dashboardMuted]}>Bidhaa Chini</Text>
+          <Text style={[s.kpiValue,darkMode&&{color:"#F1F5F9"}]}>{lowStock.length}</Text>
+        </View>
       </View>
 
       <View style={[s.sectionCard,darkMode&&s.sectionCardDark,isLandscapeDashboard&&s.landscapeHalf]}>
