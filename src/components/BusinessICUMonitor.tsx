@@ -17,19 +17,23 @@ type Props = {
 const money = (value: number) => "TZS " + Math.round(value).toLocaleString("en-TZ");
 const dayKey = (date: Date) => date.toLocaleDateString("en-CA", { timeZone: "Africa/Dar_es_Salaam" });
 
-function ecgSegments(values: number[], color: string) {
-  const samples = values.length ? values : [0, 0];
-  const min = Math.min(...samples);
-  const max = Math.max(...samples);
+function ecgSegments(values: Array<number | null>, color: string) {
+  const finiteValues = values.filter((value): value is number => value !== null && Number.isFinite(value));
+  if (finiteValues.length < 2) return [];
+  const min = Math.min(...finiteValues);
+  const max = Math.max(...finiteValues);
   const span = max - min || 1;
-  const points = samples.map((value, index) => [
-    (index / Math.max(1, samples.length - 1)) * 480,
+  const points = values.map((value, index) => value === null || !Number.isFinite(value) ? null : [
+    (index / Math.max(1, values.length - 1)) * 480,
     36 - ((value - min) / span) * 28
-  ] as [number, number]);
+  ] as [number, number] | null);
   const segments: React.ReactNode[] = [];
   for (let i = 0; i < points.length - 1; i++) {
-    const [x1, y1] = points[i];
-    const [x2, y2] = points[i + 1];
+    const start = points[i];
+    const end = points[i + 1];
+    if (!start || !end) continue;
+    const [x1, y1] = start;
+    const [x2, y2] = end;
     const dx = x2 - x1;
     const dy = y2 - y1;
     const length = Math.sqrt(dx * dx + dy * dy);
@@ -45,7 +49,7 @@ function ecgSegments(values: number[], color: string) {
   return segments;
 }
 
-function Wave({ points, color }: { points: number[]; color: string }) {
+function Wave({ points, color }: { points: Array<number | null>; color: string }) {
   const offset = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(offset, { toValue: -480, duration: 8400, useNativeDriver: true }));
@@ -118,7 +122,7 @@ export default function BusinessICUMonitor({ sales, products, expenses, refunds,
       {[
         { label: labels[0], value: money(data.todayRevenue), color: "#35D399", wave: data.trend },
         { label: labels[1], value: data.totalUnits.toLocaleString("en-TZ") + " pcs", color: "#FBBF24", wave: products.map(p => Math.max(0, p.stockQuantity)).slice(0, 7) },
-        { label: labels[2], value: data.todayProfit === null ? (sw ? "Haijapatikana" : "Unavailable") : money(data.todayProfit), color: "#38BDF8", wave: data.profitTrend.map(value => value ?? 0) },
+        { label: labels[2], value: data.todayProfit === null ? (sw ? "Haijapatikana" : "Unavailable") : money(data.todayProfit), color: "#38BDF8", wave: data.profitTrend },
         { label: labels[3], value: data.risk + "%", color: data.risk > 35 ? "#F87171" : "#FBBF24", wave: Array(7).fill(data.risk) }
       ].map((item, index) => <View key={item.label} style={[styles.kpi, panel]}>
         <Text style={[styles.kpiLabel, { color: muted }]}>{item.label}</Text>
@@ -132,7 +136,7 @@ export default function BusinessICUMonitor({ sales, products, expenses, refunds,
       {[
         { name: sw ? "ECG ya Mauzo" : "Sales ECG", desc: sw ? "Mauzo ya siku 7" : "7-day sales trend", points: data.trend, color: "#35D399" },
         { name: sw ? "ECG ya Stock" : "Stock ECG", desc: sw ? "Bidhaa zinazopatikana" : "Available inventory", points: products.slice(0, 7).map(p => p.stockQuantity), color: "#FBBF24" },
-        { name: sw ? "ECG ya Faida" : "Profit ECG", desc: sw ? "Faida ya leo" : "Today's gross profit", points: data.profitTrend.map(value => value ?? 0), color: "#38BDF8" },
+        { name: sw ? "ECG ya Faida" : "Profit ECG", desc: sw ? "Faida halisi ya siku 7 baada ya matumizi na marejesho" : "7-day net profit after expenses and refunds", points: data.profitTrend, color: "#38BDF8" },
         { name: sw ? "ECG ya Hatari" : "Risk ECG", desc: sw ? "Kiwango cha stock alert" : "Stock alert ratio", points: Array(7).fill(data.risk), color: "#F87171" }
       ].map(item => <View key={item.name} style={[styles.channel, panel]}>
         <View style={styles.channelHeader}><Text style={[styles.channelTitle, { color: fg }]}>{item.name}</Text><View style={[styles.channelDot, { backgroundColor: item.color }]} /></View>
