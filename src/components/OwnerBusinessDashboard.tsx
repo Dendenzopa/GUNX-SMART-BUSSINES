@@ -257,12 +257,29 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   const compactMoney = (amount: number) => amount >= 1000000 ? (amount / 1000000).toFixed(1) + "M" : amount >= 1000 ? Math.round(amount / 1000) + "k" : String(Math.round(amount));
   const hasNotices = lowStock.length > 0 || pendingSales.length > 0 || online === false || Boolean(notice);
 
-  return <View onLayout={event => setDashboardWidth(event.nativeEvent.layout.width)} style={[s.container,darkMode&&{backgroundColor:"#081522"}]}>
-    <View style={[s.hero,darkMode&&{backgroundColor:"#081522"}]}>
+  return <View onLayout={event => setDashboardWidth(event.nativeEvent.layout.width)} style={[s.shell,darkMode&&s.shellDark,isLandscapeDashboard&&s.shellLandscape]}>
+    {isLandscapeDashboard && <View style={[s.sidebar,darkMode&&s.sidebarDark]}>
+      <View style={s.sidebarBrand}><Text style={s.sidebarBrandMark}>G</Text><View><Text style={s.sidebarBrandName}>GUNX</Text><Text style={s.sidebarBrandSub}>SMART BUSINESS</Text></View></View>
+      <Text style={s.sidebarSection}>BUSINESS MENU</Text>
+      <View style={s.sidebarNav}>
+        <View style={s.sidebarActive}><Text style={s.sidebarActiveIcon}>⌂</Text><Text style={s.sidebarActiveText}>Dashboard</Text></View>
+        <Pressable onPress={() => onNavigate("POS")} style={s.sidebarItem}><Text style={s.sidebarIcon}>▣</Text><Text style={s.sidebarText}>POS & Mauzo</Text></Pressable>
+        <Pressable onPress={() => onNavigate("Stock")} style={s.sidebarItem}><Text style={s.sidebarIcon}>▤</Text><Text style={s.sidebarText}>Stock</Text></Pressable>
+        <Pressable onPress={() => onNavigate("Staff")} style={s.sidebarItem}><Text style={s.sidebarIcon}>♟</Text><Text style={s.sidebarText}>Wafanyakazi</Text></Pressable>
+        <Pressable onPress={() => onNavigate("Expenses")} style={s.sidebarItem}><Text style={s.sidebarIcon}>◈</Text><Text style={s.sidebarText}>Matumizi</Text></Pressable>
+        <Pressable onPress={() => onNavigate("Debts")} style={s.sidebarItem}><Text style={s.sidebarIcon}>◉</Text><Text style={s.sidebarText}>Madeni</Text></Pressable>
+        <Pressable onPress={() => onNavigate("Reports")} style={s.sidebarItem}><Text style={s.sidebarIcon}>▥</Text><Text style={s.sidebarText}>Ripoti</Text></Pressable>
+        <Pressable onPress={() => onNavigate("Settings")} style={s.sidebarItem}><Text style={s.sidebarIcon}>⚙</Text><Text style={s.sidebarText}>Mipangilio</Text></Pressable>
+      </View>
+      <View style={s.sidebarFooter}><Text style={s.sidebarFooterTitle}>YOUR BUSINESS</Text><Text style={s.sidebarFooterCopy}>Your Data. Your Privacy.</Text></View>
+    </View>}
+    <View style={s.dashboardMain}>
+    <View style={[s.hero,darkMode&&{backgroundColor:"#081522"},isLandscapeDashboard&&s.heroLandscape]}>
       <View style={s.topBar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Fungua mipangilio" onPress={() => onNavigate("Settings")} style={s.headerIcon}>
+        {!isLandscapeDashboard && <Pressable accessibilityRole="button" accessibilityLabel="Fungua mipangilio" onPress={() => onNavigate("Settings")} style={s.headerIcon}>
           <Text style={s.headerIconText}>☰</Text>
-        </Pressable>
+        </Pressable>}
+        <View style={s.commandTitleWrap}><Text style={[s.commandTitle,darkMode&&{color:"#F8FAFC"}]}>Business Command Center</Text><Text style={s.commandSubtitle}>Muhtasari wa biashara yako kwa wakati halisi</Text></View>
         <View style={s.topBarRight}>
           
           <Pressable accessibilityLabel="Arifa za biashara" onPress={() => setNotificationsOpen(true)} style={s.headerIcon}>
@@ -378,7 +395,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           ))}
         </View>
       </View>
-      <View style={[s.sectionCard,darkMode&&s.sectionCardDark,isLandscapeDashboard&&s.landscapeFull]}>
+      <View style={[s.sectionCard,darkMode&&s.sectionCardDark,isLandscapeDashboard&&s.landscapeHalf]}>
         <View style={s.sectionHeadingRow}>
           <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Live Sales Line Graph</Text>
           <Text style={[s.weekTotal,darkMode&&{color:"#6EE7B7"}]}>{formatTZS(executiveSalesTotal)}</Text>
@@ -423,7 +440,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
         </> : <View style={s.chartLoadingPanel}><ActivityIndicator size="large" color={darkMode ? "#6EE7B7" : "#15803D"}/><Text style={[s.chartLoadingText,darkMode&&s.dashboardMuted]}>Tunasoma taarifa za mauzo...</Text></View>}
       </View>
 
-      <View style={[s.sectionCard,darkMode&&s.sectionCardDark,isLandscapeDashboard&&s.landscapeFull]}>
+      <View style={[s.sectionCard,darkMode&&s.sectionCardDark,isLandscapeDashboard&&s.landscapeHalf]}>
         <View style={s.sectionHeadingRow}>
           <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Zinahitaji Uangalizi</Text>
           {(lowStock.length > 0 || pendingSales.length > 0) && <View style={s.noticeCount}><Text style={s.noticeCountText}>{lowStock.length + pendingSales.length}</Text></View>}
@@ -450,14 +467,16 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
             </View>}
           </>}      </View>
 
-      <View style={[s.bottomNavNew,darkMode&&s.bottomNavDark,isLandscapeDashboard&&s.landscapeFull]}>
+      {!isLandscapeDashboard && <View style={[s.bottomNavNew,darkMode&&s.bottomNavDark]}>
         <View style={[s.bottomNavNewItem,s.bottomNavNewActive]}><Text style={s.bottomNavNewIcon}>⌂</Text><Text style={s.bottomNavNewLabel}>Nyumbani</Text></View>
         <Pressable onPress={() => onNavigate("POS")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>🛒</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>POS</Text></Pressable>
         <Pressable onPress={() => onNavigate("Stock")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>▣</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Stock</Text></Pressable>
         <Pressable onPress={() => onNavigate("Reports")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>▤</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Ripoti</Text></Pressable>
         <Pressable onPress={() => onNavigate("Settings")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>⚙</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Zaidi</Text></Pressable>
       </View>
+      </View>}
       <Text style={[s.footerPrivacyNew,darkMode&&s.dashboardMuted]}>Your Business, Your Data, Your Privacy.</Text>
+    </View>
     </View>
 
     <Modal visible={notificationsOpen} transparent animationType="fade" onRequestClose={() => setNotificationsOpen(false)}>
@@ -477,6 +496,31 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
 
 const s = StyleSheet.create({
   container: { backgroundColor: "#FFFFFF", paddingBottom: 20, gap: 0 },
+  shell: { backgroundColor:"#F3F6FA", width:"100%" },
+  shellDark: { backgroundColor:"#081522" },
+  shellLandscape: { flexDirection:"row", alignItems:"stretch", minHeight:"100%" },
+  dashboardMain: { flex:1, minWidth:0 },
+  sidebar: { width:218, backgroundColor:"#0B1B30", paddingHorizontal:15, paddingTop:22, paddingBottom:18, minHeight:"100%", borderRightWidth:1, borderRightColor:"#1D3550" },
+  sidebarDark: { backgroundColor:"#071321", borderRightColor:"#233B54" },
+  sidebarBrand: { flexDirection:"row", alignItems:"center", gap:10, paddingHorizontal:5, paddingBottom:25, borderBottomWidth:1, borderBottomColor:"#29415A" },
+  sidebarBrandMark: { width:40, height:40, borderRadius:13, textAlign:"center", textAlignVertical:"center", overflow:"hidden", backgroundColor:"#0E765B", color:"#FFFFFF", fontSize:27, fontWeight:"900", borderWidth:1, borderColor:"#D6A84F" },
+  sidebarBrandName: { color:"#FFFFFF", fontSize:18, fontWeight:"900", letterSpacing:1.5 },
+  sidebarBrandSub: { color:"#9FB3C8", fontSize:8, fontWeight:"800", letterSpacing:1.2, marginTop:2 },
+  sidebarSection: { color:"#7990A8", fontSize:9, fontWeight:"900", letterSpacing:1.4, marginTop:25, marginBottom:10, paddingHorizontal:8 },
+  sidebarNav: { gap:6 },
+  sidebarActive: { flexDirection:"row", alignItems:"center", gap:12, minHeight:45, borderRadius:11, paddingHorizontal:12, backgroundColor:"#0E765B", borderWidth:1, borderColor:"#269C79" },
+  sidebarActiveIcon: { color:"#FFFFFF", fontSize:20, width:20, textAlign:"center" },
+  sidebarActiveText: { color:"#FFFFFF", fontSize:12, fontWeight:"900" },
+  sidebarItem: { flexDirection:"row", alignItems:"center", gap:12, minHeight:44, borderRadius:10, paddingHorizontal:12 },
+  sidebarIcon: { color:"#9DB2C7", fontSize:18, width:20, textAlign:"center" },
+  sidebarText: { color:"#D6E0EA", fontSize:12, fontWeight:"700" },
+  sidebarFooter: { marginTop:"auto", padding:12, borderRadius:12, borderWidth:1, borderColor:"#29415A", backgroundColor:"#102A43" },
+  sidebarFooterTitle: { color:"#D6A84F", fontSize:9, fontWeight:"900", letterSpacing:1 },
+  sidebarFooterCopy: { color:"#B9C9D8", fontSize:10, marginTop:5 },
+  commandTitleWrap: { flex:1, minWidth:0, paddingLeft:4 },
+  commandTitle: { color:"#102A43", fontSize:16, fontWeight:"900" },
+  commandSubtitle: { color:"#718096", fontSize:10, marginTop:2 },
+  heroLandscape: { paddingHorizontal:22, paddingTop:12, paddingBottom:14, borderBottomWidth:1, borderBottomColor:"#DCE5EE" },
   hero: { backgroundColor: "#FFFFFF", paddingHorizontal: 13, paddingTop: 4, paddingBottom: 15 },
   topBar: { flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between", minHeight: 44, gap: 5 },
   topBarRight: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 9, flex: 1, minWidth: 0 },
@@ -532,7 +576,7 @@ const s = StyleSheet.create({
   cameraBadge: { position: "absolute", right: -5, bottom: -5, width: 21, height: 21, borderRadius: 11, backgroundColor: "#15803D", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#FFFFFF" },
   cameraBadgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
   lowerContent: { backgroundColor: "#FFFFFF", paddingHorizontal: 14, paddingTop: 14, gap: 14 },
-  lowerContentLandscape: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between" },
+  lowerContentLandscape: { flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", justifyContent: "space-between", paddingHorizontal:22, paddingTop:20, columnGap:0, rowGap:2 },
   landscapeHalf: { width: "48%" },
   landscapeFull: { width: "100%" },
   serviceGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "space-between" },
@@ -666,13 +710,13 @@ const s = StyleSheet.create({
   deltaNegativeText: { color:"#B91C1C" },
   kpiGrid: { flexDirection:"row", flexWrap:"wrap", justifyContent:"space-between", gap:8, marginBottom:13 },
   kpiCard: { flex:1, minWidth:0, backgroundColor:"#F6F8FB", borderColor:"#DDE4EC", borderWidth:1, borderRadius:12, padding:10, gap:4 },
-  kpiCardLandscape: { flexGrow:1, flexBasis:0 },
+  kpiCardLandscape: { flexGrow:1, flexBasis:0, minHeight:94, padding:14, borderRadius:15 },
   kpiCardPortrait: { flexGrow:0, flexBasis:"48%", width:"48%" },
   kpiCardDark: { backgroundColor:"#17293E", borderColor:"#233B54" },
   kpiIcon: { fontSize:19, fontWeight:"900" },
   kpiLabel: { color:"#566679", fontSize:10, fontWeight:"700" },
   kpiValue: { color:"#0F1B2A", fontSize:14, fontWeight:"900" },
-  sectionCard: { backgroundColor:"#FFFFFF", borderColor:"#DDE4EC", borderWidth:1, borderRadius:16, padding:14, marginBottom:13 },
+  sectionCard: { backgroundColor:"#FFFFFF", borderColor:"#DDE4EC", borderWidth:1, borderRadius:16, padding:16, marginBottom:13, minWidth:0, elevation:1, shadowColor:"#0B1B30", shadowOpacity:0.04, shadowRadius:7, shadowOffset:{width:0,height:2} },
   sectionCardDark: { backgroundColor:"#122234", borderColor:"#233B54" },
   sectionTitle: { color:"#0F1B2A", fontSize:15, fontWeight:"800" },
   sectionHeadingRow: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8, marginBottom:12 },
