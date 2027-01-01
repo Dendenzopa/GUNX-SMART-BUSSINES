@@ -287,7 +287,17 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           </View>
         </View>
         <View style={s.ownerWelcomeCopy}>
-          <Text style={s.ownerWelcome}>Karibu Tena!</Text>
+          <View style={s.ownerGreetingRow}>
+            <View accessibilityLabel="Google" style={s.googleMark}>
+              <Text style={s.googleMarkLetter}>G</Text>
+              <View style={s.googleMarkDots}>
+                <View style={[s.googleMarkDot,{backgroundColor:"#EA4335"}]}/>
+                <View style={[s.googleMarkDot,{backgroundColor:"#FBBC05"}]}/>
+                <View style={[s.googleMarkDot,{backgroundColor:"#34A853"}]}/>
+              </View>
+            </View>
+            <Text style={s.ownerWelcome}>Karibu,</Text>
+          </View>
           <Text numberOfLines={1} style={s.ownerProfileName}>{ownerName}</Text>
           {!!ownerEmail && <Text numberOfLines={1} style={s.ownerProfileEmail}>{ownerEmail}</Text>}
           <View style={s.ownerRoleBadge}><View style={s.ownerRoleDot}/><Text style={s.ownerRoleText}>BUSINESS OWNER</Text></View>
@@ -308,17 +318,17 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
       </View>
 
       <View style={[s.kpiGrid,isLandscapeDashboard&&s.landscapeFull]}>
-        <View style={[s.kpiCard,darkMode&&s.kpiCardDark]}>
+        <View style={[s.kpiCard,isLandscapeDashboard?s.kpiCardLandscape:s.kpiCardPortrait,darkMode&&s.kpiCardDark]}>
           <Text style={[s.kpiIcon,{color:"#16A34A"}]}>▦</Text>
           <Text style={[s.kpiLabel,darkMode&&s.dashboardMuted]}>Bidhaa Hai</Text>
           <Text style={[s.kpiValue,darkMode&&{color:"#F1F5F9"}]}>{activeProducts}</Text>
         </View>
-        <View style={[s.kpiCard,darkMode&&s.kpiCardDark]}>
+        <View style={[s.kpiCard,isLandscapeDashboard?s.kpiCardLandscape:s.kpiCardPortrait,darkMode&&s.kpiCardDark]}>
           <Text style={[s.kpiIcon,{color:"#D6A84F"}]}>◉</Text>
           <Text style={[s.kpiLabel,darkMode&&s.dashboardMuted]}>Madeni</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit style={[s.kpiValue,darkMode&&{color:"#F1F5F9"}]}>{formatTZS(debts.reduce((sum, item) => sum + item.balance, 0))}</Text>
         </View>
-        <View style={[s.kpiCard,darkMode&&s.kpiCardDark]}>
+        <View style={[s.kpiCard,isLandscapeDashboard?s.kpiCardLandscape:s.kpiCardPortrait,darkMode&&s.kpiCardDark]}>
           <Text style={[s.kpiIcon,{color:"#D69E0B"}]}>▣</Text>
           <Text style={[s.kpiLabel,darkMode&&s.dashboardMuted]}>Thamani ya Stock</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit style={[s.kpiValue,darkMode&&{color:"#F1F5F9"}]}>{formatTZS(stockValue)}</Text>
@@ -478,6 +488,11 @@ const s = StyleSheet.create({
   ownerCrownBadge: { position: "absolute", top: -5, right: -5, width: 25, height: 25, borderRadius: 13, backgroundColor: "#EAB308", borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   ownerCrownBadgeText: { color: "#0F172A", fontSize: 18, fontWeight: "900" },
   ownerWelcomeCopy: { flex: 1, minWidth: 0 },
+  ownerGreetingRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  googleMark: { width: 23, height: 23, borderRadius: 12, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", position: "relative" },
+  googleMarkLetter: { color: "#4285F4", fontSize: 19, fontWeight: "900", lineHeight: 22 },
+  googleMarkDots: { position: "absolute", right: -2, bottom: -1, flexDirection: "row", gap: 1, backgroundColor: "#102A4C", padding: 1, borderRadius: 5 },
+  googleMarkDot: { width: 4, height: 4, borderRadius: 2 },
   ownerWelcome: { color: "#E9C96D", fontSize: 15, fontWeight: "900", letterSpacing: 0.3 },
   ownerProfileName: { color: "#FFFFFF", fontSize: 19, fontWeight: "900", marginTop: 3, letterSpacing: 0.1 },
   ownerProfileEmail: { color: "#F1F5F9", fontSize: 11, fontWeight: "600", marginTop: 3 },
@@ -649,8 +664,10 @@ const s = StyleSheet.create({
   deltaText: { fontSize:10, fontWeight:"800" },
   deltaPositiveText: { color:"#15803D" },
   deltaNegativeText: { color:"#B91C1C" },
-  kpiGrid: { flexDirection:"row", gap:8, marginBottom:13 },
+  kpiGrid: { flexDirection:"row", flexWrap:"wrap", justifyContent:"space-between", gap:8, marginBottom:13 },
   kpiCard: { flex:1, minWidth:0, backgroundColor:"#F6F8FB", borderColor:"#DDE4EC", borderWidth:1, borderRadius:12, padding:10, gap:4 },
+  kpiCardLandscape: { flexGrow:1, flexBasis:0 },
+  kpiCardPortrait: { flexGrow:0, flexBasis:"48%", width:"48%" },
   kpiCardDark: { backgroundColor:"#17293E", borderColor:"#233B54" },
   kpiIcon: { fontSize:19, fontWeight:"900" },
   kpiLabel: { color:"#566679", fontSize:10, fontWeight:"700" },
