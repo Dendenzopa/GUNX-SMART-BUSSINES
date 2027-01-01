@@ -56,6 +56,8 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   const [lineChartWidth, setLineChartWidth] = useState(0);
   const [salesPeriod, setSalesPeriod] = useState<"day" | "week" | "month" | "year">("week");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [dashboardWidth, setDashboardWidth] = useState(0);
+  const isLandscapeDashboard = dashboardWidth >= 900;
 
   useEffect(() => {
     let active = true;
@@ -217,8 +219,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
         const key = keyFromUtcParts(currentYear, currentMonth, i);
         points.push({ key, label: i % 5 === 1 || i === daysInMonth ? String(i) : "", amount: sumNetSales(key, shiftDateKey(key, 1)) });
       }
-    } else {
-      for (let month = 0; month < 12; month++) {
+    } else {      for (let month = 0; month < 12; month++) {
         const startKey = keyFromUtcParts(currentYear, month, 1);
         const endKey = keyFromUtcParts(currentYear, month + 1, 1);
         const label = new Date(Date.UTC(currentYear, month, 1)).toLocaleDateString("sw-TZ", { month: "short", timeZone: "UTC" });
@@ -256,7 +257,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   const compactMoney = (amount: number) => amount >= 1000000 ? (amount / 1000000).toFixed(1) + "M" : amount >= 1000 ? Math.round(amount / 1000) + "k" : String(Math.round(amount));
   const hasNotices = lowStock.length > 0 || pendingSales.length > 0 || online === false || Boolean(notice);
 
-  return <View style={[s.container,darkMode&&{backgroundColor:"#081522"}]}>
+  return <View onLayout={event => setDashboardWidth(event.nativeEvent.layout.width)} style={[s.container,darkMode&&{backgroundColor:"#081522"}]}>
     <View style={[s.hero,darkMode&&{backgroundColor:"#081522"}]}>
       <View style={s.topBar}>
         <Pressable accessibilityRole="button" accessibilityLabel="Fungua mipangilio" onPress={() => onNavigate("Settings")} style={s.headerIcon}>
@@ -294,8 +295,8 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
       </View>
     </View>
 
-    <View style={[s.lowerContent,darkMode&&{backgroundColor:"#081522"}]}>
-      <View style={[s.salesHeroCard,darkMode&&s.salesHeroCardDark]}>
+    <View style={[s.lowerContent,darkMode&&{backgroundColor:"#081522"},isLandscapeDashboard&&s.lowerContentLandscape]}>
+      <View style={[s.salesHeroCard,darkMode&&s.salesHeroCardDark,isLandscapeDashboard&&s.landscapeFull]}>
         <View style={s.salesHeroTop}>
           <Text style={[s.salesHeroLabel,darkMode&&s.dashboardMuted]}>Mauzo ya Leo</Text>
           <View style={[s.deltaChip, changePct >= 0 ? s.deltaPositive : s.deltaNegative]}>
@@ -306,7 +307,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
         <Text style={[s.salesHeroFoot,darkMode&&s.dashboardMuted]}>{todaySales.length} miamala leo · Jana {formatTZS(yesterdayTotal)} · {refundsLoaded ? "NET baada ya marejesho" : "GROSS · marejesho yanasubiri"}</Text>
       </View>
 
-      <View style={s.kpiGrid}>
+      <View style={[s.kpiGrid,isLandscapeDashboard&&s.landscapeFull]}>
         <View style={[s.kpiCard,darkMode&&s.kpiCardDark]}>
           <Text style={[s.kpiIcon,{color:"#2563EB"}]}>▦</Text>
           <Text style={[s.kpiLabel,darkMode&&s.dashboardMuted]}>Bidhaa Hai</Text>
@@ -324,7 +325,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
         </View>
       </View>
 
-      <View style={[s.sectionCard,darkMode&&s.sectionCardDark]}>
+      <View style={[s.sectionCard,darkMode&&s.sectionCardDark,isLandscapeDashboard&&s.landscapeHalf]}>
         <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Hatua za Haraka</Text>
         <View style={s.actionGrid}>
           <Pressable onPress={() => onNavigate("POS")} style={s.actionItem}>
@@ -346,7 +347,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
         </View>
       </View>
 
-      <View style={[s.sectionCard,darkMode&&s.sectionCardDark]}>
+      <View style={[s.sectionCard,darkMode&&s.sectionCardDark,isLandscapeDashboard&&s.landscapeHalf]}>
         <View style={s.executiveHeading}>
           <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Sales Executive Summary</Text>
           <View style={s.liveStatus}><View style={s.liveDot}/><Text style={s.liveStatusText}>LIVE</Text></View>
@@ -367,7 +368,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
           ))}
         </View>
       </View>
-      <View style={[s.sectionCard,darkMode&&s.sectionCardDark]}>
+      <View style={[s.sectionCard,darkMode&&s.sectionCardDark,isLandscapeDashboard&&s.landscapeFull]}>
         <View style={s.sectionHeadingRow}>
           <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Live Sales Line Graph</Text>
           <Text style={[s.weekTotal,darkMode&&{color:"#6EE7B7"}]}>{formatTZS(executiveSalesTotal)}</Text>
@@ -412,7 +413,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
         </> : <View style={s.chartLoadingPanel}><ActivityIndicator size="large" color={darkMode ? "#6EE7B7" : "#15803D"}/><Text style={[s.chartLoadingText,darkMode&&s.dashboardMuted]}>Tunasoma taarifa za mauzo...</Text></View>}
       </View>
 
-      <View style={[s.sectionCard,darkMode&&s.sectionCardDark]}>
+      <View style={[s.sectionCard,darkMode&&s.sectionCardDark,isLandscapeDashboard&&s.landscapeFull]}>
         <View style={s.sectionHeadingRow}>
           <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Zinahitaji Uangalizi</Text>
           {(lowStock.length > 0 || pendingSales.length > 0) && <View style={s.noticeCount}><Text style={s.noticeCountText}>{lowStock.length + pendingSales.length}</Text></View>}
@@ -437,10 +438,9 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
               <Text style={[s.noticeSymbol,{backgroundColor:"#EDE9FE",color:"#6D28D9"}]}>i</Text>
               <View style={s.noticeCopy}><Text style={[s.noticeHeadingNew,darkMode&&{color:"#F1F5F9"}]}>Taarifa ya Mfumo</Text><Text style={[s.noticeBodyNew,darkMode&&s.dashboardMuted]}>{notice}</Text></View>
             </View>}
-          </>}
-      </View>
+          </>}      </View>
 
-      <View style={[s.bottomNavNew,darkMode&&s.bottomNavDark]}>
+      <View style={[s.bottomNavNew,darkMode&&s.bottomNavDark,isLandscapeDashboard&&s.landscapeFull]}>
         <View style={[s.bottomNavNewItem,s.bottomNavNewActive]}><Text style={s.bottomNavNewIcon}>⌂</Text><Text style={s.bottomNavNewLabel}>Nyumbani</Text></View>
         <Pressable onPress={() => onNavigate("POS")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>🛒</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>POS</Text></Pressable>
         <Pressable onPress={() => onNavigate("Stock")} style={s.bottomNavNewItem}><Text style={[s.bottomNavNewIcon,darkMode&&s.bottomNavNewIconDark]}>▣</Text><Text style={[s.bottomNavNewLabel,darkMode&&s.bottomNavNewLabelDark]}>Stock</Text></Pressable>
@@ -517,6 +517,9 @@ const s = StyleSheet.create({
   cameraBadge: { position: "absolute", right: -5, bottom: -5, width: 21, height: 21, borderRadius: 11, backgroundColor: "#15803D", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#FFFFFF" },
   cameraBadgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
   lowerContent: { backgroundColor: "#FFFFFF", paddingHorizontal: 14, paddingTop: 14, gap: 14 },
+  lowerContentLandscape: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between" },
+  landscapeHalf: { width: "48%" },
+  landscapeFull: { width: "100%" },
   serviceGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "space-between" },
   serviceTile: { width: "48%", minHeight: 104, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 12, justifyContent: "center", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0", elevation: 1, shadowColor: "#0F172A", shadowOpacity: 0.04, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } },
   serviceTileDark: { backgroundColor: "#102438", borderColor: "#1D3A50" },
@@ -657,8 +660,7 @@ const s = StyleSheet.create({
   sectionTitle: { color:"#0F1B2A", fontSize:15, fontWeight:"800" },
   sectionHeadingRow: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8, marginBottom:12 },
   actionGrid: { flexDirection:"row", justifyContent:"space-between", gap:4, marginTop:13 },
-  actionItem: { flex:1, minWidth:0, alignItems:"center", gap:6, paddingVertical:5 },
-  actionIcon: { width:43, height:43, borderRadius:12, alignItems:"center", justifyContent:"center" },
+  actionItem: { flex:1, minWidth:0, alignItems:"center", gap:6, paddingVertical:5 },  actionIcon: { width:43, height:43, borderRadius:12, alignItems:"center", justifyContent:"center" },
   actionIconText: { fontSize:22, fontWeight:"900" },
   actionLabel: { color:"#243B53", fontSize:10, fontWeight:"700", textAlign:"center" },
   executiveHeading: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8 },
