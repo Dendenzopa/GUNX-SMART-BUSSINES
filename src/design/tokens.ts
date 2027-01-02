@@ -38,12 +38,18 @@ export const GUNX_TYPE = {
 };
 
 export const GUNX_LAYOUT = {
-  contentMaxWidth: 1120,
+  contentMaxWidth: 1280,
+  wideContentMaxWidth: 1440,
   compactBreakpoint: 600,
   tabletBreakpoint: 840,
+  desktopBreakpoint: 1024,
+  wideDesktopBreakpoint: 1440,
   minimumTouchTarget: 44,
   screenGutter: 16,
+  tabletGutter: 24,
+  desktopGutter: 32,
   sectionGap: 20,
+  desktopSectionGap: 24,
 } as const;
 
 export type GunxThemeTokens = {
