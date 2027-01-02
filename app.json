@@ -4,8 +4,8 @@
     "slug": "gunx-smart-business",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#04163A",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F5F7F6",
     "newArchEnabled": true,
     "scheme": "gunxsmartbusiness",
     "icon": "./assets/gunx-smart-business.png",
@@ -17,13 +17,13 @@
       "package": "com.gunx.smartbusiness",
       "adaptiveIcon": {
         "foregroundImage": "./assets/gunx-smart-business.png",
-        "backgroundColor": "#04163A"
+        "backgroundColor": "#F5F7F6"
       }
     },
     "web": {
       "bundler": "metro",
-      "backgroundColor": "#04163A",
-      "themeColor": "#04163A"
+      "backgroundColor": "#F5F7F6",
+      "themeColor": "#35B368"
     },
     "plugins": [
       [
@@ -32,7 +32,7 @@
           "image": "./assets/gunx-smart-business.png",
           "imageWidth": 400,
           "resizeMode": "contain",
-          "backgroundColor": "#04163A"
+          "backgroundColor": "#F5F7F6"
         }
       ],
       [
