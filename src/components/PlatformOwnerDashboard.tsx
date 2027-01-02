@@ -45,7 +45,7 @@ function StatCard({ icon, label, value, tone, onPress, darkMode, cardWidth }: { 
   );
 }
 
-function ManagementCard({ icon, title, description, onPress, darkMode, cardWidth }: { icon: string; title: string; description: string; onPress: () => void; darkMode: boolean; cardWidth: string }) {
+function ManagementCard({ icon, title, description, onPress, darkMode, cardWidth }: { icon: string; title: string; description: string; onPress: () => void; darkMode: boolean; cardWidth: `${number}%` }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [s.managementCard, { width: cardWidth }, darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}, pressed && s.pressed]}>
       <View style={s.managementIcon}><Text style={s.managementIconText}>{icon}</Text></View>
