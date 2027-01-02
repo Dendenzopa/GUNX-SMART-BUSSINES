@@ -9,7 +9,7 @@ BEGIN;
 -- tables created by the postgres migration role. Keep authenticated DML
 -- grants where RLS and the explicit policies below are intended to govern them.
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
-REVOKE TRUNCATE, REFERENCES, TRIGGER
+REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN
   ON ALL TABLES IN SCHEMA public FROM authenticated;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM anon;
 
@@ -96,6 +96,35 @@ USING (
 DROP POLICY IF EXISTS products_role_insert ON public.products;
 DROP POLICY IF EXISTS products_role_update ON public.products;
 DROP POLICY IF EXISTS products_role_delete ON public.products;
+
+-- Sensitive cost fields are available only through permission-checked RPCs.
+-- ProductManagement uses the safe catalogue columns directly; cost_price is
+-- read through get_shop_products and written through set_product_cost.
+REVOKE SELECT, INSERT, UPDATE ON public.products FROM authenticated;
+GRANT SELECT (id,shop_id,name,sku,image_url,unit,selling_price,stock_quantity,reorder_level,active)
+  ON public.products TO authenticated;
+GRANT INSERT (shop_id,name,sku,unit,selling_price,reorder_level)
+  ON public.products TO authenticated;
+GRANT UPDATE (name,sku,unit,selling_price,reorder_level,image_url,active)
+  ON public.products TO authenticated;
+
+-- Main warehouse quantity is visible to stock roles; average_unit_cost is not.
+REVOKE SELECT ON public.main_stock FROM authenticated;
+GRANT SELECT (shop_id,product_id,quantity,reorder_level)
+  ON public.main_stock TO authenticated;
+
+-- Receipt line rows contain purchase costs. No client needs direct table
+-- access; cost readers use the permission-checked receipt-cost RPC.
+REVOKE SELECT ON public.branch_stock_receipt_items FROM authenticated;
+DROP POLICY IF EXISTS branch_stock_receipt_items_branch_read
+  ON public.branch_stock_receipt_items;
+
+-- Sales, item lines, payments and stock movements must be written atomically
+-- by their SECURITY DEFINER transaction RPCs, never by direct table INSERT.
+REVOKE INSERT ON public.sales,public.sale_items,public.payments,public.stock_movements
+  FROM authenticated;
+DROP POLICY IF EXISTS sale_items_role_select ON public.sale_items;
+REVOKE SELECT ON public.sale_items FROM authenticated;
 
 -- Customer read and customer mutation are separate capabilities.
 DROP POLICY IF EXISTS customers_role_select ON public.customers;
@@ -187,5 +216,134 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.set_manager_permissions(uuid, uuid, text[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_manager_permissions(uuid, uuid, text[]) TO authenticated;
+
+-- Cost changes are separate from ordinary product catalogue edits.
+CREATE OR REPLACE FUNCTION public.set_product_cost(
+  p_shop_id uuid,
+  p_product_id uuid,
+  p_cost_price numeric
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING errcode='42501';
+  END IF;
+  IF p_cost_price IS NULL OR p_cost_price < 0 OR p_cost_price > 1000000000
+     OR round(p_cost_price,2) <> p_cost_price THEN
+    RAISE EXCEPTION 'Invalid product cost';
+  END IF;
+  IF NOT (
+    public.has_shop_role(p_shop_id, ARRAY['owner']::text[])
+    OR (
+      public.has_shop_permission(p_shop_id, 'products.manage')
+      AND (
+        public.has_shop_permission(p_shop_id, 'costs.view')
+        OR public.has_shop_permission(p_shop_id, 'reports.profit')
+      )
+    )
+  ) THEN
+    RAISE EXCEPTION 'Product cost management permission required' USING errcode='42501';
+  END IF;
+  UPDATE public.products
+  SET cost_price = round(p_cost_price,2)
+  WHERE shop_id = p_shop_id AND id = p_product_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Product not found in this business';
+  END IF;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.set_product_cost(uuid,uuid,numeric) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.set_product_cost(uuid,uuid,numeric) TO authenticated;
+
+-- Main Stock purchase cost is private; Stockkeeper and stock.manage alone
+-- are not sufficient to read unit costs.
+CREATE OR REPLACE FUNCTION public.get_main_stock_costs(p_shop_id uuid)
+RETURNS TABLE(product_id uuid, average_unit_cost numeric)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL OR NOT (
+    public.has_shop_role(p_shop_id, ARRAY['owner']::text[])
+    OR public.has_shop_permission(p_shop_id, 'costs.view')
+    OR public.has_shop_permission(p_shop_id, 'reports.profit')
+  ) THEN
+    RAISE EXCEPTION 'Main Stock cost visibility permission required' USING errcode='42501';
+  END IF;
+  RETURN QUERY
+  SELECT m.product_id,m.average_unit_cost
+  FROM public.main_stock m
+  WHERE m.shop_id=p_shop_id
+  ORDER BY m.product_id;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.get_main_stock_costs(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_main_stock_costs(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_branch_stock_receipt_costs(
+  p_shop_id uuid,p_branch_id uuid,p_receipt_id uuid
+)
+RETURNS TABLE(product_id uuid,purchase_unit_cost numeric,base_unit_cost_snapshot numeric)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.has_branch_access(p_shop_id,p_branch_id) THEN
+    RAISE EXCEPTION 'Not authorized for this branch' USING errcode='42501';
+  END IF;
+  IF NOT (
+    public.has_shop_role(p_shop_id, ARRAY['owner']::text[])
+    OR public.has_shop_permission(p_shop_id, 'costs.view')
+    OR public.has_shop_permission(p_shop_id, 'reports.profit')
+  ) THEN
+    RAISE EXCEPTION 'Stock cost visibility permission required' USING errcode='42501';
+  END IF;
+  RETURN QUERY
+  SELECT i.product_id,i.purchase_unit_cost::numeric,i.base_unit_cost_snapshot::numeric
+  FROM public.branch_stock_receipt_items i
+  JOIN public.branch_stock_receipts r
+    ON r.shop_id=i.shop_id AND r.id=i.receipt_id
+  WHERE r.shop_id=p_shop_id AND r.branch_id=p_branch_id AND r.id=p_receipt_id
+  ORDER BY i.product_id;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.get_branch_stock_receipt_costs(uuid,uuid,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_branch_stock_receipt_costs(uuid,uuid,uuid) TO authenticated;
+
+-- GUNX AI is Owner-only and receives only the sale cost fields it needs.
+CREATE OR REPLACE FUNCTION public.get_gunx_ai_sale_costs(
+  p_shop_id uuid,p_sale_ids uuid[]
+)
+RETURNS TABLE(id uuid,sale_id uuid,quantity numeric,unit_cost_snapshot numeric,line_total numeric)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL
+     OR NOT public.has_shop_role(p_shop_id, ARRAY['owner']::text[]) THEN
+    RAISE EXCEPTION 'GUNX AI sale cost access is Owner-only' USING errcode='42501';
+  END IF;
+  IF p_sale_ids IS NULL OR cardinality(p_sale_ids) > 5000 THEN
+    RAISE EXCEPTION 'Invalid sale ID list';
+  END IF;
+  RETURN QUERY
+  SELECT si.id,si.sale_id,si.quantity,si.unit_cost_snapshot,si.line_total
+  FROM public.sale_items si
+  JOIN public.sales s ON s.id=si.sale_id
+  WHERE s.shop_id=p_shop_id AND si.sale_id=ANY(p_sale_ids)
+  ORDER BY si.sale_id,si.id;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.get_gunx_ai_sale_costs(uuid,uuid[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_gunx_ai_sale_costs(uuid,uuid[]) TO authenticated;
 
 COMMIT;
