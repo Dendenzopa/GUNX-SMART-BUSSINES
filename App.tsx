@@ -146,6 +146,9 @@ function Dashboard() {
  const [debts,setDebts]=useState<DebtEntry[]>(supabaseConfigured ? [] : [{id:"d1",customerId:"c1",customerName:"Asha M.",saleId:"s-debt-1",originalAmount:12000,amountPaid:2000,balance:10000,createdAt:new Date().toISOString()}]);
  const [customers,setCustomers]=useState<{id:string;name:string;phone?:string|null}[]>([]);
  const expenseSubmitLock=useRef(false);
+ const debtSubmitLock=useRef(false);
+ const [expenseRequestKey,setExpenseRequestKey]=useState<string|null>(null);
+ const [manualDebtRequestKey,setManualDebtRequestKey]=useState<string|null>(null);
  const [expenseName,setExpenseName]=useState("");
  const [expenseAmount,setExpenseAmount]=useState("");
  const [voidExpenseId,setVoidExpenseId]=useState<string|null>(null);
@@ -642,12 +645,14 @@ function Dashboard() {
   setCloudLoading(true);
   try{
    if(supabaseConfigured){
-    const {data,error}=await supabase!.rpc("create_branch_expense",{p_shop_id:shopId,p_branch_id:activeBranchId,p_description:expenseName.trim(),p_category:"General",p_amount:amount,p_payment_method:expensePaymentMethod,p_note:null,p_expense_date:null});
+    const key=expenseRequestKey??makeIdempotencyKey();
+    if(!expenseRequestKey)setExpenseRequestKey(key);
+    const {data,error}=await supabase!.rpc("create_branch_expense",{p_shop_id:shopId,p_branch_id:activeBranchId,p_description:expenseName.trim(),p_category:"General",p_amount:amount,p_idempotency_key:key,p_payment_method:expensePaymentMethod,p_note:null,p_expense_date:null});
     if(error){setNotice("Gharama haijahifadhiwa. Tafadhali jaribu tena.");return;}
     const {data:row,error:loadError}=await supabase!.from("expenses").select("id,description,category,amount,expense_date,created_at,created_by,voided_at,voided_by,void_reason").eq("id",data).maybeSingle();
     if(loadError||!row){setNotice("Gharama imehifadhiwa lakini haikuweza kupakiwa kwenye orodha.");return;}
     setExpenses(v=>[{id:row.id,description:row.description,category:row.category,amount:Number(row.amount),expenseDate:row.expense_date,createdAt:row.created_at,createdBy:row.created_by,voidedAt:row.voided_at,voidedBy:row.voided_by,voidReason:row.void_reason},...v]);
-    setExpenseName("");setExpenseAmount("");setNotice("Gharama imehifadhiwa.");return;
+    setExpenseRequestKey(null);setExpenseName("");setExpenseAmount("");setNotice("Gharama imehifadhiwa.");return;
    }
    const createdAt=new Date().toISOString();setExpenses(v=>[{id:"local-exp-"+Date.now(),description:expenseName.trim(),category:"General",amount,expenseDate:localDateKey(new Date()),createdAt},...v]);
    setExpenseName("");setExpenseAmount("");setNotice("Gharama imeongezwa kwenye demo.");
@@ -660,14 +665,20 @@ function Dashboard() {
   if(supabaseConfigured&&isConnected===false){setNotice("Deni halijahifadhiwa. Unganisha mtandao ili kuepuka deni kurudiwa.");return;}
   if(supabaseConfigured){
    if(!supabase||!shopId||!activeBranchId){setNotice("Chagua tawi kabla ya kuunda deni.");return;}
-   setCloudLoading(true);
-   const {data,error}=await supabase.rpc("create_branch_manual_debt",{p_shop_id:shopId,p_branch_id:activeBranchId,p_customer_name:debtorName.trim(),p_amount:amount,p_description:null});
-   setCloudLoading(false);
-   if(error){setNotice("Deni halijahifadhiwa: "+error.message);return;}
-   const {data:rows,error:loadError}=await supabase.from("debts").select("id,customer_id,description,original_amount,balance,created_at,customers(name)").eq("id",data).eq("branch_id",activeBranchId).single();
-   if(loadError||!rows){setNotice("Deni limeundwa, lakini halikuweza kuonyeshwa. Fungua tena ukurasa.");return;}
-   setDebts(v=>[{id:rows.id,customerId:rows.customer_id,customerName:rows.customers?.[0]?.name??debtorName.trim(),saleId:"manual",originalAmount:Number(rows.original_amount),amountPaid:0,balance:Number(rows.balance),createdAt:rows.created_at},...v]);
-   setDebtorName("");setDebtAmount("");setNotice("Deni limehifadhiwa kwenye database.");return;
+   if(debtSubmitLock.current)return;
+   debtSubmitLock.current=true;setCloudLoading(true);
+   try{
+    const key=manualDebtRequestKey??makeIdempotencyKey();
+    if(!manualDebtRequestKey)setManualDebtRequestKey(key);
+    const {data,error}=await supabase.rpc("create_branch_manual_debt",{p_shop_id:shopId,p_branch_id:activeBranchId,p_customer_name:debtorName.trim(),p_amount:amount,p_idempotency_key:key,p_description:null});
+    if(error){setNotice("Deni halijahifadhiwa: "+error.message);return;}
+    const {data:rows,error:loadError}=await supabase.from("debts").select("id,customer_id,description,original_amount,balance,created_at,customers(name)").eq("id",data).eq("branch_id",activeBranchId).single();
+    if(loadError||!rows){setNotice("Deni limeundwa, lakini halikuweza kuonyeshwa. Fungua tena ukurasa.");return;}
+    setDebts(v=>[{id:rows.id,customerId:rows.customer_id,customerName:rows.customers?.[0]?.name??debtorName.trim(),saleId:"manual",originalAmount:Number(rows.original_amount),amountPaid:0,balance:Number(rows.balance),createdAt:rows.created_at},...v]);
+    setManualDebtRequestKey(null);setDebtorName("");setDebtAmount("");setNotice("Deni limehifadhiwa kwenye database.");
+   }catch(error){setNotice("Deni halijahifadhiwa. Tafadhali jaribu tena.");}
+   finally{debtSubmitLock.current=false;setCloudLoading(false);}
+   return;
   }
   setDebts(v=>[{id:"local-debt-"+Date.now(),customerId:"local-customer",customerName:debtorName.trim(),saleId:"manual",originalAmount:amount,amountPaid:0,balance:amount,createdAt:new Date().toISOString()},...v]);
   setDebtorName("");setDebtAmount("");setNotice("Deni limehifadhiwa kwenye demo.");
@@ -693,10 +704,13 @@ function Dashboard() {
     setRepaymentKeys(current=>{const next={...current};delete next[id];return next;});
     setRepaymentAmount("");setNotice("Marejesho yamehifadhiwa. Salio la risiti: "+formatTZS(Number(data)));return;
    }
-   const {data,error}=await supabase.rpc("record_branch_debt_payment",{p_debt_id:id,p_amount:amount,p_method:"cash",p_note:null});
+   const key=repaymentKeys[id]??makeIdempotencyKey();
+   if(!repaymentKeys[id])setRepaymentKeys(current=>({...current,[id]:key}));
+   const {data,error}=await supabase.rpc("record_branch_debt_payment",{p_debt_id:id,p_amount:amount,p_idempotency_key:key,p_method:"cash",p_note:null});
    setCloudLoading(false);
    if(error){setNotice("Marejesho hayajahifadhiwa: "+error.message);return;}
    setDebts(v=>v.map(d=>d.id===id?{...d,amountPaid:d.originalAmount-Number(data),balance:Number(data)}:d));
+   setRepaymentKeys(current=>{const next={...current};delete next[id];return next;});
    setRepaymentAmount("");setNotice("Marejesho yamehifadhiwa kwenye database. Salio: "+formatTZS(Number(data)));return;
   }
   if(debt.saleId!=="manual"){
