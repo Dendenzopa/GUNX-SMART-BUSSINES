@@ -40,6 +40,15 @@ $function$;
 ALTER TABLE public.branches ENABLE ROW LEVEL SECURITY;
 GRANT SELECT ON public.branches TO authenticated;
 
+ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE ON public.customers TO authenticated;
+INSERT INTO public.customers(id,shop_id,name)
+VALUES (
+  '60000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000001',
+  'Customer Permission Fixture'
+);
+
 -- Owner must still be able to list an inactive branch for administration.
 INSERT INTO public.branches(shop_id,name,code,is_primary,active)
 VALUES (
@@ -147,6 +156,13 @@ BEGIN
   IF n<>0 THEN
     RAISE EXCEPTION 'Manager saw refund line details for an unassigned branch';
   END IF;
+
+  UPDATE public.customers SET name='Manager can manage customer'
+  WHERE id='60000000-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n<>1 THEN
+    RAISE EXCEPTION 'customers.manage did not permit customer update';
+  END IF;
 END;
 $manager_scope$;
 RESET ROLE;
@@ -179,4 +195,36 @@ END;
 $owner_scope$;
 RESET ROLE;
 
-SELECT 'Enterprise hardening branch and refund RLS policies passed.' AS result;
+-- customers.read is read-only for managers; customers.manage is required for
+-- changes. Cashier and Owner compatibility is preserved by the policies.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+SET ROLE authenticated;
+SELECT public.set_manager_permissions(
+  '00000000-0000-0000-0000-000000000001',
+  '10000000-0000-0000-0000-000000000002',
+  ARRAY['customers.read']::text[]
+);
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
+SET ROLE authenticated;
+DO $customer_read_only$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM public.customers
+  WHERE id='60000000-0000-0000-0000-000000000001';
+  IF n<>1 THEN
+    RAISE EXCEPTION 'customers.read should allow the manager to view customers';
+  END IF;
+
+  UPDATE public.customers SET name='Unauthorized customer edit'
+  WHERE id='60000000-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n<>0 THEN
+    RAISE EXCEPTION 'customers.read unexpectedly allowed customer modification';
+  END IF;
+END;
+$customer_read_only$;
+RESET ROLE;
+
+SELECT 'Enterprise hardening branch, refund and customer permission policies passed.' AS result;
