@@ -604,7 +604,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
 
           <View style={s.statsGrid}>
             <StatCard icon="🏪" label="Jumla ya Biashara" value={metrics ? metrics.total_shops.toLocaleString("en-US") : loading ? "…" : "--"} tone="blue" darkMode={darkMode} cardWidth={statCardWidth} onPress={() => openModule("All Businesses")}/>
-            <StatCard icon="👥" label="Jumla ya Watumiaji" value={metrics ? metrics.registrations.toLocaleString("en-US") : loading ? "…" : "--"} tone="blue" darkMode={darkMode} cardWidth={statCardWidth} cardWidth={managementCardWidth} onPress={() => openModule("Users")}/>
+            <StatCard icon="👥" label="Jumla ya Watumiaji" value={metrics ? metrics.registrations.toLocaleString("en-US") : loading ? "…" : "--"} tone="blue" darkMode={darkMode} cardWidth={statCardWidth} onPress={() => openModule("Users")}/>
             <StatCard icon="📈" label="Mapato Yaliyothibitishwa" value={verifiedRevenue} tone="gold" darkMode={darkMode} cardWidth={statCardWidth} onPress={() => openModule("Revenue")}/>
             <StatCard icon="🛡️" label="Ufanisi wa Mfumo" value={unavailable} tone="green" darkMode={darkMode} cardWidth={statCardWidth} onPress={() => openModule("Health")}/>
           </View>
@@ -617,7 +617,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
           </View>
           <View style={s.managementGrid}>
             <ManagementCard icon="🏪" title="Biashara Zote" description="Orodha na usimamizi wa biashara." darkMode={darkMode} cardWidth={managementCardWidth} onPress={showBusinesses}/>
-            <ManagementCard icon="👥" title="Usimamizi wa Watumiaji" description="Akaunti, majukumu na ruhusa." darkMode={darkMode} onPress={() => openModule("Users")}/>
+            <ManagementCard icon="👥" title="Usimamizi wa Watumiaji" description="Akaunti, majukumu na ruhusa." darkMode={darkMode} cardWidth={managementCardWidth} onPress={() => openModule("Users")}/>
             <ManagementCard icon="🛡️" title="Vifurushi/Usajili" description="Vifurushi, muda na malipo." darkMode={darkMode} cardWidth={managementCardWidth} onPress={() => openModule("Subscriptions")}/>
             <ManagementCard icon="⚙️" title="Mipangilio ya Mfumo" description="Mipangilio ya jukwaa zima." darkMode={darkMode} cardWidth={managementCardWidth} onPress={() => openModule("Settings")}/>
             <ManagementCard icon="🛡️" title="Mlinzi wa Usalama" description="Uingiaji na kumbukumbu za usalama." darkMode={darkMode} cardWidth={managementCardWidth} onPress={() => openModule("Security")}/>
