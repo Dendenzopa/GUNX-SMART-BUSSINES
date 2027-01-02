@@ -10,6 +10,7 @@ import type { PendingSale } from "../services/offlineSales";
 import { supabase } from "../lib/supabase";
 import type { RefundRecord } from "../domain/money";
 import { formatTZS } from "../domain/money";
+import BalanceSummaryCard from "./BalanceSummaryCard";
 
 type Props = {
   darkMode: boolean;
@@ -295,16 +296,13 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
     </View>
 
     <View style={[s.lowerContent,darkMode&&{backgroundColor:"#081522"}]}>
-      <View style={[s.salesHeroCard,darkMode&&s.salesHeroCardDark]}>
-        <View style={s.salesHeroTop}>
-          <Text style={[s.salesHeroLabel,darkMode&&s.dashboardMuted]}>Mauzo ya Leo</Text>
-          <View style={[s.deltaChip, changePct >= 0 ? s.deltaPositive : s.deltaNegative]}>
-            <Text style={[s.deltaText, changePct >= 0 ? s.deltaPositiveText : s.deltaNegativeText]}>{changeLabel}</Text>
-          </View>
-        </View>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={[s.salesHeroAmount,darkMode&&{color:"#F1F5F9"}]}>{formatTZS(todayTotal)}</Text>
-        <Text style={[s.salesHeroFoot,darkMode&&s.dashboardMuted]}>{todaySales.length} miamala leo · Jana {formatTZS(yesterdayTotal)} · {refundsLoaded ? "NET baada ya marejesho" : "GROSS · marejesho yanasubiri"}</Text>
-      </View>
+      <BalanceSummaryCard
+        title="Mauzo ya Leo"
+        amount={formatTZS(todayTotal)}
+        changeLabel={changeLabel}
+        trend={yesterdayTotal === 0 ? "neutral" : changePct >= 0 ? "positive" : "negative"}
+        footnote={todaySales.length + " miamala leo · Jana " + formatTZS(yesterdayTotal) + " · " + (refundsLoaded ? "NET baada ya marejesho" : "GROSS · marejesho yanasubiri")}
+      />
 
       <View style={s.kpiGrid}>
         <View style={[s.kpiCard,darkMode&&s.kpiCardDark]}>
