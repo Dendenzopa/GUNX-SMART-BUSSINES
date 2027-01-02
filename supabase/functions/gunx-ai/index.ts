@@ -127,9 +127,11 @@ Deno.serve(async (req: Request) => {
   const saleIds = [...new Set([...sales.map((sale) => sale.id), ...refunds.map((refund) => refund.sale_id)])];
   let itemRows: Array<{ id: string; sale_id: string; quantity: number; unit_cost_snapshot: number | null; line_total: number }> = [];
   if (saleIds.length) {
-    const { data, error } = await supabase.from("sale_items")
-      .select("id,sale_id,quantity,unit_cost_snapshot,line_total").in("sale_id", saleIds).limit(20000);
-    if (error) return json({ error: "Could not read permitted sale item summaries" }, 403);
+    const { data, error } = await supabase.rpc("get_gunx_ai_sale_costs", {
+      p_shop_id: shopId,
+      p_sale_ids: saleIds,
+    });
+    if (error) return json({ error: "Could not read permitted sale cost summaries" }, 403);
     itemRows = data ?? [];
   }
 

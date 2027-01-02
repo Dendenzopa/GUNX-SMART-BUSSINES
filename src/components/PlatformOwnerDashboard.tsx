@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { GUNX_OFFICIAL_LOGO } from "../branding";
 import { BackHandler } from "react-native";
-import { ActivityIndicator, Image, Pressable as NativePressable, StyleSheet, TextInput as NativeTextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable as NativePressable, StyleSheet, TextInput as NativeTextInput, View, useWindowDimensions } from "react-native";
 import LocalizedPressable from "./LocalizedPressable";
 const Pressable = LocalizedPressable;
 import LocalizedTextInput from "./LocalizedTextInput";
@@ -12,6 +12,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useInterfaceLanguage } from "../services/interfaceLanguage";
 import { supabase } from "../lib/supabase";
 import { useShopContext } from "./AuthGate";
+import { Colors, Layout } from "../theme";
 
 type SubscriptionMetrics = {
   total_subscriptions:number;
@@ -32,9 +33,9 @@ type Metrics = {
   total_shops: number;
 };
 
-function StatCard({ icon, label, value, tone, onPress, darkMode }: { icon: string; label: string; value: string; tone: "blue" | "gold" | "green"; onPress: () => void; darkMode: boolean }) {
+function StatCard({ icon, label, value, tone, onPress, darkMode, cardWidth }: { icon: string; label: string; value: string; tone: "blue" | "gold" | "green"; onPress: () => void; darkMode: boolean; cardWidth: `${number}%` }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [[s.statCard, tone === "blue" ? s.statBlueCard : tone === "gold" ? s.statGoldCard : s.statGreenCard, darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}], pressed && s.pressed]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [[s.statCard, { width: cardWidth }, tone === "blue" ? s.statBlueCard : tone === "gold" ? s.statGoldCard : s.statGreenCard, darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}], pressed && s.pressed]}>
       <View style={[s.statIcon, tone === "blue" ? s.blueIcon : tone === "gold" ? s.goldIcon : s.greenIcon]}>
         <Text style={[s.statIconText, tone === "blue" ? s.blueText : tone === "gold" ? s.goldText : s.greenText]}>{icon}</Text>
       </View>
@@ -44,9 +45,9 @@ function StatCard({ icon, label, value, tone, onPress, darkMode }: { icon: strin
   );
 }
 
-function ManagementCard({ icon, title, description, onPress, darkMode }: { icon: string; title: string; description: string; onPress: () => void; darkMode: boolean }) {
+function ManagementCard({ icon, title, description, onPress, darkMode, cardWidth }: { icon: string; title: string; description: string; onPress: () => void; darkMode: boolean; cardWidth: `${number}%` }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [s.managementCard, darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}, pressed && s.pressed]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [s.managementCard, { width: cardWidth }, darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}, pressed && s.pressed]}>
       <View style={s.managementIcon}><Text style={s.managementIconText}>{icon}</Text></View>
       <Text style={[s.managementTitle,darkMode&&{color:"#F4F7FA"}]}>{title}</Text>
       <Text style={[s.managementDescription,darkMode&&{color:"#C1CED8"}]}>{description}</Text>
@@ -451,6 +452,10 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
 }
 
 export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { darkMode: boolean; onToggleTheme: () => void }) {
+  const { width: viewportWidth } = useWindowDimensions();
+  const isWideLayout = viewportWidth >= Layout.tabletBreakpoint;
+  const statCardWidth: `${number}%` = isWideLayout ? "23.5%" : "48%";
+  const managementCardWidth: `${number}%` = isWideLayout ? "31.8%" : "47%";
   const { signOut } = useShopContext();
   const [accountName, setAccountName] = useState("Super Admin");
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
@@ -539,7 +544,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
 
   return (
     <View style={[s.screen,darkMode&&{backgroundColor:"#081522"}]}>
-      <View style={[s.header,darkMode&&{backgroundColor:"#081522"}]}>
+      <View style={[s.header, isWideLayout && { minHeight: 108, paddingVertical: 8 }, darkMode&&{backgroundColor:"#081522"}]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Akaunti ya Mmiliki"
@@ -548,11 +553,11 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
         >
           <Text style={s.accountIcon}>♙</Text>
         </Pressable>
-        <View style={s.brandBlock}>
+        <View style={[s.brandBlock, isWideLayout && { flexBasis: "auto" }]}>
           <Image
             accessibilityLabel="GUNX SMART BUSINESS official logo"
             source={GUNX_OFFICIAL_LOGO}
-            style={s.brandLogo}
+            style={[s.brandLogo, { width: isWideLayout ? 150 : 180, height: isWideLayout ? 94 : 112 }]}
             resizeMode="contain"
           />
         </View>
@@ -598,10 +603,10 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
           {loading && <View style={s.loading}><ActivityIndicator color="#1D4ED8"/><Text style={s.loadingText}>Inasoma taarifa kutoka server...</Text></View>}
 
           <View style={s.statsGrid}>
-            <StatCard icon="🏪" label="Jumla ya Biashara" value={metrics ? metrics.total_shops.toLocaleString("en-US") : loading ? "…" : "--"} tone="blue" darkMode={darkMode} onPress={() => openModule("All Businesses")}/>
-            <StatCard icon="👥" label="Jumla ya Watumiaji" value={metrics ? metrics.registrations.toLocaleString("en-US") : loading ? "…" : "--"} tone="blue" darkMode={darkMode} onPress={() => openModule("Users")}/>
-            <StatCard icon="📈" label="Mapato Yaliyothibitishwa" value={verifiedRevenue} tone="gold" darkMode={darkMode} onPress={() => openModule("Revenue")}/>
-            <StatCard icon="🛡️" label="Ufanisi wa Mfumo" value={unavailable} tone="green" darkMode={darkMode} onPress={() => openModule("Health")}/>
+            <StatCard icon="🏪" label="Jumla ya Biashara" value={metrics ? metrics.total_shops.toLocaleString("en-US") : loading ? "…" : "--"} tone="blue" darkMode={darkMode} cardWidth={statCardWidth} onPress={() => openModule("All Businesses")}/>
+            <StatCard icon="👥" label="Jumla ya Watumiaji" value={metrics ? metrics.registrations.toLocaleString("en-US") : loading ? "…" : "--"} tone="blue" darkMode={darkMode} cardWidth={statCardWidth} onPress={() => openModule("Users")}/>
+            <StatCard icon="📈" label="Mapato Yaliyothibitishwa" value={verifiedRevenue} tone="gold" darkMode={darkMode} cardWidth={statCardWidth} onPress={() => openModule("Revenue")}/>
+            <StatCard icon="🛡️" label="Ufanisi wa Mfumo" value={unavailable} tone="green" darkMode={darkMode} cardWidth={statCardWidth} onPress={() => openModule("Health")}/>
           </View>
           <Text style={s.metricFootnote}>
             Watumiaji hai: {metrics ? metrics.active_7d.toLocaleString("en-US") + " (siku 7) · " + metrics.active_30d.toLocaleString("en-US") + " (siku 30)" : "Takwimu za shughuli zitaonekana baada ya server kurudisha data."}
@@ -611,12 +616,12 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
             <Text style={s.sectionTitle}>Zana za Usimamizi</Text>
           </View>
           <View style={s.managementGrid}>
-            <ManagementCard icon="🏪" title="Biashara Zote" description="Orodha na usimamizi wa biashara." darkMode={darkMode} onPress={showBusinesses}/>
-            <ManagementCard icon="👥" title="Usimamizi wa Watumiaji" description="Akaunti, majukumu na ruhusa." darkMode={darkMode} onPress={() => openModule("Users")}/>
-            <ManagementCard icon="🛡️" title="Vifurushi/Usajili" description="Vifurushi, muda na malipo." darkMode={darkMode} onPress={() => openModule("Subscriptions")}/>
-            <ManagementCard icon="⚙️" title="Mipangilio ya Mfumo" description="Mipangilio ya jukwaa zima." darkMode={darkMode} onPress={() => openModule("Settings")}/>
-            <ManagementCard icon="🛡️" title="Mlinzi wa Usalama" description="Uingiaji na kumbukumbu za usalama." darkMode={darkMode} onPress={() => openModule("Security")}/>
-            <ManagementCard icon="📄" title="Ripoti" description="Ukuaji, mapato na matumizi." darkMode={darkMode} onPress={() => openModule("Reports")}/>
+            <ManagementCard icon="🏪" title="Biashara Zote" description="Orodha na usimamizi wa biashara." darkMode={darkMode} cardWidth={managementCardWidth} onPress={showBusinesses}/>
+            <ManagementCard icon="👥" title="Usimamizi wa Watumiaji" description="Akaunti, majukumu na ruhusa." darkMode={darkMode} cardWidth={managementCardWidth} onPress={() => openModule("Users")}/>
+            <ManagementCard icon="🛡️" title="Vifurushi/Usajili" description="Vifurushi, muda na malipo." darkMode={darkMode} cardWidth={managementCardWidth} onPress={() => openModule("Subscriptions")}/>
+            <ManagementCard icon="⚙️" title="Mipangilio ya Mfumo" description="Mipangilio ya jukwaa zima." darkMode={darkMode} cardWidth={managementCardWidth} onPress={() => openModule("Settings")}/>
+            <ManagementCard icon="🛡️" title="Mlinzi wa Usalama" description="Uingiaji na kumbukumbu za usalama." darkMode={darkMode} cardWidth={managementCardWidth} onPress={() => openModule("Security")}/>
+            <ManagementCard icon="📄" title="Ripoti" description="Ukuaji, mapato na matumizi." darkMode={darkMode} cardWidth={managementCardWidth} onPress={() => openModule("Reports")}/>
           </View>
 
           <Pressable
@@ -730,9 +735,9 @@ const s = StyleSheet.create({
   gridHorizontal: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: "#2A5367" },
   glowTop: { position: "absolute", top: -100, right: -100, width: 230, height: 230, borderRadius: 120, backgroundColor: "#FFFFFF", opacity: 0 },
   glowBottom: { position: "absolute", bottom: 140, left: -130, width: 250, height: 250, borderRadius: 130, backgroundColor: "#FFFFFF", opacity: 0 },
-  header: { position: "relative", flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 20, minHeight: 274, paddingVertical: 12, backgroundColor: "#FFFFFF" },
+  header: { position: "relative", flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 12, minHeight: 112, paddingVertical: 8, backgroundColor: Colors.background },
   brandBlock: { flex: 1, flexBasis: "100%", minWidth: 0, alignItems: "center", justifyContent: "center", backgroundColor: "transparent", padding: 0 },
-  brandLogo: { width: 400, height: 250 },
+  brandLogo: { width: 180, height: 112 },
   bellButton: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: "#93B8E4", backgroundColor: "#D2E3F7", alignItems: "center", justifyContent: "center" },
   bell: { color: "#1E3A8A", fontSize: 46, fontWeight: "800" },
   bellDot: { position: "absolute", width: 9, height: 9, borderRadius: 5, backgroundColor: "#DC2626", top: 8, right: 9, borderWidth: 1, borderColor: "#D2E3F7" },
@@ -758,36 +763,36 @@ const s = StyleSheet.create({
   loading: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, padding: 11, backgroundColor: "#D3E4F8", borderRadius: 10, marginBottom: 10 },
   loadingText: { color: "#1E293B", fontSize: 14 },
   statsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
-  statCard: { width: "48%", minHeight: 188, padding: 16, borderRadius: 18, borderWidth: 1.5, borderColor: "#8FB5E3", justifyContent: "center" },
-  statBlueCard: { backgroundColor: "#C7DCF4" },
-  statGoldCard: { backgroundColor: "#FFFFFF", borderColor: "#D9B96F" },
-  statGreenCard: { backgroundColor: "#FFFFFF", borderColor: "#7CC9A5" },
-  statIcon: { width: 92, height: 92, borderRadius: 18, alignItems: "center", justifyContent: "center", marginBottom: 9, backgroundColor: "rgba(255,255,255,0.62)" },
+  statCard: { width: "48%", minHeight: 138, padding: 13, borderRadius: 16, borderWidth: 1, borderColor: Colors.border, justifyContent: "center", backgroundColor: Colors.surface },
+  statBlueCard: { backgroundColor: Colors.surface },
+  statGoldCard: { backgroundColor: Colors.surface, borderColor: Colors.border },
+  statGreenCard: { backgroundColor: Colors.surface, borderColor: Colors.border },
+  statIcon: { width: 46, height: 46, borderRadius: 13, alignItems: "center", justifyContent: "center", marginBottom: 8, backgroundColor: Colors.primarySoft },
   blueIcon: { backgroundColor: "rgba(255,255,255,0.62)" },
   goldIcon: { backgroundColor: "rgba(255,255,255,0.62)" },
   greenIcon: { backgroundColor: "rgba(255,255,255,0.62)" },
-  statIconText: { fontSize: 84, fontWeight: "900" },
-  blueText: { color: "#1D4ED8" },
-  goldText: { color: "#1D4ED8" },
-  greenText: { color: "#1D4ED8" },
+  statIconText: { fontSize: 30, fontWeight: "800" },
+  blueText: { color: Colors.primary },
+  goldText: { color: Colors.primary },
+  greenText: { color: Colors.primary },
   statLabel: { color: "#1E293B", fontSize: 14, fontWeight: "700", letterSpacing: 0 },
   statValue: { color: "#0F172A", fontSize: 25, fontWeight: "900", marginTop: 7 },
   metricFootnote: { color: "#334B61", fontSize: 15, lineHeight: 22, marginTop: 10, marginBottom: 18 },
   toolCount: { color: "#D9B96F", fontSize: 12, fontWeight: "900", letterSpacing: 1, marginBottom: 3 },
   managementGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 5 },
-  managementCard: { width: "47%", minHeight: 210, borderRadius: 18, borderWidth: 1.5, borderColor: "#8FB5E3", backgroundColor: "#C8DCF3", padding: 9, justifyContent: "center" },
+  managementCard: { width: "47%", minHeight: 150, borderRadius: 16, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, padding: 12, justifyContent: "center" },
   pressed: { opacity: 0.75, borderColor: "#D8B86F" },
   managementTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 9 },
-  managementIcon: { width: 96, height: 96, borderRadius: 19, backgroundColor: "rgba(255,255,255,0.65)", alignItems: "center", justifyContent: "center" },
-  managementIconText: { color: "#1D4ED8", fontSize: 88, fontWeight: "900" },
+  managementIcon: { width: 46, height: 46, borderRadius: 13, backgroundColor: Colors.primarySoft, alignItems: "center", justifyContent: "center" },
+  managementIconText: { color: Colors.primary, fontSize: 30, fontWeight: "800" },
   chevron: { color: "#526A7E", fontSize: 23, marginTop: -4 },
   managementTitle: { color: "#0F172A", fontSize: 14, fontWeight: "900" },
   managementDescription: { color: "#1E293B", fontSize: 12, lineHeight: 15, marginTop: 5 },
-  panelButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#E7B51C", borderWidth: 1.5, borderColor: "#B45309", borderRadius: 16, paddingVertical: 15, paddingHorizontal: 14, marginTop: 19, shadowColor: "#CA8A04", shadowOpacity: 0.2, shadowRadius: 10, elevation: 3 },
+  panelButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: Colors.primary, borderWidth: 1, borderColor: Colors.primary, borderRadius: 16, paddingVertical: 15, paddingHorizontal: 14, marginTop: 19, shadowColor: "#CA8A04", shadowOpacity: 0.2, shadowRadius: 10, elevation: 3 },
   panelButtonPressed: { opacity: 0.82 },
-  panelCrown: { color: "#172536", fontSize: 30 },
-  panelButtonText: { color: "#152436", fontSize: 17, fontWeight: "900", letterSpacing: 0.2 },
-  panelArrow: { color: "#152436", fontSize: 22, fontWeight: "900" },
+  panelCrown: { color: Colors.white, fontSize: 26 },
+  panelButtonText: { color: Colors.white, fontSize: 15, fontWeight: "800", letterSpacing: 0 },
+  panelArrow: { color: Colors.white, fontSize: 22, fontWeight: "800" },
   notice: { backgroundColor: "#F4F8FB", borderColor: "#C69D48", borderWidth: 1, borderRadius: 11, padding: 12, marginTop: 12 },
   noticeText: { color: "#24394B", fontSize: 14, lineHeight: 21 },
   noticeDismiss: { color: "#E2C477", fontSize: 12, fontWeight: "900", marginTop: 8, textAlign: "right" },

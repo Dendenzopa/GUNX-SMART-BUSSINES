@@ -7,6 +7,7 @@ const TextInput = LocalizedTextInput;
 import LocalizedText from "./LocalizedText";
 const Text = LocalizedText;
 import { supabase } from "../lib/supabase";
+import { LinearGradient } from "expo-linear-gradient";
 
 type Props = { shopId: string | null; darkMode: boolean };
 type ChatMessage = { id: string; role: "assistant" | "user"; text: string };
@@ -79,7 +80,19 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
 
   const launcher = (
     <Pressable accessibilityRole="button" accessibilityLabel="Fungua GUNX AI" onPress={() => setVisible(true)} style={s.launcher}>
-      <View style={s.launcherIconWrap}><Animated.View pointerEvents="none" style={[s.starHalo, { opacity: sparklePulse, transform: [{ scale: sparklePulse.interpolate({ inputRange: [0.28, 1], outputRange: [0.85, 1.35] }) }] }]} /><Animated.View style={[s.orbitRing, { transform: [{ rotate: orbitRotation.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }]}><Text style={s.orbitSparkTop}>✦</Text><Text style={s.orbitSparkRight}>✧</Text><Text style={s.orbitSparkBottom}>✦</Text><Text style={s.orbitSparkLeft}>✧</Text></Animated.View><Animated.View style={{ transform: [{ scale: starPulse }] }}><Text style={s.launcherIcon}>✦</Text></Animated.View></View>
+      <View style={s.launcherIconWrap}>
+        <Animated.View pointerEvents="none" style={[s.starHalo, { opacity: sparklePulse, transform: [{ scale: sparklePulse.interpolate({ inputRange: [0.28, 1], outputRange: [0.92, 1.18] }) }] }]} />
+        <Animated.View style={[s.orbitRing, { transform: [{ rotate: orbitRotation.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }]}>
+          <Text style={s.orbitSparkTop}>✦</Text><Text style={s.orbitSparkRight}>✧</Text><Text style={s.orbitSparkBottom}>✦</Text><Text style={s.orbitSparkLeft}>✧</Text>
+        </Animated.View>
+        <LinearGradient colors={["#FFFFFF", "#DCE3E9", "#AAB6C1", "#F7FAFC"]} locations={[0, 0.34, 0.68, 1]} start={{ x: 0.12, y: 0 }} end={{ x: 0.88, y: 1 }} style={s.silverOuter}>
+          <LinearGradient colors={["#F8FAFC", "#C5CED6", "#EEF2F5"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.silverInner}>
+            <Animated.View style={{ transform: [{ scale: starPulse }] }}>
+              <Text style={s.launcherIcon}>✦</Text>
+            </Animated.View>
+          </LinearGradient>
+        </LinearGradient>
+      </View>
     </Pressable>
   );
 
@@ -137,15 +150,17 @@ export default function GunxAIChat({ shopId, darkMode }: Props) {
 }
 
 const s = StyleSheet.create({
-  launcher: { position: Platform.OS === "web" ? ("fixed" as any) : "absolute", right: 5, bottom: Platform.OS === "web" ? 82 : 68, zIndex: 9999, width: 54, height: 54, alignItems: "center", justifyContent: "center", backgroundColor: "transparent", borderWidth: 0, borderRadius: 27, padding: 0, elevation: 0 },
-  launcherIconWrap: { position: "relative", width: 48, height: 48, alignItems: "center", justifyContent: "center", overflow: "visible" },
-  starHalo: { position: "absolute", width: 30, height: 30, borderRadius: 20, backgroundColor: "#EAF3FA", shadowColor: "#DCEBFA", shadowOpacity: 1, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, elevation: 12 },
+  launcher: { position: Platform.OS === "web" ? ("fixed" as any) : "absolute", right: 9, bottom: Platform.OS === "web" ? 82 : 72, zIndex: 9999, width: 60, height: 60, alignItems: "center", justifyContent: "center", backgroundColor: "transparent", borderWidth: 0, borderRadius: 30, padding: 0, elevation: 0 },
+  launcherIconWrap: { position: "relative", width: 58, height: 58, alignItems: "center", justifyContent: "center", overflow: "visible" },
+  silverOuter: { width: 46, height: 46, borderRadius: 23, padding: 3, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#FFFFFF", shadowColor: "#526273", shadowOpacity: 0.48, shadowRadius: 9, shadowOffset: { width: 0, height: 4 }, elevation: 10 },
+  silverInner: { width: "100%", height: "100%", borderRadius: 20, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#FFFFFF" },
+  starHalo: { position: "absolute", width: 34, height: 34, borderRadius: 20, backgroundColor: "#DCE5EC", shadowColor: "#FFFFFF", shadowOpacity: 0.95, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
   orbitRing: { position: "absolute", width: 58, height: 58, left: -8, top: -8, alignItems: "center", justifyContent: "center" },
   orbitSparkTop: { position: "absolute", top: 0, color: "#FFF5C2", fontSize: 11, textShadowColor: "#FFD76A", textShadowRadius: 8 },
   orbitSparkRight: { position: "absolute", right: 0, color: "#FFFFFF", fontSize: 10, textShadowColor: "#FFD76A", textShadowRadius: 7 },
   orbitSparkBottom: { position: "absolute", bottom: 0, color: "#FFE08A", fontSize: 9, textShadowColor: "#FFD76A", textShadowRadius: 8 },
   orbitSparkLeft: { position: "absolute", left: 0, color: "#FFFFFF", fontSize: 8, textShadowColor: "#FFD76A", textShadowRadius: 7 },
-  launcherIcon: { color: "#F8FCFF", fontSize: 34, fontWeight: "900", textShadowColor: "#DCEBFA", textShadowRadius: 24 },
+  launcherIcon: { color: "#102C42", fontSize: 28, fontWeight: "900", textShadowColor: "#FFFFFF", textShadowRadius: 5 },
   launcherText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.4 },
   screen: { flex: 1, paddingTop: Platform.OS === "ios" ? 48 : 24 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 17, paddingVertical: 14, borderBottomWidth: 1 },

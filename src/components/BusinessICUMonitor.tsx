@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import { Animated, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import type { Expense, Product, Sale } from "../domain/types";
 import { netProfit, type RefundRecord } from "../domain/money";
+import { Colors } from "../theme";
 
 type Props = {
   sales: Sale[];
@@ -65,6 +66,9 @@ function Wave({ color }: { points: number[]; color: string }) {
 }
 
 export default function BusinessICUMonitor({ sales, products, expenses, refunds, darkMode, language, online, databaseConfigured }: Props) {
+  const { width: viewportWidth } = useWindowDimensions();
+  const isWideLayout = viewportWidth >= 900;
+  const wideCardWidth: `${number}%` = isWideLayout ? "23.5%" : "48%";
   const sw = language === "sw";
   const data = useMemo(() => {
     const now = new Date();
@@ -85,11 +89,11 @@ export default function BusinessICUMonitor({ sales, products, expenses, refunds,
     return { todayRevenue, todayProfit, trend, low, totalUnits, risk, saleCount: todaySales.length, productCount: products.filter(p => p.active).length };
   }, [sales, products, expenses, refunds]);
 
-  const bg = darkMode ? "#071A35" : "#F1F5F9";
-  const card = darkMode ? "#0D2B52" : "#FFFFFF";
-  const border = darkMode ? "#1C4770" : "#D5E0EA";
-  const fg = darkMode ? "#F4F8FC" : "#102A43";
-  const muted = darkMode ? "#A9C0D5" : "#60758A";
+  const bg = darkMode ? "#071A35" : Colors.background;
+  const card = darkMode ? "#0D2B52" : Colors.surface;
+  const border = darkMode ? "#1C4770" : Colors.border;
+  const fg = darkMode ? "#F4F8FC" : Colors.textPrimary;
+  const muted = darkMode ? "#A9C0D5" : Colors.textSecondary;
   const labels = sw ? ["Mauzo","Stock","Faida","Hatari"] : ["Sales","Stock","Profit","Risk"];
   const alerts = [
     ...data.low.slice(0, 3).map(p => ({ level: "warning", text: (sw ? "Stock iko chini: " : "Low stock: ") + p.name })),
@@ -116,7 +120,7 @@ export default function BusinessICUMonitor({ sales, products, expenses, refunds,
         { label: labels[1], value: data.totalUnits.toLocaleString("en-TZ") + " pcs", color: "#FBBF24", wave: products.map(p => Math.max(0, p.stockQuantity)).slice(0, 7) },
         { label: labels[2], value: data.todayProfit === null ? (sw ? "Haijapatikana" : "Unavailable") : money(data.todayProfit), color: "#38BDF8", wave: data.todayProfit === null ? [0,0,0,0,0,0,0] : [data.todayProfit, data.todayProfit * .72, data.todayProfit * 1.08, data.todayProfit * .86, data.todayProfit * 1.12, data.todayProfit * .92, data.todayProfit] },
         { label: labels[3], value: data.risk + "%", color: data.risk > 35 ? "#F87171" : "#FBBF24", wave: [data.risk, data.risk * .8, data.risk * 1.1, data.risk * .7, data.risk * .9, data.risk, data.risk] }
-      ].map((item, index) => <View key={item.label} style={[styles.kpi, panel]}>
+      ].map((item, index) => <View key={item.label} style={[styles.kpi, panel, { width: wideCardWidth }]}>
         <Text style={[styles.kpiLabel, { color: muted }]}>{item.label}</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.kpiValue, { color: fg }]}>{item.value}</Text>
         <Wave points={item.wave.length ? item.wave : [0,0,0,0,0,0,0]} color={item.color} />
@@ -130,7 +134,7 @@ export default function BusinessICUMonitor({ sales, products, expenses, refunds,
         { name: sw ? "ECG ya Stock" : "Stock ECG", desc: sw ? "Bidhaa zinazopatikana" : "Available inventory", points: products.slice(0, 7).map(p => p.stockQuantity), color: "#FBBF24" },
         { name: sw ? "ECG ya Faida" : "Profit ECG", desc: sw ? "Faida ya leo" : "Today's gross profit", points: data.todayProfit === null ? [0,0,0,0,0,0,0] : [data.todayProfit, data.todayProfit*.6, data.todayProfit*.9, data.todayProfit*.7, data.todayProfit*1.1, data.todayProfit*.85, data.todayProfit], color: "#38BDF8" },
         { name: sw ? "ECG ya Hatari" : "Risk ECG", desc: sw ? "Kiwango cha stock alert" : "Stock alert ratio", points: [data.risk*.6,data.risk*.8,data.risk,data.risk*.7,data.risk*.9,data.risk,data.risk], color: "#F87171" }
-      ].map(item => <View key={item.name} style={[styles.channel, panel]}>
+      ].map(item => <View key={item.name} style={[styles.channel, panel, { width: wideCardWidth }]}>
         <View style={styles.channelHeader}><Text style={[styles.channelTitle, { color: fg }]}>{item.name}</Text><View style={[styles.channelDot, { backgroundColor: item.color }]} /></View>
         <Text style={[styles.channelDesc, { color: muted }]}>{item.desc}</Text>
         <Wave points={item.points.length ? item.points : [0,0,0,0,0,0,0]} color={item.color} />
@@ -158,7 +162,7 @@ export default function BusinessICUMonitor({ sales, products, expenses, refunds,
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: 14, paddingBottom: 28, gap: 12 },
+  content: { padding: 14, paddingBottom: 28, gap: 12, width: "100%", maxWidth: 1200, alignSelf: "center" },
   hero: { borderRadius: 18, borderWidth: 1, padding: 16, flexDirection: "row", alignItems: "center", gap: 10 },
   eyebrow: { fontSize: 10, fontWeight: "900", letterSpacing: 1.5 },
   title: { fontSize: 22, fontWeight: "900", marginTop: 4 },

@@ -20,7 +20,8 @@ const permissionOptions = [
   { id: "pos.use", label: "POS / Mauzo", detail: "Kufanya mauzo na checkout" },
   { id: "sales.view", label: "Historia ya mauzo", detail: "Kuona risiti na rekodi za mauzo" },
   { id: "payments.view", label: "Malipo", detail: "Kuona rekodi za malipo" },
-  { id: "customers.read", label: "Wateja", detail: "Kuona na kusimamia taarifa za wateja" },
+  { id: "customers.read", label: "Kuona wateja", detail: "Kuona taarifa za wateja" },
+  { id: "customers.manage", label: "Kusimamia wateja", detail: "Kuongeza na kuhariri taarifa za wateja" },
   { id: "debts.manage", label: "Madeni", detail: "Kuona madeni na kurekodi marejesho" },
   { id: "stock.manage", label: "Stock", detail: "Kupokea stock na kuona movement" },
   { id: "expenses.manage", label: "Gharama", detail: "Kuona na kurekodi gharama" },
@@ -109,7 +110,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     if (error || !token) { setNotice("Mwaliko haukutengenezwa: " + (error?.message ?? "Jaribu tena.")); return; }
     // Share the canonical HTTPS invitation URL on every platform.
     // It opens the current production web app and keeps the invite token in the URL.
-    const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://gunx-smart-bussines-dendenzopa.vercel.app";
+    const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://gunx-smart-bussines.vercel.app";
     const link = baseUrl + "/?invite=" + encodeURIComponent(String(token));
     setPhone("");
     setInviteLink(link);

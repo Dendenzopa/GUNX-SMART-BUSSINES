@@ -230,16 +230,25 @@ export default function ProductManagement({ shopId, branchId, onProductsChanged,
     setBusy(true); setMessage("");
     const payload: Record<string, unknown> = { name: name.trim(), sku: sku.trim() || null, unit: unit.trim(),
       selling_price: priceValue, reorder_level: reorderValue };
-    if (canViewCost) payload.cost_price = costValue;
     const result = editing
       ? await supabase.from("products").update(payload).eq("id", editing).eq("shop_id", shopId)
-      : await supabase.from("products").insert({ ...payload, shop_id: shopId, stock_quantity: 0 }).select("id").single();
+      : await supabase.from("products").insert({ ...payload, shop_id: shopId }).select("id").single();
     if (result.error) {
       setBusy(false); setMessage("Bidhaa haijahifadhiwa. Tafadhali hakiki taarifa zako ujaribu tena."); return;
     }
     const productId = editing ?? (result.data as { id?: string } | null)?.id;
     if (!productId) {
       setBusy(false); setMessage("Bidhaa imehifadhiwa lakini kitambulisho chake hakikupatikana. Refresh kisha ujaribu tena."); return;
+    }
+    if (canViewCost) {
+      const { error: costError } = await supabase.rpc("set_product_cost", {
+        p_shop_id: shopId, p_product_id: productId, p_cost_price: costValue,
+      });
+      if (costError) {
+        setBusy(false);
+        setMessage("Bidhaa imehifadhiwa, lakini gharama haikuhifadhiwa: " + costError.message.slice(0, 160));
+        await load(); onProductsChanged(); return;
+      }
     }
     if (!editing) setEditing(productId);
     if (selectedImage) {
