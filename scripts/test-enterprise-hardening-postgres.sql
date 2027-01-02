@@ -115,6 +115,41 @@ VALUES(
 )
 ON CONFLICT(shop_id,product_id) DO NOTHING;
 
+CREATE TABLE IF NOT EXISTS public.main_stock_receipts(
+  id uuid PRIMARY KEY,shop_id uuid NOT NULL,idempotency_key text NOT NULL,
+  request_hash text NOT NULL,note text,created_by uuid,created_at timestamptz DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS public.main_stock_receipt_items(
+  shop_id uuid NOT NULL,receipt_id uuid NOT NULL,product_id uuid NOT NULL,
+  quantity numeric NOT NULL,received_quantity numeric NOT NULL,
+  received_unit_name text,conversion_factor numeric,
+  purchase_unit_cost numeric NOT NULL,base_unit_cost_snapshot numeric NOT NULL
+);
+ALTER TABLE public.main_stock_receipts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.main_stock_receipt_items ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.main_stock_receipts,public.main_stock_receipt_items TO authenticated;
+DROP POLICY IF EXISTS main_stock_receipts_authorized_read ON public.main_stock_receipts;
+CREATE POLICY main_stock_receipts_authorized_read ON public.main_stock_receipts
+FOR SELECT TO authenticated
+USING (
+  public.has_shop_role(shop_id,ARRAY['owner','stockkeeper']::text[])
+  OR public.has_shop_permission(shop_id,'stock.manage')
+);
+DROP POLICY IF EXISTS main_stock_receipt_items_authorized_read ON public.main_stock_receipt_items;
+CREATE POLICY main_stock_receipt_items_authorized_read ON public.main_stock_receipt_items
+FOR SELECT TO authenticated
+USING (
+  EXISTS (
+    SELECT 1 FROM public.main_stock_receipts r
+    WHERE r.shop_id=main_stock_receipt_items.shop_id
+      AND r.id=main_stock_receipt_items.receipt_id
+      AND (
+        public.has_shop_role(r.shop_id,ARRAY['owner','stockkeeper']::text[])
+        OR public.has_shop_permission(r.shop_id,'stock.manage')
+      )
+  )
+);
+
 ALTER TABLE public.branch_stock_receipt_items ENABLE ROW LEVEL SECURITY;
 GRANT SELECT ON public.branch_stock_receipt_items TO authenticated;
 
@@ -281,6 +316,12 @@ BEGIN
   BEGIN
     PERFORM 1 FROM public.branch_stock_receipt_items;
     RAISE EXCEPTION 'Direct branch receipt item read unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM 1 FROM public.main_stock_receipt_items;
+    RAISE EXCEPTION 'Direct main receipt item read unexpectedly succeeded';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
