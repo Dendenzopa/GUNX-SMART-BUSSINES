@@ -24,6 +24,9 @@ DROP POLICY IF EXISTS sale_items_member_select ON public.sale_items;
 DROP POLICY IF EXISTS payments_member_select ON public.payments;
 DROP POLICY IF EXISTS debts_member_select ON public.debts;
 DROP POLICY IF EXISTS debt_payments_member_select ON public.debt_payments;
+DROP POLICY IF EXISTS debt_repayments_member_select ON public.debt_repayments;
+DROP POLICY IF EXISTS debt_repayments_role_select ON public.debt_repayments;
+DROP POLICY IF EXISTS debt_repayments_role_insert ON public.debt_repayments;
 DROP POLICY IF EXISTS expenses_member_select ON public.expenses;
 DROP POLICY IF EXISTS products_member_select ON public.products;
 DROP POLICY IF EXISTS stock_movements_member_select ON public.stock_movements;
@@ -130,7 +133,7 @@ REVOKE INSERT ON public.sales,public.sale_items,public.payments,public.stock_mov
   FROM authenticated;
 -- Expense mutations and legacy debt repayment rows must go through audited RPCs.
 REVOKE INSERT, UPDATE, DELETE ON public.expenses FROM authenticated;
-REVOKE INSERT, UPDATE, DELETE ON public.debt_repayments FROM authenticated;
+REVOKE ALL ON public.debt_repayments FROM authenticated;
 DROP POLICY IF EXISTS sale_items_role_select ON public.sale_items;
 REVOKE SELECT ON public.sale_items FROM authenticated;
 
