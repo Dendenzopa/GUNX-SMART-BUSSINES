@@ -251,6 +251,7 @@ DECLARE
   v_existing_hash text;
   v_existing_debt uuid;
   v_debt_id uuid;
+  v_customer_id uuid;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING errcode='42501'; END IF;
   IF p_idempotency_key IS NULL THEN RAISE EXCEPTION 'Idempotency key required'; END IF;
@@ -286,13 +287,21 @@ BEGIN
   END IF;
 
   PERFORM public.lock_open_branch_day(p_shop_id,p_branch_id);
-  v_debt_id:=public.create_manual_debt(
-    p_shop_id,trim(p_customer_name),round(p_amount,2),
-    nullif(trim(coalesce(p_description,'')),'')
-  );
-  UPDATE public.debts SET branch_id=p_branch_id
-  WHERE shop_id=p_shop_id AND id=v_debt_id;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Debt could not be attributed to the selected branch'; END IF;
+  -- Insert directly with the requested branch. Calling the legacy
+  -- create_manual_debt() would trigger a temporary primary-branch assignment
+  -- and race that branch's daily close before moving the row to this branch.
+  INSERT INTO public.customers(shop_id,name)
+  VALUES(p_shop_id,trim(p_customer_name))
+  RETURNING id INTO v_customer_id;
+
+  INSERT INTO public.debts(
+    shop_id,branch_id,customer_id,description,original_amount,balance,created_by
+  )
+  VALUES(
+    p_shop_id,p_branch_id,v_customer_id,
+    nullif(trim(coalesce(p_description,'')),''),round(p_amount,2),round(p_amount,2),auth.uid()
+  )
+  RETURNING id INTO v_debt_id;
 
   INSERT INTO public.branch_manual_debt_requests(shop_id,idempotency_key,payload_hash,debt_id)
   VALUES(p_shop_id,p_idempotency_key,v_hash,v_debt_id);
