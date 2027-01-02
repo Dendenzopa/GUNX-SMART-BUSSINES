@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, Modal, Pressable as NativePressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Modal, Pressable as NativePressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import LocalizedPressable from "./LocalizedPressable";
 import BusinessBrandBlock from "./BusinessBrandBlock";
 const Pressable = LocalizedPressable;
@@ -11,6 +11,7 @@ import { supabase } from "../lib/supabase";
 import type { RefundRecord } from "../domain/money";
 import { formatTZS } from "../domain/money";
 import BalanceSummaryCard from "./BalanceSummaryCard";
+import { Colors, Layout } from "../theme";
 
 type Props = {
   darkMode: boolean;
@@ -46,6 +47,8 @@ function profileFromUser(user: any) {
 
 
 export default function OwnerBusinessDashboard({ darkMode, shopId, sales, products, debts, refunds, refundsLoaded, pendingSales, notice, online, onNavigate }: Props) {
+  const { width: viewportWidth } = useWindowDimensions();
+  const isWideLayout = viewportWidth >= Layout.tabletBreakpoint;
   const [businessName, setBusinessName] = useState("Biashara Yangu");
   const [ownerName, setOwnerName] = useState("Mmiliki wa Biashara");
   const [ownerEmail, setOwnerEmail] = useState("");
@@ -257,7 +260,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
   const compactMoney = (amount: number) => amount >= 1000000 ? (amount / 1000000).toFixed(1) + "M" : amount >= 1000 ? Math.round(amount / 1000) + "k" : String(Math.round(amount));
   const hasNotices = lowStock.length > 0 || pendingSales.length > 0 || online === false || Boolean(notice);
 
-  return <View style={[s.container,darkMode&&{backgroundColor:"#081522"}]}>
+  return <View style={[s.container, isWideLayout && { width: "100%", maxWidth: Layout.contentMaxWidth, alignSelf: "center" }, darkMode&&{backgroundColor:"#081522"}]}>
     <View style={[s.hero,darkMode&&{backgroundColor:"#081522"}]}>
       <View style={s.topBar}>
         <Pressable accessibilityRole="button" accessibilityLabel="Fungua mipangilio" onPress={() => onNavigate("Settings")} style={s.headerIcon}>
@@ -295,7 +298,7 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
       </View>
     </View>
 
-    <View style={[s.lowerContent,darkMode&&{backgroundColor:"#081522"}]}>
+    <View style={[s.lowerContent, isWideLayout && { width: "100%", maxWidth: Layout.contentMaxWidth, alignSelf: "center" }, darkMode&&{backgroundColor:"#081522"}]}>
       <BalanceSummaryCard
         title="Mauzo ya Leo"
         amount={formatTZS(todayTotal)}
@@ -326,19 +329,19 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
         <Text style={[s.sectionTitle,darkMode&&{color:"#F1F5F9"}]}>Hatua za Haraka</Text>
         <View style={s.actionGrid}>
           <Pressable onPress={() => onNavigate("POS")} style={s.actionItem}>
-            <View style={[s.actionIcon,{backgroundColor:"#DCFCE7"}]}><Text style={[s.actionIconText,{color:"#15803D"}]}>🛒</Text></View>
+            <View style={[s.actionIcon,{backgroundColor:Colors.primarySoft}]}><Text style={[s.actionIconText,{color:Colors.positiveText}]}>🛒</Text></View>
             <Text style={[s.actionLabel,darkMode&&{color:"#F1F5F9"}]}>Uza bidhaa</Text>
           </Pressable>
           <Pressable onPress={() => onNavigate("Stock")} style={s.actionItem}>
-            <View style={[s.actionIcon,{backgroundColor:"#DBEAFE"}]}><Text style={[s.actionIconText,{color:"#1D4ED8"}]}>＋</Text></View>
+            <View style={[s.actionIcon,{backgroundColor:Colors.primarySoft}]}><Text style={[s.actionIconText,{color:Colors.primary}]}>＋</Text></View>
             <Text style={[s.actionLabel,darkMode&&{color:"#F1F5F9"}]}>Ongeza bidhaa</Text>
           </Pressable>
           <Pressable onPress={() => onNavigate("Staff")} style={s.actionItem}>
-            <View style={[s.actionIcon,{backgroundColor:"#F3E8FF"}]}><Text style={[s.actionIconText,{color:"#7E22CE"}]}>♟</Text></View>
+            <View style={[s.actionIcon,{backgroundColor:Colors.primarySoft}]}><Text style={[s.actionIconText,{color:Colors.primary}]}>♟</Text></View>
             <Text style={[s.actionLabel,darkMode&&{color:"#F1F5F9"}]}>Wafanyakazi</Text>
           </Pressable>
           <Pressable onPress={() => onNavigate("Reports")} style={s.actionItem}>
-            <View style={[s.actionIcon,{backgroundColor:"#FEF3C7"}]}><Text style={[s.actionIconText,{color:"#A16207"}]}>▤</Text></View>
+            <View style={[s.actionIcon,{backgroundColor:Colors.primarySoft}]}><Text style={[s.actionIconText,{color:Colors.primary}]}>▤</Text></View>
             <Text style={[s.actionLabel,darkMode&&{color:"#F1F5F9"}]}>Ripoti</Text>
           </Pressable>
         </View>
@@ -464,11 +467,11 @@ export default function OwnerBusinessDashboard({ darkMode, shopId, sales, produc
 }
 
 const s = StyleSheet.create({
-  container: { backgroundColor: "#FFFFFF", paddingBottom: 20, gap: 0 },
-  hero: { backgroundColor: "#FFFFFF", paddingHorizontal: 13, paddingTop: 4, paddingBottom: 15 },
+  container: { backgroundColor: Colors.background, paddingBottom: 20, gap: 0 },
+  hero: { backgroundColor: Colors.background, paddingHorizontal: 13, paddingTop: 4, paddingBottom: 15 },
   topBar: { flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "space-between", minHeight: 44, gap: 5 },
   topBarRight: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 9, flex: 1, minWidth: 0 },
-  ownerWelcomeBanner: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, minHeight: 112, borderRadius: 18, borderWidth: 1, borderColor: "#DCE5EE", backgroundColor: "#102A4C", marginTop: 12, marginBottom: 4, elevation: 2, shadowColor: "#102438", shadowOpacity: 0.12, shadowRadius: 7, shadowOffset: { width: 0, height: 3 } },
+  ownerWelcomeBanner: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, minHeight: 104, borderRadius: 18, borderWidth: 1, borderColor: Colors.darkAccent, backgroundColor: Colors.darkAccent, marginTop: 12, marginBottom: 4, elevation: 2, shadowColor: "#102438", shadowOpacity: 0.12, shadowRadius: 7, shadowOffset: { width: 0, height: 3 } },
   ownerAvatarPicker: { position: "relative" },
   ownerAvatarPhoto: { width: 60, height: 60, borderRadius: 30 },
   ownerWelcomeAvatar: { width: 66, height: 66, borderRadius: 33, overflow: "visible", backgroundColor: "#173F70", borderWidth: 2, borderColor: "#D8B65A", alignItems: "center", justifyContent: "center" },
@@ -514,7 +517,7 @@ const s = StyleSheet.create({
   heroPlaceholder: { color: "#155EEF", fontSize: 27, fontWeight: "900" },
   cameraBadge: { position: "absolute", right: -5, bottom: -5, width: 21, height: 21, borderRadius: 11, backgroundColor: "#15803D", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#FFFFFF" },
   cameraBadgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
-  lowerContent: { backgroundColor: "#FFFFFF", paddingHorizontal: 14, paddingTop: 14, gap: 14 },
+  lowerContent: { backgroundColor: Colors.background, paddingHorizontal: 14, paddingTop: 14, gap: 14 },
   serviceGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "space-between" },
   serviceTile: { width: "48%", minHeight: 104, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 12, justifyContent: "center", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0", elevation: 1, shadowColor: "#0F172A", shadowOpacity: 0.04, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } },
   serviceTileDark: { backgroundColor: "#102438", borderColor: "#1D3A50" },
