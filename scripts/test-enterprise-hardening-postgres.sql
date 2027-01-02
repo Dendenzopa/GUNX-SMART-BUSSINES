@@ -4,6 +4,9 @@
 -- expense and daily-close objects before applying the hardening migration.
 \ir test-branch-daily-close-postgres.sql
 
+-- Serialize branch writers with daily close and bind retry keys to payloads.
+\ir ../supabase/migrations/20270102181000_branch_daily_close_concurrency_hardening.sql
+
 -- The production manager-permission table has granted_by; add it to the
 -- compact checkout fixture so the migration exercises the real RPC contract.
 ALTER TABLE public.shop_member_permissions
