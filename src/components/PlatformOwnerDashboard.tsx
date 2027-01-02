@@ -455,7 +455,7 @@ export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { da
   const { width: viewportWidth } = useWindowDimensions();
   const isWideLayout = viewportWidth >= Layout.tabletBreakpoint;
   const statCardWidth: `${number}%` = isWideLayout ? "23.5%" : "48%";
-  const managementCardWidth = isWideLayout ? "31.8%" : "47%";
+  const managementCardWidth: `${number}%` = isWideLayout ? "31.8%" : "47%";
   const { signOut } = useShopContext();
   const [accountName, setAccountName] = useState("Super Admin");
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
