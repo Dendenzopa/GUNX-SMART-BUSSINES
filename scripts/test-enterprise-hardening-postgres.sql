@@ -6,6 +6,18 @@
 
 -- Serialize branch writers with daily close and bind retry keys to payloads.
 \ir ../supabase/migrations/20270102181000_branch_daily_close_concurrency_hardening.sql
+\ir ../supabase/migrations/20270102182000_refund_branch_close_guard.sql
+
+DO $refund_branch_guard_assert$
+DECLARE v_def text;
+BEGIN
+  v_def:=pg_get_functiondef('public.refund_sale(uuid,uuid,uuid,jsonb,text,text)'::regprocedure);
+  IF position('Not assigned to the sale branch' in v_def)=0
+     OR position('lock_open_branch_day(p_shop_id,v_sale.branch_id)' in v_def)=0 THEN
+    RAISE EXCEPTION 'Refund RPC is missing branch assignment or daily-close guard';
+  END IF;
+END;
+$refund_branch_guard_assert$;
 
 -- The production manager-permission table has granted_by; add it to the
 -- compact checkout fixture so the migration exercises the real RPC contract.
