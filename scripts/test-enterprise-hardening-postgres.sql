@@ -49,6 +49,10 @@ VALUES (
   'Customer Permission Fixture'
 );
 
+-- The compact checkout fixture omits two production catalogue columns.
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS sku text;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS image_url text;
+
 -- Model the production product table grants and policies before hardening.
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, UPDATE ON public.products TO authenticated;
