@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import type { Product, Sale, Expense, DebtEntry } from "../domain/types";
 import { formatTZS } from "../domain/money";
 import { Colors } from "../theme";
@@ -48,6 +48,8 @@ const dateKey = (value: string | Date) => (value instanceof Date ? value : new D
 const completed = (sale: Sale) => sale.status === "completed" || sale.status === "partially_paid";
 
 export default function PosDashboard(p: Props) {
+  const { width: viewportWidth } = useWindowDimensions();
+  const isWideLayout = viewportWidth >= 768;
     const [activeTab, setActiveTab] = useState<"overview" | "sell">("overview");
   const [range, setRange] = useState<"week" | "month" | "year">("week");
   const [chartWidth, setChartWidth] = useState(0);
@@ -355,7 +357,7 @@ export default function PosDashboard(p: Props) {
           {visibleProducts.map(product => {
             const detail = p.pharmacyProductDetails.find(item => item.product_id === product.id);
             return (
-              <View key={product.id} style={s.productCard}>
+              <View key={product.id} style={[s.productCard, isWideLayout && { width: "31.8%" }]}>
                 <View style={s.productImage}>
                   {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={{ width: "100%", height: "100%" }} resizeMode="contain" /> : <Text style={{ color: "#F2C879", fontSize: 25 }}>▣</Text>}
                 </View>
@@ -504,7 +506,7 @@ export default function PosDashboard(p: Props) {
 function createStyles(darkMode: boolean) {
   const tone = (dark: string, light: string) => darkMode ? dark : light;
   return StyleSheet.create({
-  content: { padding: 16, paddingTop: 8, paddingBottom: 30, maxWidth: 980, width: "100%", alignSelf: "center", backgroundColor: tone("#061127", Colors.background) },
+  content: { padding: 16, paddingTop: 8, paddingBottom: 30, maxWidth: 1120, width: "100%", alignSelf: "center", backgroundColor: tone("#061127", Colors.background) },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
   posTabs: { flexDirection: "row", gap: 8, padding: 5, borderRadius: 13, backgroundColor: tone("#10213D", Colors.mint), borderWidth: 1, borderColor: tone("#29466F", Colors.border), marginBottom: 14 },
   posTab: { flex: 1, minHeight: 43, alignItems: "center", justifyContent: "center", borderRadius: 10 },
@@ -526,7 +528,7 @@ function createStyles(darkMode: boolean) {
   sparkBar: { flex: 1, backgroundColor: tone("#A7F3D0", "#065F46"), borderRadius: 4 },
   metrics: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 13 },
   metric: { width: "47%", minHeight: 108, backgroundColor: tone("#10213D", Colors.surface), borderRadius: 17, borderWidth: 1, borderColor: tone("rgba(255,255,255,0.10)", Colors.border), padding: 15, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.045, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: darkMode ? 0 : 1 },
-  metricIcon: { color: "#16C79A", fontSize: 18, fontWeight: "900" },
+  metricIcon: { color: Colors.primary, fontSize: 18, fontWeight: "900" },
   metricLabel: { color: tone("#C5D2DE", "#334155"), fontSize: 12, fontWeight: "900", marginTop: 7, lineHeight: 18 },
   metricValue: { color: tone("#F5C542", "#14532D"), fontSize: 18, fontWeight: "900", marginTop: 8 },
   panel: { backgroundColor: tone("#10213D", "#FFFFFF"), borderWidth: 1, borderColor: tone("#29466F", "#E2E8F0"), borderRadius: 18, padding: 16, marginBottom: 14, shadowColor: "#0F172A", shadowOpacity: darkMode ? 0 : 0.04, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: darkMode ? 0 : 1 },
@@ -587,17 +589,17 @@ function createStyles(darkMode: boolean) {
   productCard: { width: "47%", backgroundColor: tone("#132B40", Colors.surface), borderWidth: 1, borderColor: tone("#29466F", Colors.border), borderRadius: 15, padding: 12, minHeight: 174 },
   productImage: { height: 112, width: "100%", backgroundColor: tone("#173247", "#E2E8F0"), borderRadius: 10, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 8, padding: 4 },
   productMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5, marginTop: 4 },
-  productCardName: { color: tone("#F7F9FF", "#1557B7"), fontSize: 15, fontWeight: "900", letterSpacing: 0.2, lineHeight: 20, textShadowColor: tone("#75C9FF", "#1557B7"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 5 },
-  productUnit: { color: tone("#75C9FF", "#087FD1"), fontSize: 13, fontWeight: "800", lineHeight: 18, textShadowColor: tone("#267BB0", "#087FD1"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
-  productStock: { color: tone("#54E39A", "#00834D"), fontSize: 14, fontWeight: "900", lineHeight: 19, textShadowColor: tone("#168A5A", "#00834D"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
-  productRetail: { color: tone("#F5CA58", "#B56A00"), fontSize: 14, fontWeight: "900", lineHeight: 19, textShadowColor: tone("#A87916", "#B56A00"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
+  productCardName: { color: tone("#F7F9FF", Colors.textPrimary), fontSize: 15, fontWeight: "800", letterSpacing: 0, lineHeight: 20 },
+  productUnit: { color: tone("#75C9FF", Colors.textSecondary), fontSize: 12, fontWeight: "600", lineHeight: 18 },
+  productStock: { color: tone("#54E39A", Colors.positiveText), fontSize: 13, fontWeight: "800", lineHeight: 19 },
+  productRetail: { color: tone("#F5CA58", Colors.primary), fontSize: 13, fontWeight: "800", lineHeight: 19 },
   productWholesale: { color: tone("#50DED1", "#008B83"), fontSize: 14, fontWeight: "900", lineHeight: 19, textShadowColor: tone("#128D84", "#008B83"), textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
   skuText: { color: tone("#B8C7D5", "#475569"), fontSize: 11, fontWeight: "600", flex: 1 },
   stockBadge: { paddingHorizontal: 6, paddingVertical: 4, borderRadius: 6 },
   stockBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   price: { color: tone("#F5C542", "#14532D"), fontSize: 13, fontWeight: "900", marginTop: 7 },
-  addButton: { minHeight: 36, borderRadius: 9, backgroundColor: tone("#174A40", "#D1FAE5"), alignItems: "center", justifyContent: "center", paddingHorizontal: 7, marginTop: 8 },
-  addButtonText: { color: tone("#A7F3D0", "#064E3B"), fontSize: 12, fontWeight: "900" },
+  addButton: { minHeight: 40, borderRadius: 9, backgroundColor: tone("#174A40", Colors.primary), alignItems: "center", justifyContent: "center", paddingHorizontal: 7, marginTop: 8 },
+  addButtonText: { color: tone("#A7F3D0", Colors.white), fontSize: 12, fontWeight: "900" },
   packButton: { minHeight: 34, borderRadius: 9, borderWidth: 1, borderColor: tone("#9A6427", "#D97706"), alignItems: "center", justifyContent: "center", paddingHorizontal: 6, marginTop: 6 },
   packButtonText: { color: tone("#F5C542", "#854D0E"), fontSize: 11, fontWeight: "800" },
   clear: { color: tone("#FDA4AF", "#BE123C"), fontSize: 11, fontWeight: "900" },
@@ -625,7 +627,7 @@ function createStyles(darkMode: boolean) {
   paymentBalance: { color: tone("#F1F5F9", "#142D42"), fontSize: 15, fontWeight: "900", marginTop: 5 },
   customerPanel: { marginTop: 12, padding: 11, borderRadius: 12, borderWidth: 1, borderColor: tone("#36556B", "#CBD5E1") },
   customerSelected: { color: tone("#A7F3D0", "#065F46"), fontSize: 12, fontWeight: "900", marginTop: 8 },
-  checkout: { minHeight: 50, backgroundColor: "#16C79A", borderRadius: 13, alignItems: "center", justifyContent: "center", marginTop: 10 },
+  checkout: { minHeight: 50, backgroundColor: Colors.primary, borderRadius: 13, alignItems: "center", justifyContent: "center", marginTop: 10 },
   checkoutText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" },
   checkoutDisabled: { backgroundColor: tone("#174A40", "#DCFCE7") },
   checkoutDisabledText: { color: tone("#A7F3D0", "#166534") },
