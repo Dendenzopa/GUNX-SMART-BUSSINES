@@ -4,6 +4,20 @@
 
 BEGIN;
 
+-- Client roles must never inherit TRUNCATE/DDL-adjacent privileges. RLS does
+-- not apply to TRUNCATE, so remove it from existing tables and from future
+-- tables created by the postgres migration role. Keep authenticated DML
+-- grants where RLS and the explicit policies below are intended to govern them.
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
+REVOKE TRUNCATE, REFERENCES, TRIGGER
+  ON ALL TABLES IN SCHEMA public FROM authenticated;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM anon;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON TABLES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON FUNCTIONS FROM anon;
+
 -- These broad policies OR together with role/branch policies and defeat them.
 DROP POLICY IF EXISTS sales_member_select ON public.sales;
 DROP POLICY IF EXISTS sale_items_member_select ON public.sale_items;
