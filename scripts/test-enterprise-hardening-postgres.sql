@@ -69,7 +69,7 @@ DECLARE
   b2 uuid;
   v_debt_id uuid;
   debt_replay uuid;
-  balance numeric;
+  v_balance numeric;
   expense_id uuid;
   expense_replay uuid;
 BEGIN
@@ -86,7 +86,7 @@ BEGIN
     '15151515-1515-4151-8151-151515151515','Stage 4 idempotency test'
   );
   IF v_debt_id IS DISTINCT FROM debt_replay OR NOT EXISTS(
-    SELECT 1 FROM public.debts WHERE id=v_debt_id AND branch_id=b2 AND balance=500
+    SELECT 1 FROM public.debts d WHERE d.id=v_debt_id AND d.branch_id=b2 AND d.balance=500
   ) THEN RAISE EXCEPTION 'Manual debt retry or branch attribution failed'; END IF;
 
   BEGIN
@@ -99,14 +99,14 @@ BEGIN
     IF SQLERRM='Manual debt key reuse with changed payload unexpectedly succeeded' THEN RAISE; END IF;
   END;
 
-  balance:=public.record_branch_debt_payment(
+  v_balance:=public.record_branch_debt_payment(
     v_debt_id,100,'16161616-1616-4161-8161-161616161616','cash',NULL
   );
-  IF balance<>400 THEN RAISE EXCEPTION 'Manual debt payment balance mismatch'; END IF;
-  balance:=public.record_branch_debt_payment(
+  IF v_balance<>400 THEN RAISE EXCEPTION 'Manual debt payment v_balance mismatch'; END IF;
+  v_balance:=public.record_branch_debt_payment(
     v_debt_id,100,'16161616-1616-4161-8161-161616161616','cash',NULL
   );
-  IF balance<>400 OR (SELECT count(*) FROM public.debt_payments dp WHERE dp.debt_id=v_debt_id)<>1 THEN
+  IF v_balance<>400 OR (SELECT count(*) FROM public.debt_payments dp WHERE dp.debt_id=v_debt_id)<>1 THEN
     RAISE EXCEPTION 'Manual debt payment retry was not idempotent';
   END IF;
 
