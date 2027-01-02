@@ -10,7 +10,6 @@
 -- The daily-close fixture defines the refund tables but not the refund RPC.
 -- Install the canonical base RPC before applying branch and discount hardening.
 \ir ../supabase/migrations/0008_sale_returns_refunds.sql
-\ir ../supabase/migrations/20270102182000_refund_branch_close_guard.sql
 \ir ../supabase/migrations/20270102183000_discounted_branch_refund_hardening.sql
 
 -- Run the refund guard as the business owner, after the fixture's manager branch-isolation checks.
