@@ -28,6 +28,8 @@ requirePattern(authGate, /shouldCreateUser:\s*false/, "OTP login cannot silently
 // independently checks verified phone equality, expiry, revocation and tenant membership.
 requirePattern(authGate, /if \(!session \|\| !inviteToken \|\| !supabase\) return;/, "invitation acceptance waits for an authenticated session");
 requirePattern(authGate, /supabase\.rpc\("accept_shop_invitation", \{ p_token: inviteToken \}\)/, "client calls the protected invitation acceptance RPC");
+requirePattern(readFileSync("src/components/StaffManagement.tsx", "utf8"), /https:\/\/gunx-smart-bussines\.vercel\.app/, "native invitation links use the canonical app domain");
+requirePattern(readFileSync("src/components/StaffManagement.tsx", "utf8"), /window\.location\.origin/, "web invitation links retain their current app origin");
 requirePattern(authGate, /setInviteToken\(null\);[\s\S]*setMembershipCheckAttempt/, "membership is reloaded after invitation acceptance");
 requirePattern(invitationSql, /phone_confirmed_at IS NULL/i, "database rejects unverified phone identities");
 requirePattern(invitationSql, /v_inv\.phone_e164 <> v_phone/i, "database binds acceptance to the invited phone");
