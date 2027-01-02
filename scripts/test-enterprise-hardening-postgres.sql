@@ -9,6 +9,21 @@
 ALTER TABLE public.shop_member_permissions
   ADD COLUMN IF NOT EXISTS granted_by uuid;
 
+-- Simulate the deployed postgres default ACL that granted TRUNCATE to
+-- client roles, then prove the migration removes both existing and future grants.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  GRANT TRUNCATE, REFERENCES, TRIGGER ON TABLES TO anon, authenticated;
+CREATE TABLE public.enterprise_privilege_before(id integer);
+
+DO $before_privileges$
+BEGIN
+  IF NOT has_table_privilege('anon','public.enterprise_privilege_before','TRUNCATE')
+     OR NOT has_table_privilege('authenticated','public.enterprise_privilege_before','TRUNCATE') THEN
+    RAISE EXCEPTION 'Privilege fixture did not reproduce the unsafe default ACL';
+  END IF;
+END;
+$before_privileges$;
+
 CREATE OR REPLACE FUNCTION public.set_manager_permissions(
   p_shop_id uuid,p_user_id uuid,p_permissions text[]
 )
@@ -33,6 +48,19 @@ VALUES (
 );
 
 \ir ../supabase/migrations/20270102170000_enterprise_rls_policy_hardening.sql
+
+CREATE TABLE public.enterprise_privilege_after(id integer);
+
+DO $after_privileges$
+BEGIN
+  IF has_table_privilege('anon','public.enterprise_privilege_before','TRUNCATE')
+     OR has_table_privilege('authenticated','public.enterprise_privilege_before','TRUNCATE')
+     OR has_table_privilege('anon','public.enterprise_privilege_after','TRUNCATE')
+     OR has_table_privilege('authenticated','public.enterprise_privilege_after','TRUNCATE') THEN
+    RAISE EXCEPTION 'Client TRUNCATE privilege remains on existing or future tables';
+  END IF;
+END;
+$after_privileges$;
 
 -- Assign only the explicit permissions needed for this test to the manager.
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
