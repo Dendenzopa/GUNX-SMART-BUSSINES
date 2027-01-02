@@ -61,6 +61,88 @@ BEGIN
 END;
 $refund_branch_guard_assert$;
 
+-- Exercise the App's idempotent debt and expense RPC contracts on Branch Two,
+-- which remains open after the primary branch's daily close.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+DO $branch_finance_idempotency$
+DECLARE
+  b2 uuid;
+  debt_id uuid;
+  debt_replay uuid;
+  balance numeric;
+  expense_id uuid;
+  expense_replay uuid;
+BEGIN
+  SELECT id INTO b2 FROM public.branches
+  WHERE shop_id='00000000-0000-0000-0000-000000000001' AND code='BR2';
+  IF b2 IS NULL THEN RAISE EXCEPTION 'Open Branch Two fixture missing'; END IF;
+
+  debt_id:=public.create_branch_manual_debt(
+    '00000000-0000-0000-0000-000000000001',b2,'Hardening Test Debt',500,
+    '15151515-1515-4151-8151-151515151515','Stage 4 idempotency test'
+  );
+  debt_replay:=public.create_branch_manual_debt(
+    '00000000-0000-0000-0000-000000000001',b2,'Hardening Test Debt',500,
+    '15151515-1515-4151-8151-151515151515','Stage 4 idempotency test'
+  );
+  IF debt_id IS DISTINCT FROM debt_replay OR NOT EXISTS(
+    SELECT 1 FROM public.debts WHERE id=debt_id AND branch_id=b2 AND balance=500
+  ) THEN RAISE EXCEPTION 'Manual debt retry or branch attribution failed'; END IF;
+
+  BEGIN
+    PERFORM public.create_branch_manual_debt(
+      '00000000-0000-0000-0000-000000000001',b2,'Hardening Test Debt',501,
+      '15151515-1515-4151-8151-151515151515','Changed payload'
+    );
+    RAISE EXCEPTION 'Manual debt key reuse with changed payload unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='Manual debt key reuse with changed payload unexpectedly succeeded' THEN RAISE; END IF;
+  END;
+
+  balance:=public.record_branch_debt_payment(
+    debt_id,100,'16161616-1616-4161-8161-161616161616','cash',NULL
+  );
+  IF balance<>400 THEN RAISE EXCEPTION 'Manual debt payment balance mismatch'; END IF;
+  balance:=public.record_branch_debt_payment(
+    debt_id,100,'16161616-1616-4161-8161-161616161616','cash',NULL
+  );
+  IF balance<>400 OR (SELECT count(*) FROM public.debt_payments WHERE debt_id=debt_id)<>1 THEN
+    RAISE EXCEPTION 'Manual debt payment retry was not idempotent';
+  END IF;
+
+  BEGIN
+    PERFORM public.record_branch_debt_payment(
+      debt_id,150,'16161616-1616-4161-8161-161616161616','cash',NULL
+    );
+    RAISE EXCEPTION 'Debt payment key reuse with changed payload unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='Debt payment key reuse with changed payload unexpectedly succeeded' THEN RAISE; END IF;
+  END;
+
+  expense_id:=public.create_branch_expense(
+    '00000000-0000-0000-0000-000000000001',b2,'Hardening Test Expense','General',200,
+    '17171717-1717-4171-8171-171717171717','cash',NULL,NULL
+  );
+  expense_replay:=public.create_branch_expense(
+    '00000000-0000-0000-0000-000000000001',b2,'Hardening Test Expense','General',200,
+    '17171717-1717-4171-8171-171717171717','cash',NULL,NULL
+  );
+  IF expense_id IS DISTINCT FROM expense_replay THEN
+    RAISE EXCEPTION 'Expense retry was not idempotent';
+  END IF;
+
+  BEGIN
+    PERFORM public.create_branch_expense(
+      '00000000-0000-0000-0000-000000000001',b2,'Hardening Test Expense','General',250,
+      '17171717-1717-4171-8171-171717171717','cash',NULL,NULL
+    );
+    RAISE EXCEPTION 'Expense key reuse with changed payload unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='Expense key reuse with changed payload unexpectedly succeeded' THEN RAISE; END IF;
+  END;
+END;
+$branch_finance_idempotency$;
+
 -- The production manager-permission table has granted_by; add it to the
 -- compact checkout fixture so the migration exercises the real RPC contract.
 ALTER TABLE public.shop_member_permissions
