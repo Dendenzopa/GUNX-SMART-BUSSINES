@@ -181,6 +181,7 @@ BEGIN
   IF has_table_privilege('authenticated','public.expenses','INSERT')
      OR has_table_privilege('authenticated','public.expenses','UPDATE')
      OR has_table_privilege('authenticated','public.expenses','DELETE')
+     OR has_table_privilege('authenticated','public.debt_repayments','SELECT')
      OR has_table_privilege('authenticated','public.debt_repayments','INSERT')
      OR has_table_privilege('authenticated','public.debt_repayments','UPDATE')
      OR has_table_privilege('authenticated','public.debt_repayments','DELETE') THEN
