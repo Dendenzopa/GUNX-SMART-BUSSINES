@@ -33,7 +33,7 @@ type Metrics = {
   total_shops: number;
 };
 
-function StatCard({ icon, label, value, tone, onPress, darkMode, cardWidth }: { icon: string; label: string; value: string; tone: "blue" | "gold" | "green"; onPress: () => void; darkMode: boolean; cardWidth: string }) {
+function StatCard({ icon, label, value, tone, onPress, darkMode, cardWidth }: { icon: string; label: string; value: string; tone: "blue" | "gold" | "green"; onPress: () => void; darkMode: boolean; cardWidth: `${number}%` }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [[s.statCard, { width: cardWidth }, tone === "blue" ? s.statBlueCard : tone === "gold" ? s.statGoldCard : s.statGreenCard, darkMode&&{backgroundColor:"#102438",borderColor:"#2B4B61"}], pressed && s.pressed]}>
       <View style={[s.statIcon, tone === "blue" ? s.blueIcon : tone === "gold" ? s.goldIcon : s.greenIcon]}>
