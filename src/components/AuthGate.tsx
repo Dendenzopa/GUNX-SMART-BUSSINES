@@ -236,6 +236,25 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }, [session?.user.id]);
 
   useEffect(() => {
+    // Resolve the greeting from the currently authenticated account immediately.
+    // Do this before membership/onboarding early returns so a new Owner account
+    // never inherits a stale/default platform-admin display name.
+    if (session) {
+      const metadata = session.user.user_metadata ?? {};
+      const googleIdentity = session.user.identities?.find((item: any) => item.provider === "google")?.identity_data ?? {};
+      const displayName =
+        googleIdentity.name ??
+        googleIdentity.full_name ??
+        googleIdentity.display_name ??
+        metadata.full_name ??
+        metadata.name ??
+        metadata.display_name ??
+        [googleIdentity.given_name ?? metadata.given_name, googleIdentity.family_name ?? metadata.family_name].filter(Boolean).join(" ");
+      setOwnerDisplayName(typeof displayName === "string" && displayName.trim() ? displayName.trim() : "Mmiliki wa Biashara");
+    } else {
+      setOwnerDisplayName("Mmiliki wa Biashara");
+    }
+
     // Clear every tenant-scoped privilege before resolving a new session or invite.
     // A failed membership lookup must never leave the previous account's shop context mounted.
     setIsPlatformAdmin(false);
