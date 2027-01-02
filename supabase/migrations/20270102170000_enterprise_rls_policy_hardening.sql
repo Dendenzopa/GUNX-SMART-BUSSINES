@@ -119,6 +119,11 @@ REVOKE SELECT ON public.branch_stock_receipt_items FROM authenticated;
 DROP POLICY IF EXISTS branch_stock_receipt_items_branch_read
   ON public.branch_stock_receipt_items;
 
+-- Main warehouse receipt item rows also contain purchase costs.
+REVOKE SELECT ON public.main_stock_receipt_items FROM authenticated;
+DROP POLICY IF EXISTS main_stock_receipt_items_authorized_read
+  ON public.main_stock_receipt_items;
+
 -- Sales, item lines, payments and stock movements must be written atomically
 -- by their SECURITY DEFINER transaction RPCs, never by direct table INSERT.
 REVOKE INSERT ON public.sales,public.sale_items,public.payments,public.stock_movements
