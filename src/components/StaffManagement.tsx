@@ -110,7 +110,7 @@ export default function StaffManagement({ darkMode = true }: { darkMode?: boolea
     if (error || !token) { setNotice("Mwaliko haukutengenezwa: " + (error?.message ?? "Jaribu tena.")); return; }
     // Share the canonical HTTPS invitation URL on every platform.
     // It opens the current production web app and keeps the invite token in the URL.
-    const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://gunx-smart-bussines-dendenzopa.vercel.app";
+    const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://gunx-smart-bussines.vercel.app";
     const link = baseUrl + "/?invite=" + encodeURIComponent(String(token));
     setPhone("");
     setInviteLink(link);
