@@ -7,6 +7,42 @@
 -- Serialize branch writers with daily close and bind retry keys to payloads.
 \ir ../supabase/migrations/20270102181000_branch_daily_close_concurrency_hardening.sql
 \ir ../supabase/migrations/20270102182000_refund_branch_close_guard.sql
+\ir ../supabase/migrations/20270102183000_discounted_branch_refund_hardening.sql
+
+DO $discounted_refund_hardening_assert$
+DECLARE v_def text; v_sale uuid; v_item uuid;
+BEGIN
+  v_def:=pg_get_functiondef('public.refund_sale(uuid,uuid,uuid,jsonb,text,text)'::regprocedure);
+  IF position('largest remainder' in v_def)=0
+     OR position('branch_stock_movements' in v_def)=0
+     OR position('lock_open_branch_day(p_shop_id,v_sale.branch_id)' in v_def)=0
+     OR position('Not assigned to the sale branch' in v_def)=0 THEN
+    RAISE EXCEPTION 'Discounted refund, branch stock restore, or branch-day guard is missing';
+  END IF;
+
+  SELECT s.id,si.id INTO v_sale,v_item
+  FROM public.sales s JOIN public.sale_items si ON si.sale_id=s.id
+  WHERE s.shop_id='00000000-0000-0000-0000-000000000001'
+    AND s.branch_id=(SELECT b.id FROM public.branches b
+      WHERE b.shop_id=s.shop_id AND b.is_primary)
+  ORDER BY s.created_at DESC LIMIT 1;
+  IF v_sale IS NULL OR v_item IS NULL THEN
+    RAISE EXCEPTION 'Refund guard fixture sale/item missing';
+  END IF;
+
+  BEGIN
+    PERFORM * FROM public.refund_sale(
+      '00000000-0000-0000-0000-000000000001',v_sale,
+      '14141414-1414-4141-8141-141414141414',
+      jsonb_build_array(jsonb_build_object('sale_item_id',v_item,'quantity',1)),
+      'Post-close refund guard test','cash'
+    );
+    RAISE EXCEPTION 'Refund after branch close unexpectedly succeeded';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    NULL;
+  END;
+END;
+$discounted_refund_hardening_assert$;
 
 DO $refund_branch_guard_assert$
 DECLARE v_def text;
