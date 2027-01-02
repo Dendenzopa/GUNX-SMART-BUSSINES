@@ -25,8 +25,11 @@
 
 - Mobile-first; use a single-column flow on narrow phones.
 - Use 2-column KPI layouts only when each card retains readable labels and values; use 3+ columns only when width permits.
-- Tablet/web content max width: 1120px; center content rather than stretching lines across the viewport.
-- Standard screen gutter: 16px; section gap: 20px.
+- Tablet content max width: 1120px; desktop content max width: 1280px; wide analytics workspaces may use up to 1440px. Center content rather than stretching lines across the viewport.
+- Standard mobile gutter: 16px; tablet gutter: 24px; desktop gutter: 32px. Section gaps: 20px mobile/tablet and 24px desktop.
+- At 1024px and above, prefer a persistent desktop navigation rail or clearly grouped horizontal navigation, wider data tables and multi-column work areas; do not simply scale phone cards.
+- At 1440px and above, cap content width and preserve readable line lengths. Keep key actions visible without requiring a bottom-of-page scroll.
+- Desktop layouts must retain a usable compact mode when the browser window is resized or split-screened.
 - Minimum interactive target: 44px.
 - Bottom navigation is reserved for the highest-frequency destinations; secondary modules live in a clearly grouped More/Modules area.
 - Avoid horizontal overflow, nested scrolling, duplicate shortcuts and repeated KPI cards.
