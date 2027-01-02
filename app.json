@@ -3,7 +3,7 @@
     "name": "GUNX SMART BUSINESS",
     "slug": "gunx-smart-business",
     "version": "0.1.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F5F7F6",
     "newArchEnabled": true,
