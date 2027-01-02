@@ -454,7 +454,7 @@ function ModulePage({ moduleKey, metrics, onBack, darkMode }: { moduleKey: strin
 export default function PlatformOwnerDashboard({ darkMode, onToggleTheme }: { darkMode: boolean; onToggleTheme: () => void }) {
   const { width: viewportWidth } = useWindowDimensions();
   const isWideLayout = viewportWidth >= Layout.tabletBreakpoint;
-  const statCardWidth = isWideLayout ? "23.5%" : "48%";
+  const statCardWidth: `${number}%` = isWideLayout ? "23.5%" : "48%";
   const managementCardWidth = isWideLayout ? "31.8%" : "47%";
   const { signOut } = useShopContext();
   const [accountName, setAccountName] = useState("Super Admin");
