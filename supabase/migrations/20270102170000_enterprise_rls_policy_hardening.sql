@@ -23,7 +23,59 @@ DROP POLICY IF EXISTS shop_members_self_or_peer_select ON public.shop_members;
 DROP POLICY IF EXISTS branches_member_select ON public.branches;
 CREATE POLICY branches_assigned_select ON public.branches
 FOR SELECT TO authenticated
-USING (public.has_branch_access(shop_id, id));
+USING (
+  public.has_shop_role(shop_id, ARRAY['owner']::text[])
+  OR public.has_branch_access(shop_id, id)
+);
+
+-- Refund rows must inherit access from their parent sale's branch. Use a
+-- narrowly scoped SECURITY DEFINER helper so the sales table's own RLS does
+-- not accidentally hide a sale from a manager who has refunds.manage.
+CREATE OR REPLACE FUNCTION public.can_view_sale_refund(
+  p_shop_id uuid,
+  p_sale_id uuid
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.sales s
+    WHERE s.shop_id = p_shop_id
+      AND s.id = p_sale_id
+      AND (
+        public.has_shop_role(p_shop_id, ARRAY['owner']::text[])
+        OR (
+          s.branch_id IS NOT NULL
+          AND public.has_branch_access(p_shop_id, s.branch_id)
+          AND public.has_shop_permission(p_shop_id, 'refunds.manage')
+        )
+      )
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.can_view_sale_refund(uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_view_sale_refund(uuid, uuid) TO authenticated;
+
+DROP POLICY IF EXISTS sale_refunds_role_select ON public.sale_refunds;
+CREATE POLICY sale_refunds_role_select ON public.sale_refunds
+FOR SELECT TO authenticated
+USING (public.can_view_sale_refund(shop_id, sale_id));
+
+DROP POLICY IF EXISTS sale_refund_items_role_select ON public.sale_refund_items;
+CREATE POLICY sale_refund_items_role_select ON public.sale_refund_items
+FOR SELECT TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.sale_refunds r
+    WHERE r.id = sale_refund_items.refund_id
+      AND public.can_view_sale_refund(r.shop_id, r.sale_id)
+  )
+);
 
 -- Product catalogue is shop-wide, but mutation is reserved for Owner or a
 -- manager explicitly granted products.manage.
