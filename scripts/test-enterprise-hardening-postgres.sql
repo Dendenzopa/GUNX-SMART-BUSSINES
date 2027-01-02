@@ -143,6 +143,41 @@ BEGIN
 END;
 $branch_finance_idempotency$;
 
+DO $closed_branch_finance_writes$
+DECLARE b1 uuid;
+BEGIN
+  SELECT id INTO b1 FROM public.branches
+  WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary;
+
+  BEGIN
+    PERFORM public.create_branch_manual_debt(
+      '00000000-0000-0000-0000-000000000001',b1,'Closed Branch Debt',100,
+      '18181818-1818-4181-8181-181818181818','Must be blocked after close'
+    );
+    RAISE EXCEPTION 'Manual debt creation after close unexpectedly succeeded';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM public.create_branch_expense(
+      '00000000-0000-0000-0000-000000000001',b1,'Closed Branch Expense','General',100,
+      '19191919-1919-4191-8191-191919191919','cash',NULL,NULL
+    );
+    RAISE EXCEPTION 'Expense creation after close unexpectedly succeeded';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM public.record_branch_debt_payment(
+      '33333333-3333-4333-8333-333333333333',10,
+      '20202020-2020-4202-8202-202020202020','cash',NULL
+    );
+    RAISE EXCEPTION 'Debt repayment after close unexpectedly succeeded';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
+END;
+$closed_branch_finance_writes$;
+
 -- The production manager-permission table has granted_by; add it to the
 -- compact checkout fixture so the migration exercises the real RPC contract.
 ALTER TABLE public.shop_member_permissions
