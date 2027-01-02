@@ -66,6 +66,7 @@ GRANT SELECT ON public.sale_refunds,public.sale_refund_items TO authenticated;
 \ir ../supabase/migrations/20261202150000_branch_payment_provider_report.sql
 \ir ../supabase/migrations/20261202160000_record_sale_balance_payment.sql
 \ir ../supabase/migrations/20261202170000_debt_payment_provider_metadata.sql
+\ir ../supabase/migrations/20270102180000_multi_unit_checkout_daily_close_guard.sql
 
 -- Cashiers may record and cancel only their own expense before the branch closes.
 INSERT INTO public.shop_member_branches(shop_id,branch_id,user_id)
