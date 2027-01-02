@@ -49,6 +49,64 @@ VALUES (
   'Customer Permission Fixture'
 );
 
+-- Model the production product table grants and policies before hardening.
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE ON public.products TO authenticated;
+DROP POLICY IF EXISTS products_role_select ON public.products;
+CREATE POLICY products_role_select ON public.products
+FOR SELECT TO authenticated
+USING (
+  public.has_shop_role(shop_id, ARRAY['owner','cashier','stockkeeper']::text[])
+  OR public.has_shop_permission(shop_id,'products.read')
+);
+DROP POLICY IF EXISTS products_management_update ON public.products;
+CREATE POLICY products_management_update ON public.products
+FOR UPDATE TO authenticated
+USING (
+  public.has_shop_role(shop_id, ARRAY['owner']::text[])
+  OR public.has_shop_permission(shop_id,'products.manage')
+)
+WITH CHECK (
+  public.has_shop_role(shop_id, ARRAY['owner']::text[])
+  OR public.has_shop_permission(shop_id,'products.manage')
+);
+
+ALTER TABLE public.sale_items ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON public.sale_items TO authenticated;
+DROP POLICY IF EXISTS sale_items_role_select ON public.sale_items;
+CREATE POLICY sale_items_role_select ON public.sale_items
+FOR SELECT TO authenticated
+USING (public.is_shop_member(
+  (SELECT s.shop_id FROM public.sales s WHERE s.id=sale_items.sale_id)
+));
+
+CREATE TABLE IF NOT EXISTS public.main_stock(
+  shop_id uuid NOT NULL,
+  product_id uuid NOT NULL,
+  quantity numeric NOT NULL DEFAULT 0,
+  reorder_level numeric NOT NULL DEFAULT 0,
+  average_unit_cost numeric NOT NULL DEFAULT 0,
+  PRIMARY KEY(shop_id,product_id)
+);
+ALTER TABLE public.main_stock ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.main_stock TO authenticated;
+DROP POLICY IF EXISTS main_stock_authorized_read ON public.main_stock;
+CREATE POLICY main_stock_authorized_read ON public.main_stock
+FOR SELECT TO authenticated
+USING (
+  public.has_shop_role(shop_id,ARRAY['owner','stockkeeper']::text[])
+  OR public.has_shop_permission(shop_id,'stock.manage')
+);
+INSERT INTO public.main_stock(shop_id,product_id,quantity,reorder_level,average_unit_cost)
+VALUES(
+  '00000000-0000-0000-0000-000000000001',
+  '20000000-0000-0000-0000-000000000001',20,2,500
+)
+ON CONFLICT(shop_id,product_id) DO NOTHING;
+
+ALTER TABLE public.branch_stock_receipt_items ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.branch_stock_receipt_items TO authenticated;
+
 -- Owner must still be able to list an inactive branch for administration.
 INSERT INTO public.branches(shop_id,name,code,is_primary,active)
 VALUES (
@@ -77,7 +135,7 @@ SET ROLE authenticated;
 SELECT public.set_manager_permissions(
   '00000000-0000-0000-0000-000000000001',
   '10000000-0000-0000-0000-000000000002',
-  ARRAY['refunds.manage','customers.manage','costs.view']::text[]
+  ARRAY['refunds.manage','customers.manage','products.read','products.manage','stock.manage']::text[]
 );
 RESET ROLE;
 
@@ -163,6 +221,77 @@ BEGIN
   IF n<>1 THEN
     RAISE EXCEPTION 'customers.manage did not permit customer update';
   END IF;
+
+  SELECT count(*) INTO n FROM public.products
+  WHERE id='20000000-0000-0000-0000-000000000001';
+  IF n<>1 THEN RAISE EXCEPTION 'products.read did not allow safe product columns'; END IF;
+
+  BEGIN
+    PERFORM cost_price FROM public.products
+    WHERE id='20000000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'Direct product cost read unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  BEGIN
+    UPDATE public.products SET cost_price=999
+    WHERE id='20000000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'Direct product cost update unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  UPDATE public.products SET name='Manager safe product edit'
+  WHERE id='20000000-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n<>1 THEN RAISE EXCEPTION 'products.manage could not update safe product fields'; END IF;
+
+  SELECT count(*) INTO n FROM public.main_stock
+  WHERE product_id='20000000-0000-0000-0000-000000000001';
+  IF n<>1 THEN RAISE EXCEPTION 'Stock manager could not read main warehouse quantities'; END IF;
+
+  BEGIN
+    PERFORM average_unit_cost FROM public.main_stock
+    WHERE product_id='20000000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'Direct main stock cost read unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM 1 FROM public.branch_stock_receipt_items;
+    RAISE EXCEPTION 'Direct branch receipt item read unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM * FROM public.get_main_stock_costs('00000000-0000-0000-0000-000000000001');
+    RAISE EXCEPTION 'Stock manager without costs.view read main stock costs';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM * FROM public.get_branch_stock_receipt_costs(
+      '00000000-0000-0000-0000-000000000001',
+      (SELECT id FROM public.branches WHERE shop_id='00000000-0000-0000-0000-000000000001' AND is_primary),
+      gen_random_uuid()
+    );
+    RAISE EXCEPTION 'Stock manager without costs.view read branch receipt costs';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM * FROM public.get_gunx_ai_sale_costs(
+      '00000000-0000-0000-0000-000000000001',
+      ARRAY[(SELECT id FROM public.sales WHERE shop_id='00000000-0000-0000-0000-000000000001' LIMIT 1)]::uuid[]
+    );
+    RAISE EXCEPTION 'Non-owner manager read GUNX AI sale costs';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM unit_cost_snapshot FROM public.sale_items LIMIT 1;
+    RAISE EXCEPTION 'Direct sale item cost read unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 END;
 $manager_scope$;
 RESET ROLE;
@@ -190,6 +319,28 @@ BEGIN
   WHERE refund_id='50000000-0000-0000-0000-000000000099';
   IF n<>1 THEN
     RAISE EXCEPTION 'Owner could not see refund line details';
+  END IF;
+
+  PERFORM public.set_product_cost(
+    '00000000-0000-0000-0000-000000000001',
+    '20000000-0000-0000-0000-000000000001',
+    600
+  );
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.get_main_stock_costs('00000000-0000-0000-0000-000000000001')
+    WHERE product_id='20000000-0000-0000-0000-000000000001' AND average_unit_cost=500
+  ) THEN
+    RAISE EXCEPTION 'Owner could not read main stock cost through gated RPC';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.get_gunx_ai_sale_costs(
+      '00000000-0000-0000-0000-000000000001',
+      ARRAY[(SELECT id FROM public.sales WHERE shop_id='00000000-0000-0000-0000-000000000001' LIMIT 1)]::uuid[]
+    )
+  ) THEN
+    RAISE EXCEPTION 'Owner could not read GUNX AI sale costs through gated RPC';
   END IF;
 END;
 $owner_scope$;
