@@ -68,7 +68,7 @@ function Wave({ color }: { points: number[]; color: string }) {
 export default function BusinessICUMonitor({ sales, products, expenses, refunds, darkMode, language, online, databaseConfigured }: Props) {
   const { width: viewportWidth } = useWindowDimensions();
   const isWideLayout = viewportWidth >= 900;
-  const wideCardWidth = isWideLayout ? "23.5%" : "48%";
+  const wideCardWidth: `${number}%` = isWideLayout ? "23.5%" : "48%";
   const sw = language === "sw";
   const data = useMemo(() => {
     const now = new Date();
