@@ -13,6 +13,9 @@
 \ir ../supabase/migrations/20270102182000_refund_branch_close_guard.sql
 \ir ../supabase/migrations/20270102183000_discounted_branch_refund_hardening.sql
 
+-- Run the refund guard as the business owner, after the fixture's manager branch-isolation checks.
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+
 DO $discounted_refund_hardening_assert$
 DECLARE v_def text; v_sale uuid; v_item uuid;
 BEGIN
