@@ -63,6 +63,13 @@ USING (
   public.has_shop_role(shop_id, ARRAY['owner','cashier','stockkeeper']::text[])
   OR public.has_shop_permission(shop_id,'products.read')
 );
+DROP POLICY IF EXISTS products_management_insert ON public.products;
+CREATE POLICY products_management_insert ON public.products
+FOR INSERT TO authenticated
+WITH CHECK (
+  public.has_shop_role(shop_id, ARRAY['owner']::text[])
+  OR public.has_shop_permission(shop_id,'products.manage')
+);
 DROP POLICY IF EXISTS products_management_update ON public.products;
 CREATE POLICY products_management_update ON public.products
 FOR UPDATE TO authenticated
@@ -119,6 +126,17 @@ VALUES (
 );
 
 \ir ../supabase/migrations/20270102170000_enterprise_rls_policy_hardening.sql
+
+DO $atomic_write_privileges$
+BEGIN
+  IF has_table_privilege('authenticated','public.sales','INSERT')
+     OR has_table_privilege('authenticated','public.sale_items','INSERT')
+     OR has_table_privilege('authenticated','public.payments','INSERT')
+     OR has_table_privilege('authenticated','public.stock_movements','INSERT') THEN
+    RAISE EXCEPTION 'Direct atomic POS table INSERT remains granted to authenticated';
+  END IF;
+END;
+$atomic_write_privileges$;
 
 CREATE TABLE public.enterprise_privilege_after(id integer);
 
@@ -263,6 +281,16 @@ BEGIN
   BEGIN
     PERFORM 1 FROM public.branch_stock_receipt_items;
     RAISE EXCEPTION 'Direct branch receipt item read unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM public.set_product_cost(
+      '00000000-0000-0000-0000-000000000001',
+      '20000000-0000-0000-0000-000000000001',
+      999
+    );
+    RAISE EXCEPTION 'products.manage without costs.view changed product cost';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
