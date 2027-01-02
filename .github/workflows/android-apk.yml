@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - main
+      - staging/enterprise-hardening-2027-01
     paths:
       - '.github/workflows/android-apk.yml'
       - 'App.tsx'
