@@ -290,15 +290,15 @@ BEGIN
   -- Insert directly with the requested branch. Calling the legacy
   -- create_manual_debt() would trigger a temporary primary-branch assignment
   -- and race that branch's daily close before moving the row to this branch.
-  INSERT INTO public.customers(shop_id,name)
-  VALUES(p_shop_id,trim(p_customer_name))
+  INSERT INTO public.customers(id,shop_id,name)
+  VALUES(gen_random_uuid(),p_shop_id,trim(p_customer_name))
   RETURNING id INTO v_customer_id;
 
   INSERT INTO public.debts(
-    shop_id,branch_id,customer_id,description,original_amount,balance,created_by
+    id,shop_id,branch_id,customer_id,description,original_amount,balance,created_by
   )
   VALUES(
-    p_shop_id,p_branch_id,v_customer_id,
+    gen_random_uuid(),p_shop_id,p_branch_id,v_customer_id,
     nullif(trim(coalesce(p_description,'')),''),round(p_amount,2),round(p_amount,2),auth.uid()
   )
   RETURNING id INTO v_debt_id;
