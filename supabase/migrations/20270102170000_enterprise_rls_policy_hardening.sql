@@ -98,15 +98,24 @@ DROP POLICY IF EXISTS products_role_update ON public.products;
 DROP POLICY IF EXISTS products_role_delete ON public.products;
 
 -- Customer read and customer mutation are separate capabilities.
+DROP POLICY IF EXISTS customers_role_select ON public.customers;
+CREATE POLICY customers_role_select ON public.customers
+FOR SELECT TO authenticated
+USING (
+  public.has_shop_role(shop_id, ARRAY['owner','cashier']::text[])
+  OR public.has_shop_permission(shop_id, 'customers.read')
+  OR public.has_shop_permission(shop_id, 'customers.manage')
+);
+
 DROP POLICY IF EXISTS customers_role_update ON public.customers;
 CREATE POLICY customers_role_update ON public.customers
 FOR UPDATE TO authenticated
 USING (
-  public.has_shop_role(shop_id, ARRAY['owner']::text[])
+  public.has_shop_role(shop_id, ARRAY['owner','cashier']::text[])
   OR public.has_shop_permission(shop_id, 'customers.manage')
 )
 WITH CHECK (
-  public.has_shop_role(shop_id, ARRAY['owner']::text[])
+  public.has_shop_role(shop_id, ARRAY['owner','cashier']::text[])
   OR public.has_shop_permission(shop_id, 'customers.manage')
 );
 
