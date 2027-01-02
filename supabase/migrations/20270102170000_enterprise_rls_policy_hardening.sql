@@ -128,6 +128,9 @@ DROP POLICY IF EXISTS main_stock_receipt_items_authorized_read
 -- by their SECURITY DEFINER transaction RPCs, never by direct table INSERT.
 REVOKE INSERT ON public.sales,public.sale_items,public.payments,public.stock_movements
   FROM authenticated;
+-- Expense mutations and legacy debt repayment rows must go through audited RPCs.
+REVOKE INSERT, UPDATE, DELETE ON public.expenses FROM authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.debt_repayments FROM authenticated;
 DROP POLICY IF EXISTS sale_items_role_select ON public.sale_items;
 REVOKE SELECT ON public.sale_items FROM authenticated;
 
