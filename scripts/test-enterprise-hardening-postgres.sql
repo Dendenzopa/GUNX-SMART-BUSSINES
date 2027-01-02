@@ -153,6 +153,14 @@ USING (
 ALTER TABLE public.branch_stock_receipt_items ENABLE ROW LEVEL SECURITY;
 GRANT SELECT ON public.branch_stock_receipt_items TO authenticated;
 
+-- Simulate legacy direct expense/debt ledger grants that hardening must remove.
+GRANT UPDATE, DELETE ON public.expenses TO authenticated;
+CREATE TABLE IF NOT EXISTS public.debt_repayments(
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),shop_id uuid NOT NULL,
+  sale_id uuid,customer_id uuid,amount numeric,method text,received_at timestamptz DEFAULT now(),note text
+);
+GRANT INSERT, UPDATE, DELETE ON public.debt_repayments TO authenticated;
+
 -- Owner must still be able to list an inactive branch for administration.
 INSERT INTO public.branches(shop_id,name,code,is_primary,active)
 VALUES (
@@ -169,6 +177,14 @@ BEGIN
      OR has_table_privilege('authenticated','public.payments','INSERT')
      OR has_table_privilege('authenticated','public.stock_movements','INSERT') THEN
     RAISE EXCEPTION 'Direct atomic POS table INSERT remains granted to authenticated';
+  END IF;
+  IF has_table_privilege('authenticated','public.expenses','INSERT')
+     OR has_table_privilege('authenticated','public.expenses','UPDATE')
+     OR has_table_privilege('authenticated','public.expenses','DELETE')
+     OR has_table_privilege('authenticated','public.debt_repayments','INSERT')
+     OR has_table_privilege('authenticated','public.debt_repayments','UPDATE')
+     OR has_table_privilege('authenticated','public.debt_repayments','DELETE') THEN
+    RAISE EXCEPTION 'Direct expense or legacy debt ledger writes remain granted';
   END IF;
 END;
 $atomic_write_privileges$;
