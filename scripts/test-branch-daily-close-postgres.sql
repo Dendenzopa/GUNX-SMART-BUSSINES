@@ -270,6 +270,30 @@ BEGIN
  EXCEPTION WHEN raise_exception THEN
   IF SQLERRM='Checkout after daily close unexpectedly succeeded' THEN RAISE; END IF;
  END;
+ -- The App's standard POS path uses multi-unit checkout, not the legacy
+ -- single-unit function. Both multi-unit contracts must be blocked after close.
+ BEGIN
+  PERFORM public.checkout_sale_multi_unit_in_branch(
+   '00000000-0000-0000-0000-000000000001',b1,
+   '12121212-1212-4121-8121-121212121212',
+   '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1,"unit_option_id":null}]'::jsonb,
+   'cash',1000,NULL,1000
+  );
+  RAISE EXCEPTION 'Multi-unit checkout after daily close unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Multi-unit checkout after daily close unexpectedly succeeded' THEN RAISE; END IF;
+ END;
+ BEGIN
+  PERFORM public.checkout_sale_multi_unit_with_payment_splits(
+   '00000000-0000-0000-0000-000000000001',b1,
+   '13131313-1313-4131-8131-131313131313',
+   '[{"product_id":"20000000-0000-0000-0000-000000000001","quantity":1,"unit_option_id":null}]'::jsonb,
+   '[{"method":"cash","amount":1000}]'::jsonb,NULL,1000
+  );
+  RAISE EXCEPTION 'Multi-unit split checkout after daily close unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='Multi-unit split checkout after daily close unexpectedly succeeded' THEN RAISE; END IF;
+ END;
  BEGIN
   PERFORM public.close_branch_day('00000000-0000-0000-0000-000000000001',b1,501,4250,
    '55555555-5555-4555-8555-555555555555');
